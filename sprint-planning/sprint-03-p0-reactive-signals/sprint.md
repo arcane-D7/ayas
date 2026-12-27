@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator |
 | **Source** | `docs/architecture-review-01.md` section 5, PR 3; section 4.1, 4.4; D-18 |
 | **Depends On** | Sprint 02 (workspace lints and crate conventions) |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 308d1de |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
