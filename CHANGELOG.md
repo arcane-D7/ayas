@@ -27,3 +27,6 @@ this project uses [Semantic Versioning](https://semver.org/).
   diagnostics; `rsx_file!` for `.rsx` files.
 - `ayas-render-ssr`: `render`, `render_document`, `write_node`, text and attribute
   escaping; insta HTML snapshots; `WASM` gate.
+- `ayas-router`: `app/` scanner (`page.rs`, `route.rs`, layouts, boundaries,
+  middleware, route groups, private folders), matcher with static > dynamic >
+  catch-all precedence, route-conflict errors and typed URL/param helpers.
