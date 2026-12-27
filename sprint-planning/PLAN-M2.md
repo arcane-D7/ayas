@@ -22,7 +22,7 @@ CRUD, cache and SSE. `cargo xtask ci` stays green.
 
 | Sprint | Title | Crates | Checkpoint (binary pass) | Status |
 |---|---|---|---|---|
-| 19 | feat(server): `route.rs` API routes + extractors | ayas-build, ayas-server, ayas | generated GET/POST/... routes per `route.rs`; `Json`/`Query`/`Path` + `json_response` tests | ✅ Complete |
+| 19 | feat(server): `route.rs` API routes + extractors | ayas-build, ayas-server, ayas | generated GET/POST/... routes per `route.rs`; `Json`/`Query`/`Path` + `json_response` tests | ✅ Complete, commit bddb848 |
 | 20 | feat(macros): `#[controller]` + method attributes | ayas-macros, ayas-build | `#[controller("/api/..")] impl` registers methods through generated routes; tests | 🔄 Planned |
 | 21 | feat(server): middleware | ayas-server, ayas-build | `Router::middleware(prefix, ..)` onion order from `app/middleware.rs`; header/401 tests | 🔄 Planned |
 | 22 | feat(server): SSE streaming + WebSocket helper | ayas-server | `Sse` channel streams `text/event-stream`; web socket upgrade path tested | 🔄 Planned |
