@@ -10,7 +10,7 @@ the checkpoint definition: `sprint-planning/PLAN.md`.
 | 01 | P0 | Workspace bootstrap, xtask, CI | 6 | M | ✅ Complete, commit 2f530a5 | `sprint-01-p0-workspace-bootstrap/sprint.md` |
 | 02 | P0 | HTML + ARIA schema generator | 4 | M | ✅ Complete, commit 70dd3ed | `sprint-02-p0-elements-schema/sprint.md` |
 | 03 | P0 | Signals, scopes, memos | 4 | M | ✅ Complete, commit 308d1de | `sprint-03-p0-reactive-signals/sprint.md` |
-| 04 | P0 | Node IR, attrs, events, a11y node | 4 | M | 🔄 Planned | `sprint-04-p0-core-node-ir/sprint.md` |
+| 04 | P0 | Node IR, attrs, events, a11y node | 4 | M | ✅ Complete, commit 00f05d6 | `sprint-04-p0-core-node-ir/sprint.md` |
 | 05 | P0 | `rsx!` parser + schema errors | tbd | M | ⏳ Planned | at kickoff |
 | 06 | P0 | SSR renderer + escaping | tbd | M | ⏳ Planned | at kickoff |
 | 07 | P0 | File routes + typed paths | tbd | M | ⏳ Planned | at kickoff |

@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator |
 | **Source** | `docs/architecture-review-01.md` section 5, PR 4; section 4.4, 4.10; D-02, D-08 |
 | **Depends On** | Sprint 02 (`ayas-elements`), sprint 03 (`ayas-reactive`) |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 00f05d6 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
