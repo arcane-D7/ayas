@@ -33,3 +33,7 @@ this project uses [Semantic Versioning](https://semver.org/).
 - `ayas-style`: `@theme` token parser, literal class scanner, utility compiler v0
   (spacing, sizing, colors, typography, radius, shadow, grid, variants, arbitrary
   values), unknown-class reporting and golden CSS snapshots.
+- `ayas-server`: axum-based HTTP facade (`Router`, `Server`, `RequestContext`,
+  `Body`, `ServerError`, `http` re-exports), SSR page dispatch with `ayas-router`
+  patterns, API routes, 404/405 handling, tower `Service` and `serve`.
+- `ayas-router`: `RoutePattern` (parsed pattern matching and rank keys).

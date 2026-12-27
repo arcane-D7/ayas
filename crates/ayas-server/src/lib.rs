@@ -1,0 +1,35 @@
+//! HTTP server facade for Ayas.
+//!
+//! ```
+//! use ayas_core::Node;
+//! use ayas_server::{Router, Server};
+//!
+//! # async fn example() -> Result<(), ayas_server::ServerError> {
+//! let router = Router::new()
+//!     .page("/", |_ctx| Ok(Node::element("h1").child("Ayas").build()));
+//! let server = Server::new(router)?;
+//! # let _ = server;
+//! # Ok(())
+//! # }
+//! ```
+
+#![forbid(unsafe_code)]
+
+mod body;
+mod context;
+mod error;
+mod router;
+mod server;
+
+/// Vocabulary types re-exported from the `http` crate.
+pub mod http {
+    pub use http::{
+        HeaderMap, HeaderName, HeaderValue, Method, Request, Response, StatusCode, Uri, Version,
+    };
+}
+
+pub use body::{Body, BodyError};
+pub use context::RequestContext;
+pub use error::ServerError;
+pub use router::Router;
+pub use server::Server;

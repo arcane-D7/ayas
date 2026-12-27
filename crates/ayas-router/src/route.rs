@@ -194,19 +194,72 @@ impl RouteTable {
     /// Query and fragment parts are ignored, a trailing slash is accepted and
     /// parameters are percent-decoded.
     pub fn match_path(&self, path: &str) -> Option<Match<'_>> {
-        let path = path.split(['?', '#']).next().unwrap_or("");
-        let trimmed = path.trim_end_matches('/');
-        let parts: Vec<&str> = if trimmed.is_empty() {
-            Vec::new()
-        } else {
-            trimmed.trim_start_matches('/').split('/').collect()
-        };
+        let parts = split_request_path(path);
         for route in &self.routes {
             if let Some(params) = match_segments(&route.segments, &parts) {
                 return Some(Match { route, params });
             }
         }
         None
+    }
+}
+
+/// A compiled route pattern parsed from strings like `/blog/[slug]`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RoutePattern {
+    pattern: String,
+    segments: Vec<Segment>,
+}
+
+impl RoutePattern {
+    /// Parses a pattern such as `/`, `/blog`, `/blog/[slug]` or `/docs/[...path]`.
+    pub fn parse(pattern: &str) -> Result<Self, RouteError> {
+        if !pattern.starts_with('/') {
+            return Err(RouteError::InvalidSegment {
+                path: pattern.to_owned(),
+                segment: pattern.to_owned(),
+                reason: "pattern must start with `/`",
+            });
+        }
+        let mut segments = Vec::new();
+        for raw in pattern.split('/').filter(|part| !part.is_empty()) {
+            segments.push(parse_segment(raw, pattern)?);
+        }
+        Ok(Self {
+            pattern: pattern_of(&segments),
+            segments,
+        })
+    }
+
+    /// Normalized pattern string.
+    pub fn pattern(&self) -> &str {
+        &self.pattern
+    }
+
+    /// Pattern segments.
+    pub fn segments(&self) -> &[Segment] {
+        &self.segments
+    }
+
+    /// Matches a request path, returning the decoded parameters.
+    pub fn match_path(&self, path: &str) -> Option<BTreeMap<String, String>> {
+        let parts = split_request_path(path);
+        match_segments(&self.segments, &parts)
+    }
+
+    /// Precedence rank per segment, used to sort competing patterns.
+    pub fn rank_key(&self) -> Vec<u8> {
+        self.segments.iter().map(Segment::rank).collect()
+    }
+}
+
+fn split_request_path(path: &str) -> Vec<&str> {
+    let path = path.split(['?', '#']).next().unwrap_or("");
+    let trimmed = path.trim_end_matches('/');
+    if trimmed.is_empty() {
+        Vec::new()
+    } else {
+        trimmed.trim_start_matches('/').split('/').collect()
     }
 }
 

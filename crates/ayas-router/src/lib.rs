@@ -22,4 +22,4 @@ mod route;
 
 pub use error::RouteError;
 pub use pattern::{Segment, percent_decode, percent_encode};
-pub use route::{Match, Route, RouteKind, RouteTable, build_routes, scan_dir};
+pub use route::{Match, Route, RouteKind, RoutePattern, RouteTable, build_routes, scan_dir};

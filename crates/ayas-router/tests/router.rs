@@ -6,7 +6,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use ayas_router::{RouteError, RouteKind, build_routes, percent_decode, percent_encode, scan_dir};
+use ayas_router::{
+    RouteError, RouteKind, RoutePattern, build_routes, percent_decode, percent_encode, scan_dir,
+};
 
 struct TempDir {
     path: PathBuf,
@@ -337,4 +339,23 @@ fn uri_building_matches_scanned_patterns() {
     }
     let parent: &Path = &temp.path;
     assert!(parent.join("app/page.rs").exists());
+}
+
+#[test]
+fn parses_and_matches_route_patterns() {
+    let pattern = RoutePattern::parse("/blog/[slug]").expect("pattern");
+    assert_eq!(pattern.pattern(), "/blog/[slug]");
+    assert_eq!(pattern.rank_key(), vec![0, 1]);
+    let hit = pattern.match_path("/blog/hi").expect("match");
+    assert_eq!(hit.get("slug").map(String::as_str), Some("hi"));
+    assert!(pattern.match_path("/blog").is_none());
+    let catch_all = RoutePattern::parse("/docs/[...rest]").expect("catch-all");
+    let hit = catch_all.match_path("/docs/a/b").expect("match");
+    assert_eq!(hit.get("rest").map(String::as_str), Some("a/b"));
+    assert!(RoutePattern::parse("blog").is_err());
+    assert!(RoutePattern::parse("/blog/[Bad]").is_err());
+    assert_eq!(
+        RoutePattern::parse("/").expect("root").rank_key(),
+        Vec::<u8>::new()
+    );
 }

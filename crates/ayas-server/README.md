@@ -1,0 +1,63 @@
+# ayas-server
+
+HTTP server facade for Ayas: route registration, SSR page dispatch, API routes and a
+minimal `Server` builder. axum, tokio and tower stay inside the crate; the public API
+uses the `http` crate vocabulary re-exported as `ayas_server::http`.
+
+## Example
+
+```rust
+use ayas_core::Node;
+use ayas_server::http::{Method,StatusCode};
+use ayas_server::{Body,Router,Server,ServerError};
+
+# async fn example() -> Result<(), ServerError> {
+let router = Router::new()
+    .page("/", |_ctx| Ok(Node::element("h1").child("Ayas").build()))
+    .page("/blog/[slug]", |ctx| {
+        let slug = ctx.param("slug").unwrap_or("?");
+        Ok(Node::element("p").child(slug.to_owned()).build())
+    })
+    .route(Method::POST, "/api/echo", |_ctx| {
+        Ok(http_response(StatusCode::CREATED, "ok"))
+    });
+let server = Server::new(router)?.timeout(std::time::Duration::from_secs(30)).body_limit(1 << 20);
+server.serve("127.0.0.1:3000").await?;
+# Ok(())
+# }
+# use ayas_server::http::Response;
+# fn http_response(status: StatusCode, text: &str) -> Response<Body> {
+#     let mut response = Response::new(Body::from(text));
+#     *response.status_mut() = status;
+#     response
+# }
+```
+
+## Behaviour
+
+- Page routes answer GET (and HEAD without a body) with `render_document` output and
+  `content-type: text/html; charset=utf-8`.
+- API routes answer the registered method and return the handler response as is.
+- Dynamic `[name]` and catch-all `[...name]` patterns are matched with the
+  `ayas-router` precedence (static > dynamic > catch-all).
+- A path that matches a route with another method returns 405 with an `Allow` header.
+- Unknown paths run the optional `not_found_page` with status 404, else a plain
+  `Not Found` response.
+- Handler errors become plain-text responses with their status code.
+
+## Limits (M0)
+
+- Handlers are synchronous (`Fn(&RequestContext)`); async handlers, extractors,
+  request bodies, SSE/WS, compression and server functions land in M1.
+- `timeout` and `body_limit` are stored and applied where the synchronous dispatch
+  allows; streaming bodies and async handlers will enforce the timeout fully.
+
+## Public surface
+
+- `Router::{new, page, route, not_found_page}`
+- `Server::{new, timeout, body_limit, serve, handle}`; implements
+  `tower::Service<http::Request<Body>>`
+- `RequestContext::{method, path, params, param, query, header, headers}`
+- `Body::{empty, from_text, into_string}`, `ServerError`
+- `http` re-exports: `Method`, `StatusCode`, `HeaderMap`, `HeaderName`, `HeaderValue`,
+  `Uri`, `Version`, `Request`, `Response`.
