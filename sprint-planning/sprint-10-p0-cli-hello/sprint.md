@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator |
 | **Source** | `docs/architecture-review-01.md` section 5, PR 10; PRD 12 (M0 exit); D-01, D-16 |
 | **Depends On** | Sprints 02 to 09 |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit fb85b57 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
