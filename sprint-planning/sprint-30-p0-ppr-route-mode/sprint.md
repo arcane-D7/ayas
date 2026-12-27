@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | `docs/PRD.md` FR-V4; `sprint-planning/PLAN-M3.md` |
 | **Depends On** | Sprint 29 (Suspense/stream renderer) |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 5205d18 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
