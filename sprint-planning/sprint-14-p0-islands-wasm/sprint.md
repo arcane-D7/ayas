@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator |
 | **Source** | `docs/PRD.md` 5.3, 7.2, FR-V2; review 4.5; `PLAN-M1.md` |
 | **Depends On** | Sprint 13 (`#[island]` markers), sprint 12 (static serving) |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 6cfffdc |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
