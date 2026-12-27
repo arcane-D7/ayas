@@ -23,7 +23,7 @@ endpoint, `ayas mcp` stdio bridge, audit log).
 
 | Sprint | Title | Crates | Checkpoint (binary pass) | Status |
 |---|---|---|---|---|
-| 29 | feat(render): Suspense PPR core | ayas-core, ayas-macros, ayas-render-ssr, ayas-render-dom | `Node::suspense`, rsx `<Suspense fallback>`, `render_stream`/`render_shell`/`hole_swap_chunk` tests | ✅ Complete |
+| 29 | feat(render): Suspense PPR core | ayas-core, ayas-macros, ayas-render-ssr, ayas-render-dom | `Node::suspense`, rsx `<Suspense fallback>`, `render_stream`/`render_shell`/`hole_swap_chunk` tests | ✅ Complete, commit 29750e3 |
 | 30 | feat(server): PPR route mode + shell export | ayas-server, ayas-build, ayas-cli, ayas | `PPR` marker -> `page_ppr` streaming response, shell in `.ayas/static`, island in hole hydrated, CLI gate PPR scenario | 🔄 Planned |
 | 31 | feat(dev): ayas-dev watcher + dev lock + slim profile | ayas-dev, ayas-cli | notify watcher with debounce, `.ayas/dev/lock`, dev profile debug=0, app restart on change | 🔄 Planned |
 | 32 | feat(dev): HMR proxy + WebSocket + CSS/views/server reload | ayas-dev, ayas-cli, ayas-build | dev proxy serves app, injects HMR client, CSS swap, island rebuild message, server restart; HMR latency recorded | 🔄 Planned |

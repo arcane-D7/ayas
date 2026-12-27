@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | `docs/PRD.md` 6 FR-V4, 7.2; `sprint-planning/PLAN-M3.md` (PPR carry-over) |
 | **Depends On** | M2 complete (sprints 19-28) |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 29750e3 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
