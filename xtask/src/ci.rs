@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail};
 
 use crate::check::Outcome;
 use crate::report::{GateReport, Report, tail};
-use crate::{cli_smoke, deps, schema, size, workspace};
+use crate::{cli_smoke, deps, islands, schema, size, workspace};
 
 struct Options {
     quick: bool,
@@ -132,6 +132,8 @@ fn run(options: &Options) -> Result<bool> {
         gates.push(run_external("SNAP", &[INSTA]));
         // Charter gate 10: generated schema tables are up to date.
         gates.push(run_internal("SCHEMA", schema::check(&root)?));
+        // M1 islands gate: fixture island builds to wasm and wasm-bindgen runs.
+        gates.push(run_internal("ISLANDS", islands::check(&root)?));
         // M0 CLI smoke: `ayas new hello` + `ayas dev` serves styled HTML.
         gates.push(run_internal("CLI", cli_smoke::check(&root)?));
     }

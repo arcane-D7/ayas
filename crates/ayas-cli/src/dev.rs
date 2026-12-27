@@ -11,7 +11,7 @@ use std::time::{Duration, SystemTime};
 use anyhow::{Context, Result, bail};
 
 use crate::config::Config;
-use crate::{assets, css, generate};
+use crate::generate;
 
 /// Runs the dev loop in `root` until Ctrl-C.
 pub fn run(root: &Path, port_override: Option<u16>, host_override: Option<String>) -> Result<()> {
@@ -20,7 +20,7 @@ pub fn run(root: &Path, port_override: Option<u16>, host_override: Option<String
     let port = port_override.unwrap_or(config.dev_port);
     let addr = format!("{host}:{port}");
 
-    prepare(root, &config)?;
+    generate::prepare(root, &config)?;
 
     let child_slot: Arc<Mutex<Option<Child>>> = Arc::new(Mutex::new(None));
     install_signal_handler(Arc::clone(&child_slot));
@@ -40,7 +40,7 @@ pub fn run(root: &Path, port_override: Option<u16>, host_override: Option<String
         }
         last_fingerprint = next;
         println!("change detected; rebuilding");
-        match prepare(root, &config) {
+        match generate::prepare(root, &config) {
             Ok(()) => {
                 if let Err(err) = restart_app(root, &config, &addr, &child_slot) {
                     eprintln!("build failed: {err:#}");
@@ -49,13 +49,6 @@ pub fn run(root: &Path, port_override: Option<u16>, host_override: Option<String
             Err(err) => eprintln!("prepare error: {err:#}"),
         }
     }
-}
-
-fn prepare(root: &Path, config: &Config) -> Result<()> {
-    generate::routes(root, config)?;
-    css::generate(root, config)?;
-    assets::prepare(root)?;
-    Ok(())
 }
 
 fn install_signal_handler(slot: Arc<Mutex<Option<Child>>>) {

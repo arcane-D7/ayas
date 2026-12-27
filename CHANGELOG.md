@@ -57,3 +57,11 @@ this project uses [Semantic Versioning](https://semver.org/).
   wrapper), SSR emits `<ayas-slot data-ay="N">` markers inside islands, `#[island]`
   attribute macro (SSR wrapper + wasm32 `__ayas_hydrate_<name>` entry), facade re-exports
   `island`, `Props` and the `Into*` conversion traits.
+- `ayas-render-dom` (M1): `Dom` trait + hydration engine (slot effects, dynamic
+  attributes, listeners, mismatch fallback), wasm32 `web-sys` backend, facade features
+  `ssr` (default) and `dom`.
+- `ayas-build`: island scanner (`scan_islands`), `.ayas/gen/islands` cdylib generation,
+  wasm32 build, `wasm-bindgen --target web` outputs (`islands.js`, `islands_bg.wasm`,
+  `islands-init.js`); `#[island]` keeps function visibility.
+- `xtask`: `ISLANDS` gate (fixture island to wasm + wasm-bindgen); CI/CONTRIBUTING
+  install wasm-bindgen 0.2.131.

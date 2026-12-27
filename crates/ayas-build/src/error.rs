@@ -11,6 +11,9 @@ pub enum BuildError {
     /// `route.rs` API routes are not supported in M1.
     #[error("API routes are not supported in M1 (found `{0}`)")]
     UnsupportedApi(String),
+    /// Island scanning, wasm compilation or wasm-bindgen failure.
+    #[error("islands build failed: {0}")]
+    Islands(String),
     /// Filesystem failure while reading or writing build outputs.
     #[error("io error: {0}")]
     Io(#[from] io::Error),

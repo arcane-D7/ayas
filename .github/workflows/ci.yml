@@ -25,9 +25,12 @@ jobs:
           curl -LsSf https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.154/cargo-nextest-0.9.154-x86_64-unknown-linux-gnu.tar.gz | tar xzf - -C "$HOME/.cargo/bin"
           curl -LsSf https://github.com/EmbarkStudios/cargo-deny/releases/download/0.20.2/cargo-deny-0.20.2-x86_64-unknown-linux-musl.tar.gz | tar xzf - -C "$HOME/.cargo/bin" --strip-components=1
           curl -LsSf https://github.com/mitsuhiko/insta/releases/download/1.49.0/cargo-insta-x86_64-unknown-linux-gnu.tar.xz | tar xJf - -C "$HOME/.cargo/bin" --strip-components=1
+          curl -LsSf https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.131/wasm-bindgen-0.2.131-x86_64-unknown-linux-musl.tar.gz | tar xzf - -C /tmp
+          install -m 755 /tmp/wasm-bindgen-0.2.131-x86_64-unknown-linux-musl/wasm-bindgen "$HOME/.cargo/bin/wasm-bindgen"
           cargo nextest --version
           cargo deny --version
           cargo insta --version
+          wasm-bindgen --version
 
       - name: Gate
         run: cargo xtask ci --report artifacts/m0/sprint-01.json

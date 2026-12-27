@@ -1,0 +1,29 @@
+[package]
+name = "ayas-render-dom"
+description = "DOM hydration engine for Ayas islands: pure Rust walker plus wasm32 web backend"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ayas-core = { path = "../ayas-core" }
+ayas-reactive = { path = "../ayas-reactive" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3.108"
+wasm-bindgen = "0.2.131"
+web-sys = { version = "0.3.108", features = [
+    "Document",
+    "Element",
+    "Event",
+    "EventTarget",
+    "Node",
+    "NodeList",
+    "Text",
+    "Window",
+] }

@@ -12,3 +12,22 @@ pub fn routes(root: &Path, config: &Config) -> Result<()> {
         .map(|_| ())
         .context("failed to generate routes from the app directory")
 }
+
+/// Full dev prepare: routes, CSS, public assets and islands wasm (debug profile).
+pub fn prepare(root: &Path, config: &Config) -> Result<()> {
+    routes(root, config)?;
+    crate::css::generate(root, config)?;
+    crate::assets::prepare(root)?;
+    let outcome = ayas_build::build_islands(
+        root,
+        &config.app_dir,
+        &crate::paths::facade_path(),
+        false,
+        None,
+    )
+    .context("failed to build islands")?;
+    if outcome.built {
+        println!("islands: {} component(s) compiled", outcome.islands);
+    }
+    Ok(())
+}

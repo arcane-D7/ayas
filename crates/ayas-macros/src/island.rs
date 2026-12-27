@@ -42,9 +42,10 @@ pub fn expand(attr: TokenStream, item: TokenStream) -> syn::Result<TokenStream> 
         )
     }};
     let attrs = &func.attrs;
+    let vis = &func.vis;
     let sig = &func.sig;
     Ok(quote! {
-        #(#attrs)* #sig #ssr_block
+        #(#attrs)* #vis #sig #ssr_block
         #[cfg(target_arch = "wasm32")]
         #[doc(hidden)]
         pub fn #hydrate_name(__ayas_root: ::web_sys::Element) {

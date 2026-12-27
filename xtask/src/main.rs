@@ -4,6 +4,7 @@ mod check;
 mod ci;
 mod cli_smoke;
 mod deps;
+mod islands;
 mod report;
 mod schema;
 mod size;

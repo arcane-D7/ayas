@@ -9,8 +9,10 @@ rust-version.workspace = true
 
 [features]
 default = ["ssr"]
-# Presentational presets; M0 re-exports the same surface regardless of features.
-ssr = []
+# Server-side rendering: renderer and HTTP server re-exports.
+ssr = ["dep:ayas-render-ssr", "dep:ayas-server"]
+# Client islands: DOM hydration engine (wasm32).
+dom = ["dep:ayas-render-dom"]
 
 [lints]
 workspace = true
@@ -19,5 +21,6 @@ workspace = true
 ayas-core = { path = "../ayas-core" }
 ayas-macros = { path = "../ayas-macros" }
 ayas-reactive = { path = "../ayas-reactive" }
-ayas-render-ssr = { path = "../ayas-render-ssr" }
-ayas-server = { path = "../ayas-server" }
+ayas-render-dom = { path = "../ayas-render-dom", optional = true }
+ayas-render-ssr = { path = "../ayas-render-ssr", optional = true }
+ayas-server = { path = "../ayas-server", optional = true }

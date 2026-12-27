@@ -6,9 +6,9 @@ mod config;
 mod css;
 mod dev;
 mod generate;
+mod paths;
 mod scaffold;
 
-use std::path::PathBuf;
 use std::process::ExitCode;
 
 use anyhow::{Context, Result, bail};
@@ -61,7 +61,7 @@ fn run() -> Result<()> {
 fn command_new(args: &[String]) -> Result<()> {
     let name = args.first().context("usage: ayas new <name>")?;
     let root = std::env::current_dir().context("failed to read the current directory")?;
-    let dir = scaffold::create_project(&root, name, &facade_path())?;
+    let dir = scaffold::create_project(&root, name, &paths::facade_path())?;
     println!("created {}", dir.display());
     println!("next: cd {name} && ayas dev");
     Ok(())
@@ -96,12 +96,4 @@ fn parse_dev_args(args: &[String]) -> Result<(Option<u16>, Option<String>)> {
         }
     }
     Ok((port, host))
-}
-
-fn facade_path() -> PathBuf {
-    if let Ok(explicit) = std::env::var("AYAS_FACADE_PATH") {
-        return PathBuf::from(explicit);
-    }
-    let local = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../ayas");
-    local.canonicalize().unwrap_or(local)
 }
