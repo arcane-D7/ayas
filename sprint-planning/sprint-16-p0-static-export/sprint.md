@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator |
 | **Source** | `docs/PRD.md` 7.2 (Static mode), FR-V1; `PLAN-M1.md` |
 | **Depends On** | Sprint 11 (route codegen), sprint 15 |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 3b2a3c7 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
