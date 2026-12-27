@@ -28,7 +28,7 @@ islands (wasm hydration) and a server function; `cargo xtask ci` stays green.
 | 15 | feat(server): `#[server]` fns + body + request cache | ayas-macros, ayas-server, ayas | POST `/__ayas/fn/<name>` JSON endpoint; wasm client stub; per-request memo | none | ✅ Complete, commit bfbe862 |
 | 16 | feat(build): static export (SSG) | ayas, ayas-build, ayas-cli | `ayas build` writes `.ayas/static/**/index.html` for static routes | none | ✅ Complete, commit 3b2a3c7 |
 | 17 | feat(cli): blog template | ayas-cli | `ayas new blog --template blog` + `ayas dev` serves home (static), about (static) and post (island + server fn) | CLI (extended) | ✅ Complete, commit 860d7f5 |
-| 18 | docs + M1 close | docs | full gate green, M1 report, README/CHANGELOG/decisions | none | ✅ Complete |
+| 18 | docs + M1 close | docs | full gate green, M1 report, README/CHANGELOG/decisions | none | ✅ Complete, commit 8269cb1 |
 
 ## Exit criterion for M1
 
