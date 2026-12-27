@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | `docs/PRD.md` 6 FR-S4; `sprint-planning/PLAN-M2.md` |
 | **Depends On** | Sprint 19 (route registration refactor) |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit eafe8bf |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
