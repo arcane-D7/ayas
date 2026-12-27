@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (subagents under smart-router-delegation) |
 | **Source** | `docs/architecture-review-01.md` section 5, PR 1; `docs/dev-charter.md` sections 1-3, 13 |
 | **Depends On** | None |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
@@ -65,7 +65,7 @@ Tooling note: `cargo-nextest` is not installed on the VM yet; install it before 
 | **Type** | DevOps |
 | **Estimated Effort** | S |
 | **Source Finding** | Review PR 1; dev-charter 1-3 |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete |
 
 #### Context
 
@@ -76,16 +76,16 @@ until the first crate exists), so the member list starts as `["xtask"]` and gain
 
 #### Acceptance Criteria
 
-- [ ] `Cargo.toml` with `[workspace]`, `resolver = "3"`, the member list, and
+- [x] `Cargo.toml` with `[workspace]`, `resolver = "3"`, the member list, and
       `[workspace.package]` (version `0.1.0-dev`, edition `2024`, licence `MIT OR
       Apache-2.0`, repository, rust-version `1.97`).
-- [ ] `rust-toolchain.toml`: channel `1.99.0`, components `rustfmt`, `clippy`.
-- [ ] `rustfmt.toml` (edition 2024, max width 100), `clippy.toml` (arguments 5, lines 60,
+- [x] `rust-toolchain.toml`: channel `1.99.0`, components `rustfmt`, `clippy`.
+- [x] `rustfmt.toml` (edition 2024, max width 100), `clippy.toml` (arguments 5, lines 60,
       cognitive complexity 10), `deny.toml` (licence allowlist: MIT, Apache-2.0,
       BSD-2-Clause, BSD-3-Clause, ISC, Unicode-3.0, Zlib; advisories and sources on).
-- [ ] `.cargo/config.toml` with the `xtask` alias, `.editorconfig`, `.gitignore` covering
+- [x] `.cargo/config.toml` with the `xtask` alias, `.editorconfig`, `.gitignore` covering
       `/target`, `.ayas/`, `*.key`, `.env*`.
-- [ ] `cargo metadata --no-deps` runs clean on a fresh clone.
+- [x] `cargo metadata --no-deps` runs clean on a fresh clone.
 
 ### S01-002: Repository meta files
 
@@ -97,15 +97,15 @@ until the first crate exists), so the member list starts as `["xtask"]` and gain
 | **Type** | DevOps |
 | **Estimated Effort** | XS |
 | **Source Finding** | Review PR 1 (section 5 file tree) |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete |
 
 #### Acceptance Criteria
 
-- [ ] `CONTRIBUTING.md`: dev setup (`rustup`), gate command, commit and PR rules.
-- [ ] `SECURITY.md`: private disclosure address and supported versions.
-- [ ] `CHANGELOG.md` following Keep a Changelog, with an `Unreleased` section.
-- [ ] `README.md` links to the docs and keeps the M0 pointer.
-- [ ] No file uses the em dash or en dash; all prose is English.
+- [x] `CONTRIBUTING.md`: dev setup (`rustup`), gate command, commit and PR rules.
+- [x] `SECURITY.md`: private disclosure address and supported versions.
+- [x] `CHANGELOG.md` following Keep a Changelog, with an `Unreleased` section.
+- [x] `README.md` links to the docs and keeps the M0 pointer.
+- [x] No file uses the em dash or en dash; all prose is English.
 
 ### S01-003: `xtask ci` runner with JSON report
 
@@ -117,7 +117,7 @@ until the first crate exists), so the member list starts as `["xtask"]` and gain
 | **Type** | DevOps |
 | **Estimated Effort** | M |
 | **Source Finding** | Dev-charter 13; sprint skill gate rules |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete |
 
 #### Context
 
@@ -126,18 +126,18 @@ It shells out to `cargo` and prints one PASS/FAIL line per gate.
 
 #### Acceptance Criteria
 
-- [ ] `cargo xtask ci` runs the gates in charter order and prints `PASS <NAME>` or
+- [x] `cargo xtask ci` runs the gates in charter order and prints `PASS <NAME>` or
       `FAIL <NAME>` per gate; exit code 0 only when every gate passes.
-- [ ] `cargo xtask ci --quick` runs FMT, CLIPPY and SIZE only.
-- [ ] `cargo xtask ci --report <path>` writes JSON: `{ "generated_at", "commit",
+- [x] `cargo xtask ci --quick` runs FMT, CLIPPY and SIZE only.
+- [x] `cargo xtask ci --report <path>` writes JSON: `{ "generated_at", "commit",
       "gates": [ { "name", "ok", "ms", "lines" } ] }` and creates parent directories.
-- [ ] A missing tool (for example `cargo-nextest`) is a FAIL with the exact error line,
+- [x] A missing tool (for example `cargo-nextest`) is a FAIL with the exact error line,
       never a skip.
-- [ ] `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
+- [x] `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
       `cargo nextest run --workspace`, `cargo test --doc`,
       `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps` and `cargo deny check`
       all run from the runner.
-- [ ] Unit tests for the report serialization.
+- [x] Unit tests for the report serialization.
 
 ### S01-004: `check-deps` and `check-size`
 
@@ -149,7 +149,7 @@ It shells out to `cargo` and prints one PASS/FAIL line per gate.
 | **Type** | Architecture gate |
 | **Estimated Effort** | M |
 | **Source Finding** | Dev-charter 3 and 2; review 4.1-4.2; finding F-07 |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete |
 
 #### Context
 
@@ -159,15 +159,15 @@ active as crates land.
 
 #### Acceptance Criteria
 
-- [ ] `check-deps` maps every `ayas-*` crate to a layer (table in `xtask/src/deps.rs`,
+- [x] `check-deps` maps every `ayas-*` crate to a layer (table in `xtask/src/deps.rs`,
       L0 to L3 from review 4.1), fails on upward or sideways edges, and fails when an L0
       or L1 crate depends on tokio, axum, hyper, tower, async-std or reqwest.
-- [ ] `check-deps` fails when `ayas-core` contains `cfg(target_os` or `cfg(windows` in
+- [x] `check-deps` fails when `ayas-core` contains `cfg(target_os` or `cfg(windows` in
       its sources.
-- [ ] `check-size` walks `crates/**/*.rs` and `crates/**/*.css`, skips files whose first
+- [x] `check-size` walks `crates/**/*.rs` and `crates/**/*.css`, skips files whose first
       line is `// @generated` or that are listed in `xtask/generated.txt`, and fails
       above 600 lines with `path: lines`.
-- [ ] Both gates pass on the current tree (no crates) and each has a unit test with a
+- [x] Both gates pass on the current tree (no crates) and each has a unit test with a
       temporary fixture.
 
 ### S01-005: CI workflow
@@ -180,16 +180,16 @@ active as crates land.
 | **Type** | DevOps |
 | **Estimated Effort** | S |
 | **Source Finding** | Review PR 1 |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete |
 
 #### Acceptance Criteria
 
-- [ ] Workflow triggers on push to `main` and on pull requests.
-- [ ] Uses the toolchain from `rust-toolchain.toml`, installs `cargo-nextest` and
+- [x] Workflow triggers on push to `main` and on pull requests.
+- [x] Uses the toolchain from `rust-toolchain.toml`, installs `cargo-nextest` and
       `cargo-deny` (pinned versions), then runs
       `cargo xtask ci --report artifacts/m0/sprint-01.json`.
-- [ ] Uploads the report as an artifact; the job fails when the gate fails.
-- [ ] Workflow YAML is valid (checked with a YAML parse in the test or locally).
+- [x] Uploads the report as an artifact; the job fails when the gate fails.
+- [x] Workflow YAML is valid (checked with a YAML parse in the test or locally).
 
 ### S01-006: Gate green, report committed, sprint status updated
 
@@ -201,13 +201,13 @@ active as crates land.
 | **Type** | DevOps |
 | **Estimated Effort** | XS |
 | **Source Finding** | Program rules (PLAN.md) |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete |
 
 #### Acceptance Criteria
 
-- [ ] `cargo xtask ci --report artifacts/m0/sprint-01.json` exits 0 on the VM.
-- [ ] The report file is committed on `main`.
-- [ ] `sprint-overview.md` and this file carry `✅ Complete, commit <hash>`.
+- [x] `cargo xtask ci --report artifacts/m0/sprint-01.json` exits 0 on the VM.
+- [x] The report file is committed on `main`.
+- [x] `sprint-overview.md` and this file carry `✅ Complete, commit <hash>`.
 
 ## Sprint Commit Message
 

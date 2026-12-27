@@ -2,7 +2,7 @@
 
 A Rust full-stack framework that renders one view tree on the web, on desktop and on mobile. Ayas serves HTML on the server, patches the DOM through WASM, and draws natively on the GPU, with routing, API routes, server functions and caching in the same project.
 
-Status: design phase complete, ready for M0. No code yet. Read the PRD first; the M0 plan (10 PRs) is in `docs/architecture-review-01.md` section 5.
+Status: M0 in progress. The workspace builds and gates with `cargo xtask ci`; the 10-PR plan is in `docs/architecture-review-01.md` section 5 and the sprint tracking is in `sprint-planning/PLAN.md`.
 
 ## What it should do
 
@@ -19,6 +19,9 @@ Status: design phase complete, ready for M0. No code yet. Read the PRD first; th
 - [docs/decisions.md](docs/decisions.md): decision log.
 - [docs/dev-charter.md](docs/dev-charter.md): development rules and CI gates.
 - [sprint-planning/PLAN.md](sprint-planning/PLAN.md): M0 program plan, sprint index and sprint docs.
+- [CONTRIBUTING.md](CONTRIBUTING.md): dev setup, gate command, commit rules.
+- [SECURITY.md](SECURITY.md): private vulnerability reporting.
+- [CHANGELOG.md](CHANGELOG.md): notable changes, Keep a Changelog format.
 
 ## Licence
 

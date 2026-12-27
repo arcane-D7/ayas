@@ -1,6 +1,4 @@
 /target
-/**/target
-.ayas/
-*.swp
-.DS_Store
-Thumbs.db
+**/.ayas/
+*.key
+.env*

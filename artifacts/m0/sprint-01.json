@@ -1,0 +1,48 @@
+{
+  "commit": "4084784d35d0f2d602bf6752b29282dbbd2f1a6c",
+  "gates": [
+    {
+      "lines": [],
+      "ms": 150,
+      "name": "FMT",
+      "ok": true
+    },
+    {
+      "lines": [],
+      "ms": 315,
+      "name": "CLIPPY",
+      "ok": true
+    },
+    {
+      "lines": [],
+      "ms": 615,
+      "name": "TEST",
+      "ok": true
+    },
+    {
+      "lines": [],
+      "ms": 0,
+      "name": "DEPS",
+      "ok": true
+    },
+    {
+      "lines": [],
+      "ms": 0,
+      "name": "SIZE",
+      "ok": true
+    },
+    {
+      "lines": [],
+      "ms": 872,
+      "name": "DENY",
+      "ok": true
+    },
+    {
+      "lines": [],
+      "ms": 204,
+      "name": "DOC",
+      "ok": true
+    }
+  ],
+  "generated_at": "2026-12-27T17:52:49Z"
+}
