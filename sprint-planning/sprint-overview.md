@@ -8,7 +8,7 @@ the checkpoint definition: `sprint-planning/PLAN.md`.
 | # | Priority | Focus | Tickets | Effort | Status | Doc |
 |---|---|---|---|---|---|---|
 | 01 | P0 | Workspace bootstrap, xtask, CI | 6 | M | ✅ Complete, commit 2f530a5 | `sprint-01-p0-workspace-bootstrap/sprint.md` |
-| 02 | P0 | HTML + ARIA schema generator | tbd | M | ⏳ Planned | at kickoff |
+| 02 | P0 | HTML + ARIA schema generator | 4 | M | 🔄 Planned | `sprint-02-p0-elements-schema/sprint.md` |
 | 03 | P0 | Signals, scopes, memos | tbd | M | ⏳ Planned | at kickoff |
 | 04 | P0 | Node IR, attrs, events, a11y node | tbd | M | ⏳ Planned | at kickoff |
 | 05 | P0 | `rsx!` parser + schema errors | tbd | M | ⏳ Planned | at kickoff |

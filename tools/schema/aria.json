@@ -1,0 +1,1336 @@
+{
+  "source": "WAI-ARIA role and attribute data extracted from aria-query 5.3.2 (2024); ARIA 1.2 global attributes list; curated for M0",
+  "attributes": [
+    "aria-activedescendant",
+    "aria-atomic",
+    "aria-autocomplete",
+    "aria-braillelabel",
+    "aria-brailleroledescription",
+    "aria-busy",
+    "aria-checked",
+    "aria-colcount",
+    "aria-colindex",
+    "aria-colspan",
+    "aria-controls",
+    "aria-current",
+    "aria-describedby",
+    "aria-description",
+    "aria-details",
+    "aria-disabled",
+    "aria-dropeffect",
+    "aria-errormessage",
+    "aria-expanded",
+    "aria-flowto",
+    "aria-grabbed",
+    "aria-haspopup",
+    "aria-hidden",
+    "aria-invalid",
+    "aria-keyshortcuts",
+    "aria-label",
+    "aria-labelledby",
+    "aria-level",
+    "aria-live",
+    "aria-modal",
+    "aria-multiline",
+    "aria-multiselectable",
+    "aria-orientation",
+    "aria-owns",
+    "aria-placeholder",
+    "aria-posinset",
+    "aria-pressed",
+    "aria-readonly",
+    "aria-relevant",
+    "aria-required",
+    "aria-roledescription",
+    "aria-rowcount",
+    "aria-rowindex",
+    "aria-rowspan",
+    "aria-selected",
+    "aria-setsize",
+    "aria-sort",
+    "aria-valuemax",
+    "aria-valuemin",
+    "aria-valuenow",
+    "aria-valuetext"
+  ],
+  "global_attributes": [
+    "aria-atomic",
+    "aria-busy",
+    "aria-controls",
+    "aria-current",
+    "aria-describedby",
+    "aria-details",
+    "aria-dropeffect",
+    "aria-flowto",
+    "aria-grabbed",
+    "aria-haspopup",
+    "aria-hidden",
+    "aria-invalid",
+    "aria-keyshortcuts",
+    "aria-label",
+    "aria-labelledby",
+    "aria-live",
+    "aria-owns",
+    "aria-relevant",
+    "aria-roledescription"
+  ],
+  "roles": [
+    {
+      "name": "alert",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "alertdialog",
+      "allowed": [
+        "aria-modal"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "application",
+      "allowed": [
+        "aria-activedescendant",
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "article",
+      "allowed": [
+        "aria-posinset",
+        "aria-setsize"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "banner",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "blockquote",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "button",
+      "allowed": [
+        "aria-disabled",
+        "aria-expanded",
+        "aria-pressed"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "caption",
+      "allowed": [],
+      "prohibited": [
+        "aria-label",
+        "aria-labelledby"
+      ],
+      "name_required": false
+    },
+    {
+      "name": "cell",
+      "allowed": [
+        "aria-colindex",
+        "aria-colspan",
+        "aria-rowindex",
+        "aria-rowspan"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "checkbox",
+      "allowed": [
+        "aria-checked",
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded",
+        "aria-readonly",
+        "aria-required"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "code",
+      "allowed": [],
+      "prohibited": [
+        "aria-label",
+        "aria-labelledby"
+      ],
+      "name_required": false
+    },
+    {
+      "name": "columnheader",
+      "allowed": [
+        "aria-colindex",
+        "aria-colspan",
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded",
+        "aria-readonly",
+        "aria-required",
+        "aria-rowindex",
+        "aria-rowspan",
+        "aria-selected",
+        "aria-sort"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "combobox",
+      "allowed": [
+        "aria-activedescendant",
+        "aria-autocomplete",
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded",
+        "aria-readonly",
+        "aria-required"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "complementary",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "contentinfo",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "definition",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "deletion",
+      "allowed": [],
+      "prohibited": [
+        "aria-label",
+        "aria-labelledby"
+      ],
+      "name_required": false
+    },
+    {
+      "name": "dialog",
+      "allowed": [
+        "aria-modal"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "directory",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-abstract",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-acknowledgments",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-afterword",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-appendix",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-backlink",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "doc-biblioentry",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded",
+        "aria-level",
+        "aria-posinset",
+        "aria-setsize"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "doc-bibliography",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-biblioref",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "doc-chapter",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-colophon",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-conclusion",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-cover",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-credit",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-credits",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-dedication",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-endnote",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded",
+        "aria-level",
+        "aria-posinset",
+        "aria-setsize"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-endnotes",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-epigraph",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-epilogue",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-errata",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-example",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-footnote",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-foreword",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-glossary",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-glossref",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "doc-index",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-introduction",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-noteref",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "doc-notice",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-pagebreak",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded",
+        "aria-orientation",
+        "aria-valuemax",
+        "aria-valuemin",
+        "aria-valuenow",
+        "aria-valuetext"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "doc-pagefooter",
+      "allowed": [
+        "aria-braillelabel",
+        "aria-brailleroledescription",
+        "aria-description",
+        "aria-disabled",
+        "aria-errormessage"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-pageheader",
+      "allowed": [
+        "aria-braillelabel",
+        "aria-brailleroledescription",
+        "aria-description",
+        "aria-disabled",
+        "aria-errormessage"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-pagelist",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-part",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "doc-preface",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-prologue",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-pullquote",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-qna",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-subtitle",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-tip",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "doc-toc",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "document",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "emphasis",
+      "allowed": [],
+      "prohibited": [
+        "aria-label",
+        "aria-labelledby"
+      ],
+      "name_required": false
+    },
+    {
+      "name": "feed",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "figure",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "form",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "generic",
+      "allowed": [],
+      "prohibited": [
+        "aria-label",
+        "aria-labelledby"
+      ],
+      "name_required": false
+    },
+    {
+      "name": "graphics-document",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "graphics-object",
+      "allowed": [
+        "aria-activedescendant",
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "graphics-symbol",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "grid",
+      "allowed": [
+        "aria-activedescendant",
+        "aria-colcount",
+        "aria-disabled",
+        "aria-multiselectable",
+        "aria-readonly",
+        "aria-rowcount"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "gridcell",
+      "allowed": [
+        "aria-colindex",
+        "aria-colspan",
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded",
+        "aria-readonly",
+        "aria-required",
+        "aria-rowindex",
+        "aria-rowspan",
+        "aria-selected"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "group",
+      "allowed": [
+        "aria-activedescendant",
+        "aria-disabled"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "heading",
+      "allowed": [
+        "aria-level"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "img",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "insertion",
+      "allowed": [],
+      "prohibited": [
+        "aria-label",
+        "aria-labelledby"
+      ],
+      "name_required": false
+    },
+    {
+      "name": "link",
+      "allowed": [
+        "aria-disabled",
+        "aria-expanded"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "list",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "listbox",
+      "allowed": [
+        "aria-activedescendant",
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded",
+        "aria-multiselectable",
+        "aria-orientation",
+        "aria-readonly",
+        "aria-required"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "listitem",
+      "allowed": [
+        "aria-level",
+        "aria-posinset",
+        "aria-setsize"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "log",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "main",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "mark",
+      "allowed": [
+        "aria-braillelabel",
+        "aria-brailleroledescription",
+        "aria-description"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "marquee",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "math",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "menu",
+      "allowed": [
+        "aria-activedescendant",
+        "aria-disabled",
+        "aria-orientation"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "menubar",
+      "allowed": [
+        "aria-activedescendant",
+        "aria-disabled",
+        "aria-orientation"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "menuitem",
+      "allowed": [
+        "aria-disabled",
+        "aria-expanded",
+        "aria-posinset",
+        "aria-setsize"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "menuitemcheckbox",
+      "allowed": [
+        "aria-checked",
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded",
+        "aria-posinset",
+        "aria-readonly",
+        "aria-required",
+        "aria-setsize"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "menuitemradio",
+      "allowed": [
+        "aria-checked",
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded",
+        "aria-posinset",
+        "aria-readonly",
+        "aria-required",
+        "aria-setsize"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "meter",
+      "allowed": [
+        "aria-valuemax",
+        "aria-valuemin",
+        "aria-valuenow",
+        "aria-valuetext"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "navigation",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "none",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "note",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "option",
+      "allowed": [
+        "aria-checked",
+        "aria-disabled",
+        "aria-posinset",
+        "aria-selected",
+        "aria-setsize"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "paragraph",
+      "allowed": [],
+      "prohibited": [
+        "aria-label",
+        "aria-labelledby"
+      ],
+      "name_required": false
+    },
+    {
+      "name": "presentation",
+      "allowed": [],
+      "prohibited": [
+        "aria-label",
+        "aria-labelledby"
+      ],
+      "name_required": false
+    },
+    {
+      "name": "progressbar",
+      "allowed": [
+        "aria-valuemax",
+        "aria-valuemin",
+        "aria-valuenow",
+        "aria-valuetext"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "radio",
+      "allowed": [
+        "aria-checked",
+        "aria-disabled",
+        "aria-posinset",
+        "aria-setsize"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "radiogroup",
+      "allowed": [
+        "aria-activedescendant",
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-orientation",
+        "aria-readonly",
+        "aria-required"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "region",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "row",
+      "allowed": [
+        "aria-activedescendant",
+        "aria-colindex",
+        "aria-disabled",
+        "aria-expanded",
+        "aria-level",
+        "aria-posinset",
+        "aria-rowindex",
+        "aria-selected",
+        "aria-setsize"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "rowgroup",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "rowheader",
+      "allowed": [
+        "aria-colindex",
+        "aria-colspan",
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded",
+        "aria-readonly",
+        "aria-required",
+        "aria-rowindex",
+        "aria-rowspan",
+        "aria-selected",
+        "aria-sort"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "scrollbar",
+      "allowed": [
+        "aria-disabled",
+        "aria-orientation",
+        "aria-valuemax",
+        "aria-valuemin",
+        "aria-valuenow",
+        "aria-valuetext"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "search",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "searchbox",
+      "allowed": [
+        "aria-activedescendant",
+        "aria-autocomplete",
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-multiline",
+        "aria-placeholder",
+        "aria-readonly",
+        "aria-required"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "separator",
+      "allowed": [
+        "aria-disabled",
+        "aria-orientation",
+        "aria-valuemax",
+        "aria-valuemin",
+        "aria-valuenow",
+        "aria-valuetext"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "slider",
+      "allowed": [
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-orientation",
+        "aria-readonly",
+        "aria-valuemax",
+        "aria-valuemin",
+        "aria-valuenow",
+        "aria-valuetext"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "spinbutton",
+      "allowed": [
+        "aria-activedescendant",
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-readonly",
+        "aria-required",
+        "aria-valuemax",
+        "aria-valuemin",
+        "aria-valuenow",
+        "aria-valuetext"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "status",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "strong",
+      "allowed": [],
+      "prohibited": [
+        "aria-label",
+        "aria-labelledby"
+      ],
+      "name_required": false
+    },
+    {
+      "name": "subscript",
+      "allowed": [],
+      "prohibited": [
+        "aria-label",
+        "aria-labelledby"
+      ],
+      "name_required": false
+    },
+    {
+      "name": "superscript",
+      "allowed": [],
+      "prohibited": [
+        "aria-label",
+        "aria-labelledby"
+      ],
+      "name_required": false
+    },
+    {
+      "name": "switch",
+      "allowed": [
+        "aria-checked",
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-expanded",
+        "aria-readonly",
+        "aria-required"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "tab",
+      "allowed": [
+        "aria-disabled",
+        "aria-expanded",
+        "aria-posinset",
+        "aria-selected",
+        "aria-setsize"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "table",
+      "allowed": [
+        "aria-colcount",
+        "aria-rowcount"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "tablist",
+      "allowed": [
+        "aria-activedescendant",
+        "aria-disabled",
+        "aria-level",
+        "aria-multiselectable",
+        "aria-orientation"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "tabpanel",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "term",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "textbox",
+      "allowed": [
+        "aria-activedescendant",
+        "aria-autocomplete",
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-multiline",
+        "aria-placeholder",
+        "aria-readonly",
+        "aria-required"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "time",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "timer",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "toolbar",
+      "allowed": [
+        "aria-activedescendant",
+        "aria-disabled",
+        "aria-orientation"
+      ],
+      "prohibited": [],
+      "name_required": false
+    },
+    {
+      "name": "tooltip",
+      "allowed": [],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "tree",
+      "allowed": [
+        "aria-activedescendant",
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-multiselectable",
+        "aria-orientation",
+        "aria-required"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "treegrid",
+      "allowed": [
+        "aria-activedescendant",
+        "aria-colcount",
+        "aria-disabled",
+        "aria-errormessage",
+        "aria-multiselectable",
+        "aria-orientation",
+        "aria-readonly",
+        "aria-required",
+        "aria-rowcount"
+      ],
+      "prohibited": [],
+      "name_required": true
+    },
+    {
+      "name": "treeitem",
+      "allowed": [
+        "aria-checked",
+        "aria-disabled",
+        "aria-expanded",
+        "aria-level",
+        "aria-posinset",
+        "aria-selected",
+        "aria-setsize"
+      ],
+      "prohibited": [],
+      "name_required": true
+    }
+  ]
+}

@@ -1,3 +1,5 @@
 # Generated files exempt from `cargo xtask check-size`.
 # One path relative to the workspace root per line; `#` starts a comment.
 # Files whose first line carries a `@generated` marker are skipped without an entry here.
+crates/ayas-elements/src/generated/elements.rs
+crates/ayas-elements/src/generated/aria.rs

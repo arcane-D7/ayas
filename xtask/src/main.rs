@@ -4,6 +4,7 @@ mod check;
 mod ci;
 mod deps;
 mod report;
+mod schema;
 mod size;
 mod walk;
 mod workspace;
@@ -19,6 +20,7 @@ commands:
   ci [--quick] [--report <path>]  run the CI gates and optionally write a JSON report
   check-deps                      check the crate layer law
   check-size                      check the 600-line file limit
+  gen-schema [--check]            regenerate the ayas-elements tables, or check them
 ";
 
 fn main() -> ExitCode {
@@ -26,7 +28,7 @@ fn main() -> ExitCode {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::from(1),
         Err(err) => {
-            eprintln!("xtask: {err}");
+            eprintln!("xtask: {err:#}");
             ExitCode::from(2)
         }
     }
@@ -42,6 +44,7 @@ fn run() -> Result<bool> {
         "ci" => ci::run_cli(&args[1..]),
         "check-deps" => run_standalone("DEPS", &deps::check_workspace),
         "check-size" => run_standalone("SIZE", &size::check_workspace),
+        "gen-schema" => run_gen_schema(&args[1..]),
         "-h" | "--help" | "help" => {
             print!("{USAGE}");
             Ok(true)
@@ -58,6 +61,26 @@ fn run_standalone(
     let outcome = check(&root)?;
     ci::print_outcome(name, &outcome);
     Ok(outcome.ok)
+}
+
+fn run_gen_schema(args: &[String]) -> Result<bool> {
+    let check = match args {
+        [] => false,
+        [flag] if flag == "--check" => true,
+        _ => bail!("usage: cargo xtask gen-schema [--check]"),
+    };
+    let root = workspace::root()?;
+    if check {
+        let outcome = schema::check(&root)?;
+        ci::print_outcome("SCHEMA", &outcome);
+        Ok(outcome.ok)
+    } else {
+        for file in schema::generate(&root)? {
+            let relative = file.strip_prefix(&root).unwrap_or(&file);
+            println!("wrote {}", relative.display());
+        }
+        Ok(true)
+    }
 }
 
 #[cfg(test)]

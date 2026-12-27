@@ -1,0 +1,1212 @@
+{
+  "source": "WHATWG HTML Standard element names via @webref/elements 2.9.2 and html-element-attributes 3.5.0; curated for M0",
+  "global_attributes": [
+    "accesskey",
+    "autocapitalize",
+    "autocorrect",
+    "autofocus",
+    "class",
+    "contenteditable",
+    "dir",
+    "draggable",
+    "enterkeyhint",
+    "exportparts",
+    "hidden",
+    "id",
+    "inert",
+    "inputmode",
+    "is",
+    "itemid",
+    "itemprop",
+    "itemref",
+    "itemscope",
+    "itemtype",
+    "lang",
+    "nonce",
+    "part",
+    "popover",
+    "role",
+    "slot",
+    "spellcheck",
+    "style",
+    "tabindex",
+    "title",
+    "translate",
+    "writingsuggestions"
+  ],
+  "event_attributes": [
+    "onabort",
+    "onafterprint",
+    "onauxclick",
+    "onbeforeinput",
+    "onbeforematch",
+    "onbeforeprint",
+    "onbeforetoggle",
+    "onbeforeunload",
+    "onblur",
+    "oncancel",
+    "oncanplay",
+    "oncanplaythrough",
+    "onchange",
+    "onclick",
+    "onclose",
+    "oncontextlost",
+    "oncontextmenu",
+    "oncontextrestored",
+    "oncopy",
+    "oncuechange",
+    "oncut",
+    "ondblclick",
+    "ondrag",
+    "ondragend",
+    "ondragenter",
+    "ondragleave",
+    "ondragover",
+    "ondragstart",
+    "ondrop",
+    "ondurationchange",
+    "onemptied",
+    "onended",
+    "onerror",
+    "onfocus",
+    "onfocusin",
+    "onfocusout",
+    "onformdata",
+    "onhashchange",
+    "oninput",
+    "oninvalid",
+    "onkeydown",
+    "onkeypress",
+    "onkeyup",
+    "onlanguagechange",
+    "onload",
+    "onloadeddata",
+    "onloadedmetadata",
+    "onloadstart",
+    "onmessage",
+    "onmessageerror",
+    "onmousedown",
+    "onmouseenter",
+    "onmouseleave",
+    "onmousemove",
+    "onmouseout",
+    "onmouseover",
+    "onmouseup",
+    "onoffline",
+    "ononline",
+    "onpagehide",
+    "onpagereveal",
+    "onpageshow",
+    "onpageswap",
+    "onpaste",
+    "onpause",
+    "onplay",
+    "onplaying",
+    "onpointercancel",
+    "onpointerdown",
+    "onpointerenter",
+    "onpointerleave",
+    "onpointermove",
+    "onpointerout",
+    "onpointerover",
+    "onpointerup",
+    "onpopstate",
+    "onprogress",
+    "onratechange",
+    "onrejectionhandled",
+    "onreset",
+    "onresize",
+    "onscroll",
+    "onscrollend",
+    "onsecuritypolicyviolation",
+    "onseeked",
+    "onseeking",
+    "onselect",
+    "onselectionchange",
+    "onselectstart",
+    "onslotchange",
+    "onstalled",
+    "onstorage",
+    "onsubmit",
+    "onsuspend",
+    "ontimeupdate",
+    "ontoggle",
+    "ontouchcancel",
+    "ontouchend",
+    "ontouchmove",
+    "ontouchstart",
+    "ontransitioncancel",
+    "ontransitionend",
+    "ontransitionrun",
+    "ontransitionstart",
+    "onunhandledrejection",
+    "onunload",
+    "onvolumechange",
+    "onwaiting",
+    "onwheel"
+  ],
+  "elements": [
+    {
+      "name": "a",
+      "attributes": [
+        "download",
+        "href",
+        "hreflang",
+        "name",
+        "ping",
+        "referrerpolicy",
+        "rel",
+        "target",
+        "type"
+      ],
+      "role": {
+        "if_attr": "href",
+        "then": "link",
+        "otherwise": "generic"
+      },
+      "void": false
+    },
+    {
+      "name": "abbr",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "address",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "area",
+      "attributes": [
+        "alt",
+        "download",
+        "href",
+        "hreflang",
+        "nohref",
+        "ping",
+        "referrerpolicy",
+        "rel",
+        "target",
+        "type"
+      ],
+      "role": {
+        "if_attr": "href",
+        "then": "link",
+        "otherwise": "generic"
+      },
+      "void": true
+    },
+    {
+      "name": "article",
+      "attributes": [],
+      "role": "article",
+      "void": false
+    },
+    {
+      "name": "aside",
+      "attributes": [],
+      "role": "complementary",
+      "void": false
+    },
+    {
+      "name": "audio",
+      "attributes": [
+        "autoplay",
+        "controls",
+        "crossorigin",
+        "loop",
+        "muted",
+        "preload",
+        "src"
+      ],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "b",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "base",
+      "attributes": [
+        "href",
+        "target"
+      ],
+      "role": null,
+      "void": true
+    },
+    {
+      "name": "bdi",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "bdo",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "blockquote",
+      "attributes": [
+        "cite"
+      ],
+      "role": "blockquote",
+      "void": false
+    },
+    {
+      "name": "body",
+      "attributes": [
+        "alink",
+        "background",
+        "link",
+        "text",
+        "vlink"
+      ],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "br",
+      "attributes": [
+        "clear"
+      ],
+      "role": null,
+      "void": true
+    },
+    {
+      "name": "button",
+      "attributes": [
+        "command",
+        "commandfor",
+        "disabled",
+        "form",
+        "formaction",
+        "formenctype",
+        "formmethod",
+        "formnovalidate",
+        "formtarget",
+        "name",
+        "popovertarget",
+        "popovertargetaction",
+        "type",
+        "value"
+      ],
+      "role": "button",
+      "void": false
+    },
+    {
+      "name": "canvas",
+      "attributes": [
+        "height",
+        "width"
+      ],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "caption",
+      "attributes": [],
+      "role": "caption",
+      "void": false
+    },
+    {
+      "name": "cite",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "code",
+      "attributes": [],
+      "role": "code",
+      "void": false
+    },
+    {
+      "name": "col",
+      "attributes": [
+        "span",
+        "width"
+      ],
+      "role": null,
+      "void": true
+    },
+    {
+      "name": "colgroup",
+      "attributes": [
+        "span",
+        "width"
+      ],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "data",
+      "attributes": [
+        "value"
+      ],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "datalist",
+      "attributes": [],
+      "role": "listbox",
+      "void": false
+    },
+    {
+      "name": "dd",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "del",
+      "attributes": [
+        "cite",
+        "datetime"
+      ],
+      "role": "deletion",
+      "void": false
+    },
+    {
+      "name": "details",
+      "attributes": [
+        "name",
+        "open"
+      ],
+      "role": "group",
+      "void": false
+    },
+    {
+      "name": "dfn",
+      "attributes": [],
+      "role": "term",
+      "void": false
+    },
+    {
+      "name": "dialog",
+      "attributes": [
+        "closedby",
+        "open"
+      ],
+      "role": "dialog",
+      "void": false
+    },
+    {
+      "name": "div",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "dl",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "dt",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "em",
+      "attributes": [],
+      "role": "emphasis",
+      "void": false
+    },
+    {
+      "name": "embed",
+      "attributes": [
+        "height",
+        "src",
+        "type",
+        "width"
+      ],
+      "role": null,
+      "void": true
+    },
+    {
+      "name": "fieldset",
+      "attributes": [
+        "disabled",
+        "form",
+        "name"
+      ],
+      "role": "group",
+      "void": false
+    },
+    {
+      "name": "figcaption",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "figure",
+      "attributes": [],
+      "role": "figure",
+      "void": false
+    },
+    {
+      "name": "font",
+      "attributes": [
+        "color",
+        "size"
+      ],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "footer",
+      "attributes": [],
+      "role": "contentinfo",
+      "void": false
+    },
+    {
+      "name": "form",
+      "attributes": [
+        "accept",
+        "accept-charset",
+        "action",
+        "autocomplete",
+        "enctype",
+        "method",
+        "name",
+        "novalidate",
+        "target"
+      ],
+      "role": "form",
+      "void": false
+    },
+    {
+      "name": "h1",
+      "attributes": [],
+      "role": "heading",
+      "void": false
+    },
+    {
+      "name": "h2",
+      "attributes": [],
+      "role": "heading",
+      "void": false
+    },
+    {
+      "name": "h3",
+      "attributes": [],
+      "role": "heading",
+      "void": false
+    },
+    {
+      "name": "h4",
+      "attributes": [],
+      "role": "heading",
+      "void": false
+    },
+    {
+      "name": "h5",
+      "attributes": [],
+      "role": "heading",
+      "void": false
+    },
+    {
+      "name": "h6",
+      "attributes": [],
+      "role": "heading",
+      "void": false
+    },
+    {
+      "name": "head",
+      "attributes": [
+        "profile"
+      ],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "header",
+      "attributes": [],
+      "role": "banner",
+      "void": false
+    },
+    {
+      "name": "hgroup",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "hr",
+      "attributes": [
+        "size",
+        "width"
+      ],
+      "role": "separator",
+      "void": true
+    },
+    {
+      "name": "html",
+      "attributes": [
+        "manifest",
+        "version"
+      ],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "i",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "iframe",
+      "attributes": [
+        "allow",
+        "allowfullscreen",
+        "allowpaymentrequest",
+        "allowusermedia",
+        "height",
+        "loading",
+        "name",
+        "referrerpolicy",
+        "sandbox",
+        "src",
+        "srcdoc",
+        "width"
+      ],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "img",
+      "attributes": [
+        "alt",
+        "crossorigin",
+        "decoding",
+        "fetchpriority",
+        "height",
+        "ismap",
+        "loading",
+        "name",
+        "referrerpolicy",
+        "sizes",
+        "src",
+        "srcset",
+        "usemap",
+        "width"
+      ],
+      "role": {
+        "by_attr": "alt",
+        "map": {
+          "": "presentation"
+        },
+        "default": "img"
+      },
+      "void": true
+    },
+    {
+      "name": "input",
+      "attributes": [
+        "accept",
+        "alpha",
+        "alt",
+        "autocomplete",
+        "checked",
+        "colorspace",
+        "dirname",
+        "disabled",
+        "form",
+        "formaction",
+        "formenctype",
+        "formmethod",
+        "formnovalidate",
+        "formtarget",
+        "height",
+        "ismap",
+        "list",
+        "max",
+        "maxlength",
+        "min",
+        "minlength",
+        "multiple",
+        "name",
+        "pattern",
+        "placeholder",
+        "popovertarget",
+        "popovertargetaction",
+        "readonly",
+        "required",
+        "size",
+        "src",
+        "step",
+        "type",
+        "usemap",
+        "value",
+        "width"
+      ],
+      "role": {
+        "by_attr": "type",
+        "map": {
+          "button": "button",
+          "checkbox": "checkbox",
+          "hidden": null,
+          "image": "button",
+          "number": "spinbutton",
+          "radio": "radio",
+          "range": "slider",
+          "reset": "button",
+          "search": "searchbox",
+          "submit": "button"
+        },
+        "default": "textbox"
+      },
+      "void": true
+    },
+    {
+      "name": "ins",
+      "attributes": [
+        "cite",
+        "datetime"
+      ],
+      "role": "insertion",
+      "void": false
+    },
+    {
+      "name": "kbd",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "label",
+      "attributes": [
+        "for",
+        "form"
+      ],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "legend",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "li",
+      "attributes": [
+        "type",
+        "value"
+      ],
+      "role": "listitem",
+      "void": false
+    },
+    {
+      "name": "link",
+      "attributes": [
+        "as",
+        "blocking",
+        "color",
+        "crossorigin",
+        "disabled",
+        "fetchpriority",
+        "href",
+        "hreflang",
+        "imagesizes",
+        "imagesrcset",
+        "integrity",
+        "media",
+        "referrerpolicy",
+        "rel",
+        "sizes",
+        "target",
+        "type"
+      ],
+      "role": null,
+      "void": true
+    },
+    {
+      "name": "main",
+      "attributes": [],
+      "role": "main",
+      "void": false
+    },
+    {
+      "name": "map",
+      "attributes": [
+        "name"
+      ],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "mark",
+      "attributes": [],
+      "role": "mark",
+      "void": false
+    },
+    {
+      "name": "menu",
+      "attributes": [],
+      "role": "list",
+      "void": false
+    },
+    {
+      "name": "meta",
+      "attributes": [
+        "content",
+        "http-equiv",
+        "media",
+        "name",
+        "scheme"
+      ],
+      "role": null,
+      "void": true
+    },
+    {
+      "name": "meter",
+      "attributes": [
+        "high",
+        "low",
+        "max",
+        "min",
+        "optimum",
+        "value"
+      ],
+      "role": "meter",
+      "void": false
+    },
+    {
+      "name": "nav",
+      "attributes": [],
+      "role": "navigation",
+      "void": false
+    },
+    {
+      "name": "noscript",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "object",
+      "attributes": [
+        "archive",
+        "classid",
+        "codebase",
+        "codetype",
+        "data",
+        "declare",
+        "form",
+        "height",
+        "name",
+        "standby",
+        "type",
+        "typemustmatch",
+        "usemap",
+        "width"
+      ],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "ol",
+      "attributes": [
+        "reversed",
+        "start",
+        "type"
+      ],
+      "role": "list",
+      "void": false
+    },
+    {
+      "name": "optgroup",
+      "attributes": [
+        "disabled",
+        "label"
+      ],
+      "role": "group",
+      "void": false
+    },
+    {
+      "name": "option",
+      "attributes": [
+        "disabled",
+        "label",
+        "selected",
+        "value"
+      ],
+      "role": "option",
+      "void": false
+    },
+    {
+      "name": "output",
+      "attributes": [
+        "for",
+        "form",
+        "name"
+      ],
+      "role": "status",
+      "void": false
+    },
+    {
+      "name": "p",
+      "attributes": [],
+      "role": "paragraph",
+      "void": false
+    },
+    {
+      "name": "picture",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "pre",
+      "attributes": [
+        "width"
+      ],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "progress",
+      "attributes": [
+        "max",
+        "value"
+      ],
+      "role": "progressbar",
+      "void": false
+    },
+    {
+      "name": "q",
+      "attributes": [
+        "cite"
+      ],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "rp",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "rt",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "ruby",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "s",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "samp",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "script",
+      "attributes": [
+        "async",
+        "blocking",
+        "crossorigin",
+        "defer",
+        "fetchpriority",
+        "integrity",
+        "language",
+        "nomodule",
+        "referrerpolicy",
+        "src",
+        "type"
+      ],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "search",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "section",
+      "attributes": [],
+      "role": "region",
+      "void": false
+    },
+    {
+      "name": "select",
+      "attributes": [
+        "autocomplete",
+        "disabled",
+        "form",
+        "multiple",
+        "name",
+        "required",
+        "size"
+      ],
+      "role": "combobox",
+      "void": false
+    },
+    {
+      "name": "selectedcontent",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "slot",
+      "attributes": [
+        "name"
+      ],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "small",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "source",
+      "attributes": [
+        "height",
+        "media",
+        "sizes",
+        "src",
+        "srcset",
+        "type",
+        "width"
+      ],
+      "role": null,
+      "void": true
+    },
+    {
+      "name": "span",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "strong",
+      "attributes": [],
+      "role": "strong",
+      "void": false
+    },
+    {
+      "name": "style",
+      "attributes": [
+        "blocking",
+        "media",
+        "type"
+      ],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "sub",
+      "attributes": [],
+      "role": "subscript",
+      "void": false
+    },
+    {
+      "name": "summary",
+      "attributes": [],
+      "role": "button",
+      "void": false
+    },
+    {
+      "name": "sup",
+      "attributes": [],
+      "role": "superscript",
+      "void": false
+    },
+    {
+      "name": "table",
+      "attributes": [
+        "frame",
+        "rules",
+        "summary",
+        "width"
+      ],
+      "role": "table",
+      "void": false
+    },
+    {
+      "name": "tbody",
+      "attributes": [],
+      "role": "rowgroup",
+      "void": false
+    },
+    {
+      "name": "td",
+      "attributes": [
+        "abbr",
+        "colspan",
+        "headers",
+        "height",
+        "rowspan",
+        "scope",
+        "width"
+      ],
+      "role": "cell",
+      "void": false
+    },
+    {
+      "name": "template",
+      "attributes": [
+        "shadowrootclonable",
+        "shadowrootcustomelementregistry",
+        "shadowrootdelegatesfocus",
+        "shadowrootmode",
+        "shadowrootserializable"
+      ],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "textarea",
+      "attributes": [
+        "autocomplete",
+        "cols",
+        "dirname",
+        "disabled",
+        "form",
+        "maxlength",
+        "minlength",
+        "name",
+        "placeholder",
+        "readonly",
+        "required",
+        "rows",
+        "wrap"
+      ],
+      "role": "textbox",
+      "void": false
+    },
+    {
+      "name": "tfoot",
+      "attributes": [],
+      "role": "rowgroup",
+      "void": false
+    },
+    {
+      "name": "th",
+      "attributes": [
+        "abbr",
+        "colspan",
+        "headers",
+        "height",
+        "rowspan",
+        "scope",
+        "width"
+      ],
+      "role": "columnheader",
+      "void": false
+    },
+    {
+      "name": "thead",
+      "attributes": [],
+      "role": "rowgroup",
+      "void": false
+    },
+    {
+      "name": "time",
+      "attributes": [
+        "datetime"
+      ],
+      "role": "time",
+      "void": false
+    },
+    {
+      "name": "title",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "tr",
+      "attributes": [],
+      "role": "row",
+      "void": false
+    },
+    {
+      "name": "track",
+      "attributes": [
+        "default",
+        "kind",
+        "label",
+        "src",
+        "srclang"
+      ],
+      "role": null,
+      "void": true
+    },
+    {
+      "name": "u",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "ul",
+      "attributes": [
+        "type"
+      ],
+      "role": "list",
+      "void": false
+    },
+    {
+      "name": "var",
+      "attributes": [],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "video",
+      "attributes": [
+        "autoplay",
+        "controls",
+        "crossorigin",
+        "height",
+        "loop",
+        "muted",
+        "playsinline",
+        "poster",
+        "preload",
+        "src",
+        "width"
+      ],
+      "role": null,
+      "void": false
+    },
+    {
+      "name": "wbr",
+      "attributes": [],
+      "role": null,
+      "void": true
+    }
+  ]
+}
