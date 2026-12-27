@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator |
 | **Source** | `docs/architecture-review-01.md` section 5, PR 2; section 4.3, 4.10; D-02, D-08 |
 | **Depends On** | Sprint 01 (workspace, xtask, ci) |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 70dd3ed |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
