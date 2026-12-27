@@ -1,0 +1,5 @@
+error: controller prefix must start with '/' and must not end with '/' unless it is '/'
+ --> tests/ui/fail/controller_invalid_prefix.rs:3:14
+  |
+3 | #[controller("api")]
+  |              ^^^^^

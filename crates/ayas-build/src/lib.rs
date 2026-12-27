@@ -2,11 +2,13 @@
 
 #![forbid(unsafe_code)]
 
+mod controllers;
 mod error;
 mod fns;
 mod islands;
 mod routes;
 
+pub use controllers::{ControllerFile, scan_controllers};
 pub use error::BuildError;
 pub use fns::{ServerFn, scan_server_fns};
 pub use islands::{

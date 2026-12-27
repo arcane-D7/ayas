@@ -12,12 +12,21 @@
 #![forbid(unsafe_code)]
 
 mod codegen;
+mod controller;
 mod island;
 mod parser;
 mod server;
 mod validate;
 
 use proc_macro::TokenStream;
+
+/// Marks an inherent implementation as HTTP controller handlers and generates a router registrar.
+#[proc_macro_attribute]
+pub fn controller(attr: TokenStream, item: TokenStream) -> TokenStream {
+    controller::expand(attr.into(), item.into())
+        .unwrap_or_else(|err| err.to_compile_error())
+        .into()
+}
 
 /// Marks a component as an island: SSR emits an `<ayas-island>` wrapper with its props
 /// as JSON and hydration markers, and a wasm32 hydration entry is generated.

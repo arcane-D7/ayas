@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 use ayas_router::{RouteKind, RouteTable, Segment, scan_dir};
 
+use crate::controllers::scan_controllers;
 use crate::fns::scan_server_fns;
 
 use crate::error::BuildError;
@@ -54,7 +55,16 @@ impl ModuleTable {
 fn render_table(app_root: &Path, table: &RouteTable) -> Result<String, BuildError> {
     let mut modules = ModuleTable::default();
     let (registrations, static_routes) = collect_routes(app_root, table, &mut modules)?;
-    Ok(render_source(&modules, &registrations, &static_routes))
+    let controller_modules = scan_controllers(app_root)?
+        .iter()
+        .map(|controller| modules.module(app_root, &controller.relative))
+        .collect::<Vec<_>>();
+    Ok(render_source(
+        &modules,
+        &registrations,
+        &controller_modules,
+        &static_routes,
+    ))
 }
 
 fn collect_routes(
@@ -248,6 +258,7 @@ fn collect_static_route(
 fn render_source(
     modules: &ModuleTable,
     registrations: &[String],
+    controller_modules: &[String],
     static_routes: &[String],
 ) -> String {
     let mut out = String::from(
@@ -257,13 +268,19 @@ fn render_source(
         out.push_str(&format!("#[path = {path:?}] mod {module};\n"));
     }
     out.push_str(
-        "\n/// Registers the generated pages, layouts and not-found page.\npub fn register(router: ::ayas::Router) -> ::ayas::Router {\n    router\n",
+        "\n/// Registers generated pages, layouts, routes and controllers.\npub fn register(router: ::ayas::Router) -> ::ayas::Router {\n    let router = router",
     );
     for registration in registrations {
-        out.push_str(registration);
         out.push('\n');
+        out.push_str(registration.trim_start());
     }
-    out.push_str("}\n");
+    out.push_str(";\n");
+    for module in controller_modules {
+        out.push_str(&format!(
+            "    let router = {module}::__ayas_controller_register(router);\n"
+        ));
+    }
+    out.push_str("    router\n}\n");
     let routes: Vec<String> = static_routes
         .iter()
         .map(|route| format!("{route:?}"))
@@ -471,6 +488,34 @@ mod tests {
         );
         let error = generate_routes(&bad.root, "app").expect_err("dynamic static");
         assert!(matches!(error, BuildError::DynamicStaticRoute(_)));
+    }
+
+    #[test]
+    fn discovers_controller_files_and_chains_registration_after_pages() {
+        let app = AppDir::new("controllers");
+        app.file(
+            "page.rs",
+            "pub fn page(_ctx: &RequestContext) -> Node { todo!() }",
+        );
+        app.file(
+            "_controllers/todos.rs",
+            "#[controller(\"/api/todos\")]\nimpl Todos {}\n",
+        );
+        app.file(
+            "_controllers/commented.rs",
+            "// #[controller(\"/ignored\")]\n",
+        );
+        let code = generate_routes(&app.root, "app").expect("routes");
+        assert!(code.contains("#[path = "));
+        assert!(
+            code.contains("::__ayas_controller_register(router)"),
+            "{code}"
+        );
+        assert_eq!(
+            code.matches("::__ayas_controller_register(router)").count(),
+            1
+        );
+        assert!(code.contains(".page(\"/\""), "{code}");
     }
 
     #[test]

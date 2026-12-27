@@ -16,7 +16,7 @@ pub use ayas_core::{
     Attr, AttrValue, Event, IntoAttr, IntoNode, IntoOptionalAttrText, Key, Listener, Node,
     NodeData, PropDecode, PropValue, Props, decode_prop, island, parse_props,
 };
-pub use ayas_macros::{island, rsx, rsx_file, server};
+pub use ayas_macros::{controller, island, rsx, rsx_file, server};
 pub use ayas_reactive::{Effect, Memo, Owner, Signal, batch, effect, memo, signal, untrack};
 #[cfg(feature = "dom")]
 pub use ayas_render_dom as dom;
@@ -51,7 +51,7 @@ where
 pub mod prelude {
     pub use crate::spawn;
     pub use ayas_core::Node;
-    pub use ayas_macros::{island, rsx, rsx_file, server};
+    pub use ayas_macros::{controller, island, rsx, rsx_file, server};
     pub use ayas_reactive::{Effect, Memo, Owner, Signal, batch, effect, memo, signal, untrack};
     #[cfg(all(feature = "dom", not(feature = "ssr")))]
     pub use ayas_render_dom::ServerError;

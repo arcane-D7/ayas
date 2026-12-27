@@ -81,3 +81,6 @@ this project uses [Semantic Versioning](https://semver.org/).
   `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`) registered by the generator;
   `EmptyApiRoute` build error; `ayas_server::{Json, Query, Path}` extractors and
   `json_response`/`json_with_status` helpers (serde, serde_json, serde_urlencoded).
+- Controllers (M2): `#[controller("/prefix")]` on inherent impls with `#[get/post/put/patch/delete/head/options("...")]` methods generates `__ayas_controller_register`; the
+  build scans `app/**` for controller files and chains them in `generated::register`;
+  trybuild diagnostics cover prefix, self receiver and async methods.

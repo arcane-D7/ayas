@@ -1,0 +1,5 @@
+error: #[controller] methods must not have a self receiver
+ --> tests/ui/fail/controller_self_receiver.rs:6:5
+  |
+6 |     fn list(&self, _ctx: &()) {}
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
