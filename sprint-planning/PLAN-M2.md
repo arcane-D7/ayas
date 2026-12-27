@@ -31,7 +31,7 @@ CRUD, cache and SSE. `cargo xtask ci` stays green.
 | 25 | feat(primitives): Dialog + Menu | ayas-primitives | a11y-tree snapshots (open/closed) and keyboard behaviour tests | ✅ Complete, commit 19038c8 |
 | 26 | feat(primitives): Tabs + Tooltip + Disclosure | ayas-primitives | a11y-tree snapshots and behaviour tests | ✅ Complete, commit eb8e508 |
 | 27 | feat(cli): todo template (CRUD API, cache, SSE) | ayas-cli, ayas-build | `ayas new todo --template todo`; CLI gate runs CRUD, cache headers and SSE | ✅ Complete, commit 42c3310 |
-| 28 | docs + M2 close | docs | full gate green, `artifacts/m2/sprint-19..28.json`, README/CHANGELOG | 🔄 Planned |
+| 28 | docs + M2 close | docs | full gate green, `artifacts/m2/sprint-19..28.json`, README/CHANGELOG | ✅ Complete, commit db211f1 |
 
 ## Exit criterion for M2
 
