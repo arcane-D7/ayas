@@ -66,7 +66,14 @@ fn collect_routes(
     let mut static_routes = Vec::new();
     for route in table.routes() {
         if route.kind() == RouteKind::Api {
-            return Err(BuildError::UnsupportedApi(route.file().to_owned()));
+            collect_api_route(
+                app_root,
+                route.file(),
+                route.pattern(),
+                modules,
+                &mut registrations,
+            )?;
+            continue;
         }
         collect_static_route(app_root, route, &mut static_routes)?;
         let page_module = modules.module(app_root, route.file());
@@ -95,6 +102,128 @@ fn collect_routes(
         ));
     }
     Ok((registrations, static_routes))
+}
+
+fn collect_api_route(
+    app_root: &Path,
+    file: &str,
+    pattern: &str,
+    modules: &mut ModuleTable,
+    registrations: &mut Vec<String>,
+) -> Result<(), BuildError> {
+    let source = fs::read_to_string(app_root.join(file))?;
+    let methods = scan_route_methods(&source);
+    if methods.is_empty() {
+        return Err(BuildError::EmptyApiRoute(file.to_owned()));
+    }
+    let module = modules.module(app_root, file);
+    for method in methods {
+        registrations.push(format!(
+            "        .route(::ayas::http::Method::{method}, {pattern:?}, |ctx| {module}::{method}(ctx))"
+        ));
+    }
+    Ok(())
+}
+
+fn scan_route_methods(source: &str) -> Vec<&'static str> {
+    const METHODS: [&str; 7] = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
+    let code = mask_comments_and_literals(source);
+    let bytes = code.as_bytes();
+    let mut found = Vec::new();
+    for method in METHODS {
+        let mut start = 0;
+        while let Some(offset) = code[start..].find("pub fn ") {
+            let name_start = start + offset + "pub fn ".len();
+            let tail = &code[name_start..];
+            if tail.starts_with(method)
+                && tail
+                    .as_bytes()
+                    .get(method.len())
+                    .is_some_and(|byte| !is_ident_byte(*byte))
+                && tail[method.len()..].trim_start().starts_with('(')
+            {
+                found.push(method);
+                break;
+            }
+            start = name_start;
+            if start >= bytes.len() {
+                break;
+            }
+        }
+    }
+    found
+}
+
+fn is_ident_byte(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || byte == b'_'
+}
+
+fn mask_comments_and_literals(source: &str) -> String {
+    let bytes = source.as_bytes();
+    let mut masked = bytes.to_vec();
+    let mut index = 0;
+    while index < bytes.len() {
+        let line_comment = bytes[index..].starts_with(b"//");
+        let block_comment = bytes[index..].starts_with(b"/*");
+        if line_comment {
+            while index < bytes.len() && bytes[index] != b'\n' {
+                masked[index] = b' ';
+                index += 1;
+            }
+        } else if block_comment {
+            index = mask_block_comment(bytes, &mut masked, index);
+        } else if bytes[index] == b'"' {
+            index = mask_quoted_literal(bytes, &mut masked, index, bytes[index]);
+        } else {
+            index += 1;
+        }
+    }
+    String::from_utf8(masked).unwrap_or_default()
+}
+
+fn mask_block_comment(bytes: &[u8], masked: &mut [u8], mut index: usize) -> usize {
+    let mut depth = 0usize;
+    while index < bytes.len() {
+        if bytes[index..].starts_with(b"/*") {
+            depth += 1;
+            masked[index] = b' ';
+            if index + 1 < bytes.len() {
+                masked[index + 1] = b' ';
+            }
+            index += 2;
+        } else if bytes[index..].starts_with(b"*/") {
+            depth = depth.saturating_sub(1);
+            masked[index] = b' ';
+            if index + 1 < bytes.len() {
+                masked[index + 1] = b' ';
+            }
+            index += 2;
+            if depth == 0 {
+                break;
+            }
+        } else {
+            masked[index] = if bytes[index] == b'\n' { b'\n' } else { b' ' };
+            index += 1;
+        }
+    }
+    index
+}
+
+fn mask_quoted_literal(bytes: &[u8], masked: &mut [u8], mut index: usize, quote: u8) -> usize {
+    masked[index] = b' ';
+    index += 1;
+    while index < bytes.len() {
+        let current = bytes[index];
+        masked[index] = if current == b'\n' { b'\n' } else { b' ' };
+        index += 1;
+        if current == b'\\' && index < bytes.len() {
+            masked[index] = b' ';
+            index += 1;
+        } else if current == quote {
+            break;
+        }
+    }
+    index
 }
 
 fn collect_static_route(
@@ -244,20 +373,35 @@ mod tests {
     }
 
     #[test]
-    fn api_routes_are_rejected_until_m2() {
-        let app = AppDir::new("api");
+    fn api_route_registers_each_exported_method_once() {
+        let app = AppDir::new("api-methods");
         app.file(
-            "page.rs",
-            "pub fn page(_ctx: &RequestContext) -> Node { todo!() }",
+            "api/items/route.rs",
+            "pub fn GET(ctx: &RequestContext) {}\npub fn POST(ctx: &RequestContext) {}",
         );
-        app.file("api/health/route.rs", "pub fn get() {}");
-        let error = generate_routes(&app.root, "app").expect_err("api route");
-        let message = error.to_string();
-        assert!(
-            message.contains("API routes are not supported"),
-            "{message}"
+        let code = generate_routes(&app.root, "app").expect("routes");
+        assert!(code.contains("Method::GET, \"/api/items\", |ctx| m0::GET(ctx)"));
+        assert!(code.contains("Method::POST, \"/api/items\", |ctx| m0::POST(ctx)"));
+        assert_eq!(code.matches("#[path = ").count(), 1);
+    }
+
+    #[test]
+    fn empty_api_route_returns_empty_api_error() {
+        let app = AppDir::new("api-empty");
+        app.file(
+            "api/health/route.rs",
+            "pub fn helper() {}\n// pub fn GET(ctx) {}",
         );
-        assert!(message.contains("api/health/route.rs"), "{message}");
+        let error = generate_routes(&app.root, "app").expect_err("empty api route");
+        assert!(matches!(error, BuildError::EmptyApiRoute(file) if file == "api/health/route.rs"));
+    }
+
+    #[test]
+    fn route_method_scan_ignores_lowercase_and_comments() {
+        let methods = scan_route_methods(
+            "// pub fn DELETE() {}\npub fn get() {}\npub fn GET(ctx) {}\n/* pub fn POST() {} */",
+        );
+        assert_eq!(methods, vec!["GET"]);
     }
 
     #[test]

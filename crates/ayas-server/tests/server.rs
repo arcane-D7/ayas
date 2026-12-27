@@ -7,7 +7,8 @@ use std::future::Future;
 use ayas_core::Node;
 use ayas_macros::rsx;
 use ayas_server::http::{Method, Request, Response, StatusCode};
-use ayas_server::{Body, Router, Server, ServerError};
+use ayas_server::{Body, Json, Path, Query, Router, Server, ServerError, json_with_status};
+use serde::{Deserialize, Serialize};
 use tower::ServiceExt;
 
 fn block_on<F: Future>(future: F) -> F::Output {
@@ -45,6 +46,130 @@ fn router() -> Router {
             let echo = ctx.query().unwrap_or("none");
             Ok(text_response(StatusCode::CREATED, &format!("echo:{echo}")))
         })
+}
+
+#[derive(Debug, Deserialize)]
+struct ItemParams {
+    id: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct ItemFilter {
+    limit: u32,
+}
+
+#[derive(Debug, Deserialize)]
+struct ItemInput {
+    name: String,
+}
+
+#[derive(Debug, Serialize)]
+struct ItemOutput {
+    id: String,
+    limit: u32,
+    name: String,
+}
+
+fn extractor_router() -> Router {
+    Router::new().route(Method::POST, "/api/items/[id]", |ctx| {
+        let Path(path) = Path::<ItemParams>::from_request(ctx)?;
+        let Query(query) = Query::<ItemFilter>::from_request(ctx)?;
+        let Json(input) = Json::<ItemInput>::from_request(ctx)?;
+        let output = ItemOutput {
+            id: path.id,
+            limit: query.limit,
+            name: input.name,
+        };
+        json_with_status(StatusCode::CREATED, &output)
+    })
+}
+
+#[test]
+fn json_response_uses_ok_status_and_json_content_type() {
+    let response = ayas_server::json_response(&ItemOutput {
+        id: "x".to_owned(),
+        limit: 1,
+        name: "item".to_owned(),
+    })
+    .expect("json response");
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        response
+            .headers()
+            .get("content-type")
+            .and_then(|value| value.to_str().ok()),
+        Some("application/json")
+    );
+}
+
+#[test]
+fn typed_extractors_return_created_json() {
+    let server = Server::new(extractor_router()).expect("server");
+    let request = Request::builder()
+        .method(Method::POST)
+        .uri("/api/items/abc?limit=4")
+        .body(Body::from_text(r#"{"name":"widget"}"#))
+        .expect("request");
+    let response = block_on(server.handle(request));
+    assert_eq!(response.status(), StatusCode::CREATED);
+    assert_eq!(
+        response
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok()),
+        Some("application/json")
+    );
+    assert_eq!(
+        block_on(response.into_body().into_string()).expect("body"),
+        r#"{"id":"abc","limit":4,"name":"widget"}"#
+    );
+}
+
+#[test]
+fn malformed_json_returns_bad_request() {
+    let server = Server::new(extractor_router()).expect("server");
+    let request = Request::builder()
+        .method(Method::POST)
+        .uri("/api/items/abc?limit=4")
+        .body(Body::from_text("{"))
+        .expect("request");
+    let response = block_on(server.handle(request));
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    assert!(
+        block_on(response.into_body().into_string())
+            .expect("body")
+            .contains("invalid JSON body")
+    );
+}
+
+#[test]
+fn missing_path_and_query_fields_return_bad_request() {
+    let server = Server::new(extractor_router()).expect("server");
+    let request = Request::builder()
+        .method(Method::POST)
+        .uri("/api/items/abc")
+        .body(Body::from_text(r#"{"name":"widget"}"#))
+        .expect("request");
+    let response = block_on(server.handle(request));
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    assert!(
+        block_on(response.into_body().into_string())
+            .expect("body")
+            .contains("invalid query string")
+    );
+
+    let missing_path = Router::new().route(Method::POST, "/api/items", |ctx| {
+        let Path(path) = Path::<ItemParams>::from_request(ctx)?;
+        Ok(text_response(StatusCode::OK, &path.id))
+    });
+    let server = Server::new(missing_path).expect("server");
+    let request = Request::builder()
+        .method(Method::POST)
+        .uri("/api/items")
+        .body(Body::empty())
+        .expect("request");
+    let response = block_on(server.handle(request));
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
 }
 
 #[test]

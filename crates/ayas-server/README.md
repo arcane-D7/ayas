@@ -59,5 +59,7 @@ server.serve("127.0.0.1:3000").await?;
   `tower::Service<http::Request<Body>>`
 - `RequestContext::{method, path, params, param, query, header, headers}`
 - `Body::{empty, from_text, into_string}`, `ServerError`
+- `Json<T>`, `Query<T>`, `Path<T>` decode request data; `json_response` and
+  `json_with_status` encode JSON responses
 - `http` re-exports: `Method`, `StatusCode`, `HeaderMap`, `HeaderName`, `HeaderValue`,
   `Uri`, `Version`, `Request`, `Response`.

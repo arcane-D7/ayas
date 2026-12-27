@@ -28,7 +28,8 @@ pub use ayas_render_ssr::{render, render_document, write_node};
 pub use ayas_server::http;
 #[cfg(feature = "ssr")]
 pub use ayas_server::{
-    Body, BodyError, RequestContext, Router, Server, ServerError, export_static,
+    Body, BodyError, Json, Path, Query, RequestContext, Router, Server, ServerError, export_static,
+    json_response, json_with_status,
 };
 
 /// Spawns a client task on wasm32; a no-op on the server build.

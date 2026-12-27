@@ -77,3 +77,7 @@ this project uses [Semantic Versioning](https://semver.org/).
   (`/` and `/about` static, `/posts/[slug]` with `#[island] post_island` and
   `#[server] load_post`/`ping`); the CLI gate builds the blog, checks the static
   export and island bundle, serves it and POSTs the server functions.
+- API routes (M2): `app/**/route.rs` exports uppercase HTTP method functions (`GET`,
+  `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`) registered by the generator;
+  `EmptyApiRoute` build error; `ayas_server::{Json, Query, Path}` extractors and
+  `json_response`/`json_with_status` helpers (serde, serde_json, serde_urlencoded).

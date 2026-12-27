@@ -8,9 +8,11 @@ pub enum BuildError {
     /// The route scanner rejected the app directory or a route conflict.
     #[error("route error: {0}")]
     Routes(#[from] ayas_router::RouteError),
-    /// `route.rs` API routes are not supported in M1.
-    #[error("API routes are not supported in M1 (found `{0}`)")]
-    UnsupportedApi(String),
+    /// An API route file does not export an HTTP method function.
+    #[error(
+        "API route `{0}` exports no HTTP method function (expected `pub fn GET/POST/...` in M2)"
+    )]
+    EmptyApiRoute(String),
     /// Island scanning, wasm compilation or wasm-bindgen failure.
     #[error("islands build failed: {0}")]
     Islands(String),

@@ -1,4 +1,5 @@
-//! HTTP server facade for Ayas.
+//! HTTP server facade for Ayas, including route registration, SSR dispatch, typed request
+//! extractors and JSON response helpers.
 //!
 //! ```
 //! use ayas_core::Node;
@@ -18,6 +19,7 @@
 mod body;
 mod context;
 mod error;
+mod extract;
 mod router;
 mod server;
 mod ssg;
@@ -32,6 +34,7 @@ pub mod http {
 pub use body::{Body, BodyError};
 pub use context::RequestContext;
 pub use error::ServerError;
+pub use extract::{Json, Path, Query, json_response, json_with_status};
 pub use router::Router;
 pub use server::Server;
 pub use ssg::export_static;
