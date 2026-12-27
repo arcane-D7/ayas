@@ -108,6 +108,17 @@ impl Server {
             .await
             .map_err(|err| ServerError::internal(format!("server failed: {err}")))
     }
+
+    /// Runs [`Server::serve`] on a new current-thread tokio runtime and blocks.
+    ///
+    /// Convenience entry point for binaries that do not depend on tokio directly.
+    pub fn serve_blocking(self, addr: &str) -> Result<(), ServerError> {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(|err| ServerError::internal(format!("failed to start runtime: {err}")))?;
+        runtime.block_on(self.serve(addr))
+    }
 }
 
 impl Service<Request<Body>> for Server {

@@ -2,6 +2,7 @@
 
 mod check;
 mod ci;
+mod cli_smoke;
 mod deps;
 mod report;
 mod schema;

@@ -2,7 +2,20 @@
 
 A Rust full-stack framework that renders one view tree on the web, on desktop and on mobile. Ayas serves HTML on the server, patches the DOM through WASM, and draws natively on the GPU, with routing, API routes, server functions and caching in the same project.
 
-Status: M0 in progress. The workspace builds and gates with `cargo xtask ci`; the 10-PR plan is in `docs/architecture-review-01.md` section 5 and the sprint tracking is in `sprint-planning/PLAN.md`.
+Status: M0 complete. `cargo xtask ci` is green and `ayas new hello && ayas dev` serves a styled SSR page. Next milestone is M1 (islands, hydration, server functions); see `sprint-planning/PLAN.md` and `docs/PRD.md` section 12.
+
+## Quick start (M0)
+
+```bash
+cargo build -p ayas-cli
+./target/debug/ayas new hello
+cd hello
+AYAS_FACADE_PATH=../crates/ayas ../target/debug/ayas dev   # path adjusted to your checkout
+```
+
+`ayas dev` compiles `theme.css` plus the classes found in `app/` and `src/` into
+`.ayas/style.css`, builds the app and serves it on http://127.0.0.1:3000 (restarts
+when files change). `ayas build` runs `cargo build` after regenerating the CSS.
 
 ## What it should do
 

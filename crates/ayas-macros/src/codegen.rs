@@ -29,6 +29,9 @@ fn runtime_path() -> TokenStream {
     for name in ["ayas", "ayas-core"] {
         if let Ok(found) = proc_macro_crate::crate_name(name) {
             return match found {
+                // The facade is used as `::ayas` even inside itself (doctests and
+                // `extern crate self as ayas`), where proc-macro-crate reports Itself.
+                proc_macro_crate::FoundCrate::Itself if name == "ayas" => quote!(::ayas),
                 proc_macro_crate::FoundCrate::Itself => quote!(crate),
                 proc_macro_crate::FoundCrate::Name(found_name) => {
                     let ident = format_ident!("{}", found_name.replace('-', "_"));

@@ -79,7 +79,7 @@ pub static ELEMENTS: &[ElementDef] = &[
     ElementDef { name: "map", attributes: &["name"], role: RoleRule::None, void: false },
     ElementDef { name: "mark", attributes: &[], role: RoleRule::Fixed("mark"), void: false },
     ElementDef { name: "menu", attributes: &[], role: RoleRule::Fixed("list"), void: false },
-    ElementDef { name: "meta", attributes: &["content", "http-equiv", "media", "name", "scheme"], role: RoleRule::None, void: true },
+    ElementDef { name: "meta", attributes: &["charset", "content", "http-equiv", "media", "name", "scheme"], role: RoleRule::None, void: true },
     ElementDef { name: "meter", attributes: &["high", "low", "max", "min", "optimum", "value"], role: RoleRule::Fixed("meter"), void: false },
     ElementDef { name: "nav", attributes: &[], role: RoleRule::Fixed("navigation"), void: false },
     ElementDef { name: "noscript", attributes: &[], role: RoleRule::None, void: false },

@@ -463,7 +463,7 @@ fn parse_segment(raw: &str, file: &str) -> Result<Segment, RouteError> {
         return Err(RouteError::InvalidSegment {
             path: file.to_owned(),
             segment: raw.to_owned(),
-            reason: "static segments must be lowercase letters, digits, hyphen or underscore",
+            reason: "static segments must be lowercase letters, digits, hyphen, underscore or dot",
         });
     }
     Ok(Segment::Static(raw.to_owned()))
@@ -480,7 +480,7 @@ fn is_static_name(name: &str) -> bool {
     !name.is_empty()
         && name
             .chars()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '_' | '-'))
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '_' | '-' | '.'))
 }
 
 fn pattern_of(segments: &[Segment]) -> String {

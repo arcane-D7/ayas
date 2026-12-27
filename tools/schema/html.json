@@ -763,6 +763,7 @@
     {
       "name": "meta",
       "attributes": [
+        "charset",
         "content",
         "http-equiv",
         "media",

@@ -1,0 +1,21 @@
+[package]
+name = "ayas-cli"
+description = "The `ayas` command line: project scaffolding, dev server and build"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "ayas"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow = "1"
+ayas-style = { path = "../ayas-style" }
+ctrlc = "3"
+toml = "1"

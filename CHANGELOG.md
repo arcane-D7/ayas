@@ -36,4 +36,11 @@ this project uses [Semantic Versioning](https://semver.org/).
 - `ayas-server`: axum-based HTTP facade (`Router`, `Server`, `RequestContext`,
   `Body`, `ServerError`, `http` re-exports), SSR page dispatch with `ayas-router`
   patterns, API routes, 404/405 handling, tower `Service` and `serve`.
-- `ayas-router`: `RoutePattern` (parsed pattern matching and rank keys).
+- `ayas-router`: `RoutePattern` (parsed pattern matching and rank keys); static
+  segments may contain dots (for example `/style.css`).
+- `ayas-elements`: `meta` accepts `charset`.
+- `ayas`: facade crate re-exporting the core IR, `rsx!`, reactivity, SSR renderer and
+  server (`ayas::prelude`), with `extern crate self as ayas` for macro hygiene.
+- `ayas-cli`: `ayas new`, `ayas dev` (CSS compile, build, run, restart on changes,
+  Ctrl-C stops the app) and `ayas build`, plus the `ayas` binary.
+- `xtask`: `CLI` gate running the end-to-end `ayas new hello` + `ayas dev` smoke test.

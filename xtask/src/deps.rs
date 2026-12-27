@@ -29,6 +29,8 @@ pub const ALLOWED_SAME_LAYER: &[(&str, &str)] = &[
     // ayas-core builds on the element schema and the reactive runtime (review 4.1).
     ("ayas-core", "ayas-elements"),
     ("ayas-core", "ayas-reactive"),
+    // The facade re-exports the server alongside the core crates (review 4.1).
+    ("ayas", "ayas-server"),
 ];
 
 /// Crates that L0/L1 crates must not depend on: async and HTTP live in L2.

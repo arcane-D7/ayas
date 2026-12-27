@@ -1,0 +1,23 @@
+[package]
+name = "ayas"
+description = "Ayas facade: one import for the core IR, rsx!, reactivity, SSR rendering and the server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[features]
+default = ["ssr"]
+# Presentational presets; M0 re-exports the same surface regardless of features.
+ssr = []
+
+[lints]
+workspace = true
+
+[dependencies]
+ayas-core = { path = "../ayas-core" }
+ayas-macros = { path = "../ayas-macros" }
+ayas-reactive = { path = "../ayas-reactive" }
+ayas-render-ssr = { path = "../ayas-render-ssr" }
+ayas-server = { path = "../ayas-server" }

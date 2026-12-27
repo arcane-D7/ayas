@@ -16,7 +16,7 @@ the checkpoint definition: `sprint-planning/PLAN.md`.
 | 07 | P0 | File routes + typed paths | 5 | M | ✅ Complete, commit 9c05c62 | `sprint-07-p0-router/sprint.md` |
 | 08 | P0 | Theme + utility grammar v0 | 4 | M | ✅ Complete, commit fc46c7e | `sprint-08-p0-style-utility-grammar/sprint.md` |
 | 09 | P0 | Axum facade + SSR dispatch | 5 | M | ✅ Complete, commit 5a15605 | `sprint-09-p0-server-facade/sprint.md` |
-| 10 | P0 | `ayas new` / `dev` / `build` + hello template | tbd | M | ⏳ Planned | at kickoff |
+| 10 | P0 | `ayas new` / `dev` / `build` + hello template | 6 | M | 🔄 Planned | `sprint-10-p0-cli-hello/sprint.md` |
 
 Status legend: ⏳ Planned, 🔄 Active, ✅ Complete, commit `<hash>`, ⏹️ Archived.
 

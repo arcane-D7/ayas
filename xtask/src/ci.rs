@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail};
 
 use crate::check::Outcome;
 use crate::report::{GateReport, Report, tail};
-use crate::{deps, schema, size, workspace};
+use crate::{cli_smoke, deps, schema, size, workspace};
 
 struct Options {
     quick: bool,
@@ -132,6 +132,8 @@ fn run(options: &Options) -> Result<bool> {
         gates.push(run_external("SNAP", &[INSTA]));
         // Charter gate 10: generated schema tables are up to date.
         gates.push(run_internal("SCHEMA", schema::check(&root)?));
+        // M0 CLI smoke: `ayas new hello` + `ayas dev` serves styled HTML.
+        gates.push(run_internal("CLI", cli_smoke::check(&root)?));
     }
     let report = Report::new(gates);
     if let Some(path) = &options.report {
