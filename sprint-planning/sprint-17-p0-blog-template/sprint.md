@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator |
 | **Source** | `docs/PRD.md` 12 (M1 exit), 5.6; `sprint-planning/PLAN-M1.md` |
 | **Depends On** | Sprints 11 to 16 |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 860d7f5 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
