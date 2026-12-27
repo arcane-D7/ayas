@@ -1,0 +1,57 @@
+---
+source: crates/ayas-style/tests/css.rs
+expression: compiled.css
+---
+:root {
+  --color-muted: oklch(0.9 0.01 250);
+  --color-primary: oklch(0.62 0.19 250);
+  --spacing: 0.25rem;
+}
+.border {
+  border-width: 1px;
+}
+.border-2 {
+  border-width: 2px;
+}
+.border-primary {
+  border-color: var(--color-primary);
+}
+.col-span-4 {
+  grid-column: span 4 / span 4;
+}
+.font-mono {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+}
+.grid {
+  display: grid;
+}
+.grid-cols-12 {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+.h-screen {
+  height: 100vh;
+}
+.justify-between {
+  justify-content: space-between;
+}
+.leading-tight {
+  line-height: 1.25;
+}
+.line-through {
+  text-decoration-line: line-through;
+}
+.max-w-prose {
+  max-width: 65ch;
+}
+.shadow {
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+}
+.shadow-lg {
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+.uppercase {
+  text-transform: uppercase;
+}
+.w-full {
+  width: 100%;
+}

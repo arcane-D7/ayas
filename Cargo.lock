@@ -55,6 +55,13 @@ name = "ayas-router"
 version = "0.1.0-dev"
 
 [[package]]
+name = "ayas-style"
+version = "0.1.0-dev"
+dependencies = [
+ "insta",
+]
+
+[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"

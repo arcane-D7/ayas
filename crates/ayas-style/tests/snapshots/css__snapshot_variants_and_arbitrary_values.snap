@@ -1,0 +1,46 @@
+---
+source: crates/ayas-style/tests/css.rs
+expression: compiled.css
+---
+:root {
+  --color-muted: oklch(0.9 0.01 250);
+  --color-primary: oklch(0.62 0.19 250);
+  --spacing: 0.25rem;
+}
+.bg-\[var\(--brand\)\] {
+  background-color: var(--brand);
+}
+.disabled\:underline:disabled {
+  text-decoration-line: underline;
+}
+.focus-visible\:bg-muted:focus-visible {
+  background-color: var(--color-muted);
+}
+.grid-cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.hover\:bg-primary:hover {
+  background-color: var(--color-primary);
+}
+.p-\[13px\] {
+  padding: 13px;
+}
+.rounded-\[10px\] {
+  border-radius: 10px;
+}
+.text-\[\#ff0000\] {
+  color: #ff0000;
+}
+@media (min-width: 48rem) {
+  .md\:flex {
+    display: flex;
+  }
+  .md\:hover\:bg-primary:hover {
+    background-color: var(--color-primary);
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .dark\:bg-black {
+    background-color: #000;
+  }
+}

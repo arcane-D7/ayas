@@ -30,3 +30,6 @@ this project uses [Semantic Versioning](https://semver.org/).
 - `ayas-router`: `app/` scanner (`page.rs`, `route.rs`, layouts, boundaries,
   middleware, route groups, private folders), matcher with static > dynamic >
   catch-all precedence, route-conflict errors and typed URL/param helpers.
+- `ayas-style`: `@theme` token parser, literal class scanner, utility compiler v0
+  (spacing, sizing, colors, typography, radius, shadow, grid, variants, arbitrary
+  values), unknown-class reporting and golden CSS snapshots.
