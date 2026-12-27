@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator |
 | **Source** | `docs/architecture-review-01.md` section 5, PR 6; section 4.4, 4.5, 4.12; charter 13 (gate 8) |
 | **Depends On** | Sprint 04 (`ayas-core`), sprint 05 (`rsx!`) |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 24e1162 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
