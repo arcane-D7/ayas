@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator |
 | **Source** | `docs/architecture-review-01.md` section 5, PR 9; section 4.6; D-03 |
 | **Depends On** | Sprint 06 (`ayas-render-ssr`), sprint 07 (`ayas-router`), sprint 04 (`ayas-core`) |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 5a15605 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
