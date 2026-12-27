@@ -1,0 +1,5 @@
+---
+source: crates/ayas-render-ssr/tests/html.rs
+expression: render(&node)
+---
+<button class="btn btn-0">Clicks: 0</button>

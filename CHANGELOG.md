@@ -25,3 +25,5 @@ this project uses [Semantic Versioning](https://semver.org/).
 - `ayas-macros`: `rsx!` parser and codegen (elements, attributes, classes, events,
   spreads, keys, fragments, dynamic slots) with schema/ARIA validation and trybuild
   diagnostics; `rsx_file!` for `.rsx` files.
+- `ayas-render-ssr`: `render`, `render_document`, `write_node`, text and attribute
+  escaping; insta HTML snapshots; `WASM` gate.

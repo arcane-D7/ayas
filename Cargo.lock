@@ -40,6 +40,17 @@ name = "ayas-reactive"
 version = "0.1.0-dev"
 
 [[package]]
+name = "ayas-render-ssr"
+version = "0.1.0-dev"
+dependencies = [
+ "ayas-core",
+ "ayas-elements",
+ "ayas-macros",
+ "ayas-reactive",
+ "insta",
+]
+
+[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"

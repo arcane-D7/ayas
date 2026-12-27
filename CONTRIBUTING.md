@@ -3,6 +3,8 @@
 ## Development setup
 
 - Install `rustup` and let it read `rust-toolchain.toml`: `rustup show`.
+- Add the wasm target used by the `WASM` gate:
+  `rustup target add wasm32-unknown-unknown`.
 - Install the gate tools:
 
       cargo install cargo-nextest --version 0.9.154 --locked

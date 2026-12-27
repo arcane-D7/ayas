@@ -69,6 +69,24 @@ const INSTA: Step<'_> = Step {
     envs: &[],
 };
 
+const WASM: Step<'_> = Step {
+    program: "cargo",
+    args: &[
+        "check",
+        "--target",
+        "wasm32-unknown-unknown",
+        "-p",
+        "ayas-elements",
+        "-p",
+        "ayas-reactive",
+        "-p",
+        "ayas-core",
+        "-p",
+        "ayas-render-ssr",
+    ],
+    envs: &[],
+};
+
 pub fn run_cli(args: &[String]) -> Result<bool> {
     let mut quick = false;
     let mut report = None;
@@ -108,10 +126,12 @@ fn run(options: &Options) -> Result<bool> {
         gates.push(run_internal("SIZE", size::check_workspace(&root)?));
         gates.push(run_external("DENY", &[DENY]));
         gates.push(run_external("DOC", &[DOC]));
-        // Charter gate 10: generated schema tables are up to date.
-        gates.push(run_internal("SCHEMA", schema::check(&root)?));
+        // Charter gate 8: client-safe crates compile for wasm32.
+        gates.push(run_external("WASM", &[WASM]));
         // Charter gate 9: insta snapshots match the checked-in files.
         gates.push(run_external("SNAP", &[INSTA]));
+        // Charter gate 10: generated schema tables are up to date.
+        gates.push(run_internal("SCHEMA", schema::check(&root)?));
     }
     let report = Report::new(gates);
     if let Some(path) = &options.report {

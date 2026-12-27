@@ -17,6 +17,7 @@ jobs:
       - name: Install toolchain from rust-toolchain.toml
         run: |
           rustup toolchain install --profile minimal --component rustfmt --component clippy
+          rustup target add wasm32-unknown-unknown
           rustup show active-toolchain
 
       - name: Install gate tools

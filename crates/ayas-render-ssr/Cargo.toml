@@ -1,0 +1,20 @@
+[package]
+name = "ayas-render-ssr"
+description = "HTML streaming renderer for Ayas nodes, with text and attribute escaping"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ayas-core = { path = "../ayas-core" }
+ayas-elements = { path = "../ayas-elements" }
+
+[dev-dependencies]
+ayas-macros = { path = "../ayas-macros" }
+ayas-reactive = { path = "../ayas-reactive" }
+insta = { version = "1.49", default-features = false }

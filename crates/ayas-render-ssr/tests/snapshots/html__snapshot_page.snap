@@ -1,0 +1,5 @@
+---
+source: crates/ayas-render-ssr/tests/html.rs
+expression: render(&node)
+---
+<main class="mx-auto max-w-3xl p-6"><header><h1 class="text-2xl font-semibold">Ayas</h1></header><img src="/logo.png" alt="Ayas logo"><p class="text-sm">Server rendered HTML</p><button class="btn" disabled>Increment</button></main>

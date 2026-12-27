@@ -73,7 +73,9 @@ pub fn check_workspace(_root: &Path) -> Result<Outcome> {
     }
 }
 
-/// Parses packages and their (direct) dependency names from metadata JSON.
+/// Parses packages and their direct dependency names from metadata JSON.
+///
+/// Dev-dependencies are skipped: the layer law governs normal and build dependencies.
 pub fn packages_from_metadata(meta: &Value) -> Vec<Package> {
     let Some(items) = meta["packages"].as_array() else {
         return Vec::new();
@@ -88,6 +90,7 @@ pub fn packages_from_metadata(meta: &Value) -> Vec<Package> {
                 .as_array()
                 .map(|deps| {
                     deps.iter()
+                        .filter(|dep| dep["kind"].as_str() != Some("dev"))
                         .filter_map(|dep| dep["name"].as_str().map(str::to_owned))
                         .collect()
                 })

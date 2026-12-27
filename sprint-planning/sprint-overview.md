@@ -12,7 +12,7 @@ the checkpoint definition: `sprint-planning/PLAN.md`.
 | 03 | P0 | Signals, scopes, memos | 4 | M | ✅ Complete, commit 308d1de | `sprint-03-p0-reactive-signals/sprint.md` |
 | 04 | P0 | Node IR, attrs, events, a11y node | 4 | M | ✅ Complete, commit 00f05d6 | `sprint-04-p0-core-node-ir/sprint.md` |
 | 05 | P0 | `rsx!` parser + schema errors | 5 | M | ✅ Complete, commit fcf13b0 | `sprint-05-p0-macros-rsx/sprint.md` |
-| 06 | P0 | SSR renderer + escaping | tbd | M | ⏳ Planned | at kickoff |
+| 06 | P0 | SSR renderer + escaping | 5 | M | 🔄 Planned | `sprint-06-p0-render-ssr/sprint.md` |
 | 07 | P0 | File routes + typed paths | tbd | M | ⏳ Planned | at kickoff |
 | 08 | P0 | Theme + utility grammar v0 | tbd | M | ⏳ Planned | at kickoff |
 | 09 | P0 | Axum facade + SSR dispatch | tbd | M | ⏳ Planned | at kickoff |
