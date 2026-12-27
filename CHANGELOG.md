@@ -101,3 +101,7 @@ this project uses [Semantic Versioning](https://semver.org/).
 - Primitives v0 (M2): new `ayas-primitives` crate re-exported as `ayas::primitives`;
   unstyled `dialog::Dialog` and `menu::Menu` (signal state, ARIA/data-state, click listeners,
   `handle_key`), a11y-tree insta snapshots, facade same-layer edge for `ayas-macros`.
+- Primitives v0 (M2, cont.): `tabs::Tabs` (roving selection, hidden panels, key handling),
+  `tooltip::Tooltip` (hover/focus listeners, Escape) and `disclosure::Disclosure`
+  (aria-expanded toggle) with a11y-tree snapshots; a11y tree treats dynamic `hidden`
+  resolving to none as absent.

@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | `docs/PRD.md` 6 FR-K1/K2, 5.5; `sprint-planning/PLAN-M2.md` |
 | **Depends On** | Sprint 25 (`ayas-primitives` skeleton) |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
@@ -34,15 +34,15 @@
 | **Type** | Primitives |
 | **Estimated Effort** | M |
 | **Source Finding** | FR-K1; PRD 5.5 |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete |
 
 #### Acceptance Criteria
 
-- [ ] `Tabs::new(selected)`, `selected()`, `select(index)`.
-- [ ] `tab_list(children)` = `<div role="tablist" aria-orientation="horizontal">`.
-- [ ] `tab(index, children)` = `<button type="button" role="tab" aria-selected=<dynamic selected==index> data-state=active|inactive tabindex=0|-1>` with click selecting the index.
-- [ ] `panel(index, children)` = `<div role="tabpanel" data-state=active|inactive hidden?>` rendered always, `hidden` when not selected (a11y tree excludes hidden panels).
-- [ ] `handle_key(key: &str, count: usize) -> bool`: ArrowRight/ArrowLeft move with wrapping, Home/End first/last, Enter/Space select (returns true); unknown keys false.
+- [x] `Tabs::new(selected)`, `selected()`, `select(index)`.
+- [x] `tab_list(children)` = `<div role="tablist" aria-orientation="horizontal">`.
+- [x] `tab(index, children)` = `<button type="button" role="tab" aria-selected=<dynamic selected==index> data-state=active|inactive tabindex=0|-1>` with click selecting the index.
+- [x] `panel(index, children)` = `<div role="tabpanel" data-state=active|inactive hidden?>` rendered always, `hidden` when not selected (a11y tree excludes hidden panels).
+- [x] `handle_key(key: &str, count: usize) -> bool`: ArrowRight/ArrowLeft move with wrapping, Home/End first/last, Enter/Space select (returns true); unknown keys false.
 
 ### S26-002: Tooltip
 
@@ -54,14 +54,14 @@
 | **Type** | Primitives |
 | **Estimated Effort** | S |
 | **Source Finding** | FR-K1 |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete |
 
 #### Acceptance Criteria
 
-- [ ] `Tooltip::new(open)`, `is_open`, `set_open`, `open`, `close`, `handle_key` (Escape closes when open -> true).
-- [ ] `trigger(children)` = wrapper/button with `aria-describedby` omitted (no ids in v0) and listeners for `mouseenter`/`focus` opening and `mouseleave`/`blur` closing (use event kind names accepted by `ayas_core::Event`; verify what the DOM bridge supports and report).
-- [ ] `content(children)` dynamic: open => `<div role="tooltip" data-state="open">` children; closed => empty.
-- [ ] Tests simulate the stored listeners and Escape.
+- [x] `Tooltip::new(open)`, `is_open`, `set_open`, `open`, `close`, `handle_key` (Escape closes when open -> true).
+- [x] `trigger(children)` = wrapper/button with `aria-describedby` omitted (no ids in v0) and listeners for `mouseenter`/`focus` opening and `mouseleave`/`blur` closing (use event kind names accepted by `ayas_core::Event`; verify what the DOM bridge supports and report).
+- [x] `content(children)` dynamic: open => `<div role="tooltip" data-state="open">` children; closed => empty.
+- [x] Tests simulate the stored listeners and Escape.
 
 ### S26-003: Disclosure
 
@@ -73,13 +73,13 @@
 | **Type** | Primitives |
 | **Estimated Effort** | S |
 | **Source Finding** | FR-K1 |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete |
 
 #### Acceptance Criteria
 
-- [ ] `Disclosure::new(open)`, `is_open`, `set_open`, `toggle`, `handle_key` (Enter/Space toggle when focused semantics documented; returns true).
-- [ ] `trigger(children)`: `<button type="button" aria-expanded=<dynamic> data-state=open|closed>` with click listener toggling.
-- [ ] `content(children)`: dynamic, open => `<div role="region" data-state="open">` children; closed => empty.
+- [x] `Disclosure::new(open)`, `is_open`, `set_open`, `toggle`, `handle_key` (Enter/Space toggle when focused semantics documented; returns true).
+- [x] `trigger(children)`: `<button type="button" aria-expanded=<dynamic> data-state=open|closed>` with click listener toggling.
+- [x] `content(children)`: dynamic, open => `<div role="region" data-state="open">` children; closed => empty.
 
 ### S26-004: Snapshots and behaviour tests
 
@@ -91,12 +91,12 @@
 | **Type** | Tests |
 | **Effective Effort** | S |
 | **Source Finding** | M2 exit criterion |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete |
 
 #### Acceptance Criteria
 
-- [ ] New snapshots committed under `crates/ayas-primitives/tests/snapshots/`; `cargo insta test --check -p ayas-primitives` passes.
-- [ ] Behaviour tests: tab click changes selection and panel visibility (hidden toggles), handle_key wrapping; tooltip open/close listeners and Escape; disclosure toggle + content appearance.
+- [x] New snapshots committed under `crates/ayas-primitives/tests/snapshots/`; `cargo insta test --check -p ayas-primitives` passes.
+- [x] Behaviour tests: tab click changes selection and panel visibility (hidden toggles), handle_key wrapping; tooltip open/close listeners and Escape; disclosure toggle + content appearance.
 
 ### S26-005: Gate green, report committed, sprint status updated
 
@@ -108,13 +108,13 @@
 | **Type** | DevOps |
 | **Estimated Effort** | XS |
 | **Source Finding** | Program rules (PLAN-M2.md) |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete |
 
 #### Acceptance Criteria
 
-- [ ] `cargo xtask ci --report artifacts/m2/sprint-26.json` exits 0 on the VM.
-- [ ] The report file is committed on `main`.
-- [ ] `PLAN-M2.md` and this file carry `✅ Complete, commit <hash>`.
+- [x] `cargo xtask ci --report artifacts/m2/sprint-26.json` exits 0 on the VM.
+- [x] The report file is committed on `main`.
+- [x] `PLAN-M2.md` and this file carry `✅ Complete, commit <hash>`.
 
 ## Sprint Commit Message
 
