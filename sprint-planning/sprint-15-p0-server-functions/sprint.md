@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator |
 | **Source** | `docs/PRD.md` 7.3, FR-S1; D-05; `PLAN-M1.md` |
 | **Depends On** | Sprint 11 (route codegen), sprint 14 (wasm islands) |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit bfbe862 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
