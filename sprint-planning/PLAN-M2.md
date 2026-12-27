@@ -29,7 +29,7 @@ CRUD, cache and SSE. `cargo xtask ci` stays green.
 | 23 | feat(cache): `ayas-cache`, `#[cache]`, revalidate, ISR page cache | ayas-cache, ayas-macros, ayas-server, ayas-build | cache hit/miss/stale headers, `revalidate_tag`/`revalidate_path`, page TTL cache | ✅ Complete, commit 540d02f |
 | 24 | feat(server): OpenAPI document | ayas-macros, ayas-server, ayas-build | `/openapi.json` from controllers/routes with schemas; test validates shape | ✅ Complete, commit 0c780e7 |
 | 25 | feat(primitives): Dialog + Menu | ayas-primitives | a11y-tree snapshots (open/closed) and keyboard behaviour tests | ✅ Complete, commit 19038c8 |
-| 26 | feat(primitives): Tabs + Tooltip + Disclosure | ayas-primitives | a11y-tree snapshots and behaviour tests | ✅ Complete |
+| 26 | feat(primitives): Tabs + Tooltip + Disclosure | ayas-primitives | a11y-tree snapshots and behaviour tests | ✅ Complete, commit eb8e508 |
 | 27 | feat(cli): todo template (CRUD API, cache, SSE) | ayas-cli, ayas-build | `ayas new todo --template todo`; CLI gate runs CRUD, cache headers and SSE | 🔄 Planned |
 | 28 | docs + M2 close | docs | full gate green, `artifacts/m2/sprint-19..28.json`, README/CHANGELOG | 🔄 Planned |
 

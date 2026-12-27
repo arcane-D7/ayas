@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | `docs/PRD.md` 6 FR-K1/K2, 5.5; `sprint-planning/PLAN-M2.md` |
 | **Depends On** | Sprint 25 (`ayas-primitives` skeleton) |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit eb8e508 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
