@@ -26,7 +26,7 @@ islands (wasm hydration) and a server function; `cargo xtask ci` stays green.
 | 13 | feat(macros): `#[island]` + SSR markers | ayas-macros, ayas-core, ayas-render-ssr | SSR HTML of an island has `ayas-island` wrapper, props JSON and `ayas-slot` markers | none | ✅ Complete, commit 4a77697 |
 | 14 | feat(render-dom): hydration + wasm islands | ayas-render-dom, ayas-build, ayas-cli, ayas | `ayas dev`/`ayas build` produce `.ayas/public/islands.js` + wasm; hydration patcher passes host fake-DOM tests | ISLANDS | ✅ Complete, commit 6cfffdc |
 | 15 | feat(server): `#[server]` fns + body + request cache | ayas-macros, ayas-server, ayas | POST `/__ayas/fn/<name>` JSON endpoint; wasm client stub; per-request memo | none | ✅ Complete, commit bfbe862 |
-| 16 | feat(build): static export (SSG) | ayas, ayas-build, ayas-cli | `ayas build` writes `.ayas/static/**/index.html` for static routes | none |
+| 16 | feat(build): static export (SSG) | ayas, ayas-build, ayas-cli | `ayas build` writes `.ayas/static/**/index.html` for static routes | none | ✅ Complete |
 | 17 | feat(cli): blog template | ayas-cli | `ayas new blog --template blog` + `ayas dev` serves home (static), about (static) and post (island + server fn) | CLI (extended) |
 | 18 | docs + M1 close | docs | full gate green, M1 report, README/CHANGELOG/decisions | none |
 

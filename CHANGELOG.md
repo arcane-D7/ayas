@@ -70,3 +70,6 @@ this project uses [Semantic Versioning](https://semver.org/).
   body collection with a 1 MB default limit, `ayas_render_dom::{fetch_text, spawn,
   ServerError}`, `ayas::spawn`; generated routes register server functions; template and
   islands crates depend on serde/serde_json.
+- Static export (M1): `pub const STATIC: bool = true;` marks a page, generated
+  `static_routes()`, `ayas_server::export_static` (writes `.ayas/static/**/index.html`),
+  `ayas build` runs `<binary> --ssg=.ayas/static`; dynamic static pages are a build error.

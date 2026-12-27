@@ -1,0 +1,78 @@
+{
+  "commit": "3980d45c864b2e19396be85a319930ba1efa5ff8",
+  "gates": [
+    {
+      "lines": [],
+      "ms": 296,
+      "name": "FMT",
+      "ok": true
+    },
+    {
+      "lines": [],
+      "ms": 160,
+      "name": "CLIPPY",
+      "ok": true
+    },
+    {
+      "lines": [],
+      "ms": 9154,
+      "name": "TEST",
+      "ok": true
+    },
+    {
+      "lines": [],
+      "ms": 0,
+      "name": "DEPS",
+      "ok": true
+    },
+    {
+      "lines": [],
+      "ms": 0,
+      "name": "SIZE",
+      "ok": true
+    },
+    {
+      "lines": [],
+      "ms": 1525,
+      "name": "DENY",
+      "ok": true
+    },
+    {
+      "lines": [],
+      "ms": 998,
+      "name": "DOC",
+      "ok": true
+    },
+    {
+      "lines": [],
+      "ms": 63,
+      "name": "WASM",
+      "ok": true
+    },
+    {
+      "lines": [],
+      "ms": 5962,
+      "name": "SNAP",
+      "ok": true
+    },
+    {
+      "lines": [],
+      "ms": 0,
+      "name": "SCHEMA",
+      "ok": true
+    },
+    {
+      "lines": [],
+      "ms": 0,
+      "name": "ISLANDS",
+      "ok": true
+    },
+    {
+      "lines": [],
+      "ms": 0,
+      "name": "CLI",
+      "ok": true
+    }
+  ],
+  "generated_at": "2026-12-27T19:22:18Z"
+}

@@ -103,6 +103,9 @@ const THEME_CSS: &str = r#"@import "tailwindcss";
 
 const PAGE_RS: &str = r#"use ayas::prelude::*;
 
+/// Rendered at build time by `ayas build --ssg`.
+pub const STATIC: bool = true;
+
 /// The home page.
 pub fn page(_ctx: &RequestContext) -> Node {
     rsx! {
@@ -135,6 +138,11 @@ mod generated {
 
 fn main() -> Result<(), ServerError> {
     let router = generated::register(Router::new()).static_dir("/", ".ayas/public");
+    if let Some(dir) = std::env::args().nth(1).and_then(|arg| arg.strip_prefix("--ssg=").map(str::to_owned)) {
+        let count = ayas::export_static(router, generated::static_routes(), std::path::Path::new(&dir))?;
+        println!("exported {count} static page(s) to {dir}");
+        return Ok(());
+    }
     let addr = std::env::var("AYAS_ADDR").unwrap_or_else(|_| "127.0.0.1:3000".to_owned());
     Server::new(router)?.serve_blocking(&addr)
 }
@@ -207,6 +215,8 @@ mod tests {
         let main = fs::read_to_string(dir.join("src/main.rs")).expect("main");
         assert!(main.contains("generated::register"));
         assert!(main.contains("static_dir"));
+        assert!(main.contains("export_static"));
+        assert!(page.contains("STATIC: bool = true"));
         let routes = fs::read_to_string(dir.join(".ayas/gen/routes.rs")).expect("routes");
         assert!(routes.contains(".page(\"/\""));
         let _ = fs::remove_dir_all(parent);

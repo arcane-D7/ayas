@@ -14,6 +14,9 @@ pub enum BuildError {
     /// Island scanning, wasm compilation or wasm-bindgen failure.
     #[error("islands build failed: {0}")]
     Islands(String),
+    /// A page marked `STATIC` has dynamic segments (unsupported in M1 SSG).
+    #[error("static page `{0}` has dynamic segments; M1 SSG only supports static paths")]
+    DynamicStaticRoute(String),
     /// Two `#[server]` functions share the same lowercase id.
     #[error("duplicate server function id `{0}`")]
     DuplicateServerFn(String),

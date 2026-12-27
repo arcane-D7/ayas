@@ -131,18 +131,7 @@ fn build_app(root: &Path) -> Result<()> {
 }
 
 fn binary_path(root: &Path, config: &Config) -> Result<PathBuf> {
-    let target = match std::env::var_os("CARGO_TARGET_DIR") {
-        Some(dir) => {
-            let path = PathBuf::from(dir);
-            if path.is_absolute() {
-                path
-            } else {
-                root.join(path)
-            }
-        }
-        None => root.join("target"),
-    };
-    let binary = target.join("debug").join(&config.name);
+    let binary = crate::paths::app_binary(root, &config.name, false);
     if !binary.exists() {
         bail!(
             "built binary {} was not found; check that `name` in ayas.toml matches the Cargo package name",

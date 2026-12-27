@@ -20,6 +20,7 @@ mod context;
 mod error;
 mod router;
 mod server;
+mod ssg;
 
 /// Vocabulary types re-exported from the `http` crate.
 pub mod http {
@@ -33,3 +34,4 @@ pub use context::RequestContext;
 pub use error::ServerError;
 pub use router::Router;
 pub use server::Server;
+pub use ssg::export_static;

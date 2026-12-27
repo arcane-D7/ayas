@@ -36,6 +36,18 @@ pub fn run(root: &Path, release: bool) -> Result<()> {
     if !status.success() {
         bail!("cargo build failed");
     }
+    let binary = paths::app_binary(root, &config.name, release);
+    if !binary.exists() {
+        bail!("built binary {} was not found", binary.display());
+    }
+    let ssg_status = Command::new(&binary)
+        .arg("--ssg=.ayas/static")
+        .current_dir(root)
+        .status()
+        .context("failed to run the static export")?;
+    if !ssg_status.success() {
+        bail!("static export failed");
+    }
     println!("built; run the binary from the project root (it reads .ayas/public)");
     Ok(())
 }
