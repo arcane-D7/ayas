@@ -1,0 +1,152 @@
+# Ayas — Decision Log
+
+Status legend: **Accepted** (owner or architecture), **Proposed** (needs owner), **Superseded**.
+
+| ID | Decision | Status | Date |
+|---|---|---|---|
+| D-01 | Names: binary `ayas`, crate `ayas-cli`, repo `arcane-D7/ayas`, crates `ayas-*` in one monorepo | Accepted | 2026-12-27 |
+| D-02 | View syntax: JSX-like `rsx` (angle brackets, HTML API mirror), optional `.rsx` files | Accepted | 2026-12-27 |
+| D-03 | Server: axum 0.8 + tower + hyper 1 behind the `ayas-server` façade | Accepted | 2026-12-27 |
+| D-04 | Styling: own Tailwind-v4-compatible engine + plugin entry points | Accepted | 2026-12-27 |
+| D-05 | Wire codecs: JSON by default, pluggable; config in TOML (no YAML on the wire) | Accepted | 2026-12-27 |
+| D-06 | Cache: local CAS + semantic (Merkle) manifests, global cross-project store | Accepted | 2026-12-27 |
+| D-07 | Renderer: bespoke, assembled from wgpu/taffy/parley/accesskit + vello as first rasterizer | Accepted | 2026-12-27 |
+| D-08 | Accessibility is part of the MVP | Accepted | 2026-12-27 |
+| D-09 | Licence: MIT OR Apache-2.0 (dual, no CLA) | Accepted | 2026-12-27 |
+| D-10 | Monorepo + development charter (≤600 lines/file, DRY, SOLID, isolation) | Accepted | 2026-12-27 |
+| D-11 | Script/DSL layer out of v1 — future `ayas-script` crate in this repo | Accepted | 2026-12-27 |
+| D-12 | Toolchain: stable Rust pinned by `rust-toolchain.toml`; MSRV = current minus 2 releases | Accepted | 2026-12-27 |
+| D-13 | Rust edition 2024; workspace version 0.x (single version line) | Accepted | 2026-12-27 |
+| D-14 | 600-line rule applies to hand-written source; generated files are marked and exempt | Accepted | 2026-12-27 |
+
+---
+
+## D-01 — Names, binary and repository
+
+- Binary: **`ayas`** (the CLI crate is `ayas-cli`; package name `ayas-cli`, `[[bin]] name = "ayas"`).
+- Library façade crate: **`ayas`**; everything else `ayas-<role>`.
+- Repository: **`arcane-D7/ayas`** (public), default branch `main`.
+- crates.io: all 19 planned names were **free on 2026-12-27** (`ayas`, `ayas-cli`, `ayas-core`,
+  `ayas-macros`, `ayas-router`, `ayas-render-ssr`, `ayas-render-dom`, `ayas-render-gpu`,
+  `ayas-style`, `ayas-server`, `ayas-cache`, `ayas-assets`, `ayas-build`, `ayas-dev`,
+  `ayas-platform`, `ayas-desktop`, `ayas-android`, `ayas-ios`, `ayas-test-support`).
+  ⚠️ **Reservation is pending**: crates.io has no reservation API — a name is taken only by
+  publishing. Needs a crates.io API token (`cargo login`); then publish the placeholder crates.
+
+## D-02 — View syntax: RSX
+
+Owner's direction: a React-like surface, mirroring the HTML API (elements, attributes,
+`aria-*`, `role`, standard events) because that API is mature, known, accessible and already
+has a cross-platform semantic mapping.
+
+- Surface: `rsx! { <div class="card" onclick={...}> ... </div> }` — angle brackets like
+  JSX/Yew `html!`, attributes `name="literal"` or `name={expr}`, children are elements,
+  `{expr}` nodes or quoted text; components are `<Counter />`; fragments `<>…</>`.
+- The element/attribute schema is data (`ayas-elements`), not hand-written per element:
+  unknown element or attribute = compile error, with the nearest valid name.
+- ARIA is first-class: `role` and `aria-*` are part of the same schema; implicit roles are
+  derived from element names.
+- `.rsx`: an optional file form (`ayas::rsx_file!("ui/card.rsx")`); the same parser handles
+  both. Default in docs = inline `rsx!{}` (keeps rustfmt / rust-analyzer / spans perfect).
+- Rejected: Leptos-style `view!` (Rust-`if`/`for` inside markup, no HTML vocabulary at the
+  syntax level) — fine, but it does not give the "HTML API mirror" the owner wants.
+
+## D-03 — Server stack
+
+- `axum 0.8` on `tower`/`hyper 1`, hidden behind `ayas-server`'s own façade: public API never
+  names axum types (the `http` crate's vocabulary types are re-exported as `ayas::http`).
+- Rationale: axum is within a few % of actix-web on plain HTTP (actix leads raw throughput,
+  axum is simpler and more memory-stable in mixed workloads), and its tower ecosystem gives
+  correctness (timeouts, limits, tracing) without a custom HTTP stack.
+- Constraint (owner): lowest hardware cost per request + stability. Therefore: minimal tokio
+  features, `Bytes` zero-copy bodies, pre-compressed static assets, no per-request String
+  churn on the hot path, `worker_threads = min(cores, 8)` default.
+
+## D-04 — Styling engine
+
+- Own engine, Tailwind **v4-compatible** surface: `@theme`, `@utility`, `@custom-variant`,
+  `@apply`, `@import "tailwindcss"` (preflight). Cascade/parsing via `lightningcss`-class
+  machinery; **no JS plugin host** (`@plugin "pkg"` of legacy JS plugins is out of v1, warned).
+- Extension points (owner's requirement):
+  1. CSS-level: the standard v4 directives above — already a plugin format;
+  2. Rust-level: `trait StylePlugin` (theme, utilities, variants) registered in `ayas.toml`
+     for behaviour the CSS surface cannot express (e.g. native-only style mappings).
+- Contract tests compare our output with the official Tailwind v4 CLI on fixture sets
+  (the CLI is an oracle in CI only, never shipped).
+
+## D-05 — Codecs
+
+- Server-function wire default: **JSON** (`serde_json`) — stable, debuggable, cross-language.
+- Pluggable per function: `postcard` / `bincode` / `cbor` for hot paths. Content negotiation
+  stays simple: the codec is fixed at build time for both ends (same crate).
+- Config files: **TOML** (`ayas.toml`). YAML is not used for config or wire (slow, ambiguous).
+
+## D-06 — Cache
+
+Owner: whatever is fastest and most compact; explore local KV + semantic trees; a **global
+cache shared across projects for external libs** to cut multi-project disk usage.
+
+- `ayas-cache` = content-addressed blob store (BLAKE3) + semantic manifests
+  (`Manifest = inputs ⨯ deps ⨯ toolchain → output`) stored in a SQLite index (WAL).
+- Global root `~/.ayas/cache` shared by all projects, LRU by `last_used`, quota.
+- Materialisation into project targets: hardlink, else reflink (FICLONE), else copy.
+- Compression: zstd for blobs > 4 KiB.
+- Rust dependencies across projects: first via `sccache` (`RUSTC_WRAPPER`, `SCCACHE_DIR`
+  pointed at the global store) — an implemented, proven rustc wrapper; the own
+  `ayas-rustc` wrapper is deferred until Cargo's cross-workspace cache (2026 goal) lands.
+- `ayas doctor` reports: bytes by category, dedupe ratio, top crates, suggestion.
+
+## D-07 — Renderer
+
+Owner: prefer a bespoke renderer; use existing parts as base, fine-tune for 100% integration.
+
+- Layer split: `ayas-scene` (runtime-agnostic: style → taffy layout → display list → diff,
+  headless tests) + `ayas-gpu` (wgpu 31 backend: pipelines, glyph atlas, layers, frame
+  pacing). `vello 0.12` is the first rasterizer behind a `trait Rasterizer`, not the identity
+  of the renderer.
+- Text: `parley 0.14` (shaping) + own glyph atlas; layout `taffy 0.17`.
+- Fallback chain: vello (compute) → vello_hybrid (GLES) → vello_cpu.
+- Accessibility: `accesskit` adapters (desktop/android/ios) fed from the same element schema.
+
+## D-08 — Accessibility in the MVP
+
+- The a11y tree is a first-class output of every renderer, not an afterthought:
+  - elements carry `role` + `aria-*` in the schema (`ayas-elements`, generated from
+    WHATWG HTML + WAI-ARIA/Core-AAM tables);
+  - DOM renderer: real HTML = native a11y (nothing extra);
+  - GPU renderers: `accesskit` node tree built from `ayas-core::a11y`;
+  - tests: golden snapshot of the a11y tree per component (`insta`), plus a lint that
+    interactive elements need an accessible name.
+
+## D-09 — Licence
+
+- **MIT OR Apache-2.0** dual (crates use SPDX `MIT OR Apache-2.0`); `LICENSE-MIT` and
+  `LICENSE-APACHE` at repo root; contributions under the same terms (no CLA).
+
+## D-10 — Monorepo and development charter
+
+- Everything in `arcane-D7/ayas`: crates, examples, templates, docs, xtask, schema tools.
+- Rules in `docs/dev-charter.md`: file ≤600 lines (hand-written), function ≤60 lines,
+  dependency-law (layered DAG, checked by xtask), errors (thiserror, no panic in lib code),
+  `unsafe` only in adapter crates, docs on every public item, tests required, no circular
+  deps, single-source-of-truth for schemas.
+
+## D-11 — Script/DSL layer
+
+- Out of v1. If it comes back it will be `ayas-script` inside this repo (same release train),
+  and it will not sit on the hot path (events/glue only, as decided earlier).
+
+## D-12 — Toolchain and MSRV
+
+- Stable Rust, pinned via `rust-toolchain.toml`; MSRV = stable minus 2 releases; no nightly
+  features in shipped code (nightly only in optional benchmarks/cache experiments).
+
+## D-13 — Edition and versioning
+
+- Rust 2024 edition. Workspace starts at `0.1.0-dev`; while pre-1.0, pub API may break on
+  minor releases with a `CHANGELOG.md` entry; `cargo-release`-compatible single version line.
+
+## D-14 — 600-line rule scope
+
+- Applies to hand-written source files (`.rs`, `.css`, `.toml` in crates). Generated files
+  (schema tables) carry a `@generated` header and are exempt; docs aim for the same limit.
