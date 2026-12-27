@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator |
 | **Source** | `docs/PRD.md` 5.3, 7.2, FR-V2; review 4.5 (hydration contract); `PLAN-M1.md` |
 | **Depends On** | Sprint 05 (macros), sprint 06 (SSR) |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 4a77697 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
