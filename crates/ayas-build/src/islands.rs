@@ -258,6 +258,8 @@ fn run_cargo(gen_dir: &Path, release: bool, target_dir: Option<&Path>) -> Result
         .current_dir(gen_dir);
     if release {
         command.arg("--release");
+    } else {
+        command.env("CARGO_PROFILE_DEV_DEBUG", "0");
     }
     if let Some(target) = target_dir {
         command.env("CARGO_TARGET_DIR", target);

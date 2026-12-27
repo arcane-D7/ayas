@@ -438,7 +438,10 @@ fn run_in_temp(root: &Path, temp: &Path) -> Result<Vec<String>> {
         ));
     };
 
-    let checks = verify_pages(addr).map_err(|message| log_error(message, &log_path));
+    let checks = crate::smoke_lock::verify(&project, port)
+        .map_err(|err| format!("{err:#}"))
+        .and_then(|()| verify_pages(addr))
+        .map_err(|message| log_error(message, &log_path));
     stop_dev(&mut child);
     let checks = checks?;
     let _ = page;

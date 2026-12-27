@@ -1,12 +1,5 @@
 //! The `ayas` command line: `new`, `dev` and `build`.
 
-mod assets;
-mod build;
-mod config;
-mod css;
-mod dev;
-mod generate;
-mod paths;
 mod scaffold;
 mod todo_template;
 
@@ -81,7 +74,7 @@ fn command_new(args: &[String]) -> Result<()> {
     }
     let name = name.context("usage: ayas new <name> [--template hello|blog]")?;
     let root = std::env::current_dir().context("failed to read the current directory")?;
-    let dir = scaffold::create_project(&root, &name, &paths::facade_path(), template)?;
+    let dir = scaffold::create_project(&root, &name, &ayas_dev::paths::facade_path(), template)?;
     println!("created {}", dir.display());
     println!("next: cd {name} && ayas dev");
     Ok(())
@@ -90,13 +83,13 @@ fn command_new(args: &[String]) -> Result<()> {
 fn command_dev(args: &[String]) -> Result<()> {
     let (port, host) = parse_dev_args(args)?;
     let root = std::env::current_dir().context("failed to read the current directory")?;
-    dev::run(&root, port, host)
+    ayas_dev::dev::run(&root, port, host)
 }
 
 fn command_build(args: &[String]) -> Result<()> {
     let release = args.iter().any(|arg| arg == "--release");
     let root = std::env::current_dir().context("failed to read the current directory")?;
-    build::run(&root, release)
+    ayas_dev::build::run(&root, release)
 }
 
 fn parse_dev_args(args: &[String]) -> Result<(Option<u16>, Option<String>)> {

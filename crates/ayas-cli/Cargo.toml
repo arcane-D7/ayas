@@ -16,8 +16,5 @@ workspace = true
 
 [dependencies]
 anyhow = "1"
-ayas-assets = { path = "../ayas-assets" }
 ayas-build = { path = "../ayas-build" }
-ayas-style = { path = "../ayas-style" }
-ctrlc = "3"
-toml = "1"
+ayas-dev = { path = "../ayas-dev" }

@@ -31,6 +31,8 @@ pub fn run(root: &Path, release: bool) -> Result<()> {
     command.arg("build").current_dir(root);
     if release {
         command.arg("--release");
+    } else {
+        command.env("CARGO_PROFILE_DEV_DEBUG", "0");
     }
     let status = command.status().context("failed to run cargo build")?;
     if !status.success() {

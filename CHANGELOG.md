@@ -120,3 +120,7 @@ this project uses [Semantic Versioning](https://semver.org/).
   chunks (`x-ayas-ppr: stream`), HEAD returns the shell headers; `export_site` writes
   static pages and PPR shells to `.ayas/static`; blog template adds `/preview` with an
   island inside the Suspense hole.
+- Dev orchestrator (M3): new `ayas-dev` crate (config, paths, CSS, assets, routes,
+  build and dev loop moved from `ayas-cli`); `notify` watcher with debounce + polling
+  fallback; `.ayas/dev/lock` JSON; slim dev profile (`CARGO_PROFILE_DEV_DEBUG=0`);
+  `deny.toml` allows CC0-1.0 for `notify 8.2.2`.

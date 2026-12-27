@@ -35,6 +35,10 @@ pub const ALLOWED_SAME_LAYER: &[(&str, &str)] = &[
     ("ayas-primitives", "ayas-macros"),
     // The CLI calls into the build crate (review 4.1: CLI depends on build).
     ("ayas-cli", "ayas-build"),
+    // CLI orchestration is housed separately from argument parsing and scaffolding.
+    ("ayas-cli", "ayas-dev"),
+    // The dev orchestrator uses the shared build pipeline.
+    ("ayas-dev", "ayas-build"),
 ];
 
 /// Crates that L0/L1 crates must not depend on: async and HTTP live in L2.

@@ -9,6 +9,7 @@ mod report;
 mod schema;
 mod size;
 mod smoke_http;
+mod smoke_lock;
 mod todo_sse_smoke;
 mod walk;
 mod workspace;

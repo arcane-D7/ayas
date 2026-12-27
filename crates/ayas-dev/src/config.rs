@@ -18,6 +18,8 @@ pub struct Config {
     pub dev_host: String,
     /// Dev bind port (default `3000`).
     pub dev_port: u16,
+    /// Watcher debounce window in milliseconds (default `80`).
+    pub debounce_ms: u64,
 }
 
 impl Config {
@@ -47,12 +49,22 @@ impl Config {
             }
             None => 3000,
         };
+        let debounce_ms = match value.get("debounce_ms") {
+            Some(value) => u64::try_from(
+                value
+                    .as_integer()
+                    .context("debounce_ms must be an integer")?,
+            )
+            .context("debounce_ms must not be negative")?,
+            None => 80,
+        };
         Ok(Self {
             name,
             app_dir,
             css,
             dev_host,
             dev_port,
+            debounce_ms,
         })
     }
 }
@@ -78,6 +90,7 @@ mod tests {
         assert_eq!(config.css, "theme.css");
         assert_eq!(config.dev_host, "127.0.0.1");
         assert_eq!(config.dev_port, 3000);
+        assert_eq!(config.debounce_ms, 80);
     }
 
     #[test]
@@ -90,6 +103,13 @@ mod tests {
         assert_eq!(config.css, "tokens.css");
         assert_eq!(config.dev_host, "0.0.0.0");
         assert_eq!(config.dev_port, 4321);
+        assert_eq!(config.debounce_ms, 80);
+    }
+
+    #[test]
+    fn reads_custom_debounce_ms() {
+        let config = Config::parse("name = \"x\"\ndebounce_ms = 120\n").expect("config");
+        assert_eq!(config.debounce_ms, 120);
     }
 
     #[test]
