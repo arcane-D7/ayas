@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | `docs/PRD.md` 6 FR-S6; `sprint-planning/PLAN-M2.md` |
 | **Depends On** | Sprint 20 (controllers), sprint 19 (JSON helpers) |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 0c780e7 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
