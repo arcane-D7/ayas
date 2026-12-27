@@ -18,6 +18,7 @@ use tower::Service;
 use crate::body::Body;
 use crate::context::{RequestContext, RequestParts};
 use crate::error::ServerError;
+use crate::middleware::Next;
 use crate::router::{Handler, PageHandler, Router};
 
 const IMMUTABLE: &str = "public, max-age=31536000, immutable";
@@ -31,6 +32,13 @@ struct CompiledEntry {
 }
 
 #[derive(Clone)]
+struct CompiledMiddleware {
+    prefix: String,
+    segments: usize,
+    handler: crate::router::MiddlewareHandler,
+}
+
+#[derive(Clone)]
 struct StaticDir {
     prefix: String,
     root: PathBuf,
@@ -41,6 +49,7 @@ struct ServerInner {
     entries: Arc<Vec<CompiledEntry>>,
     not_found: Option<PageHandler>,
     static_dirs: Arc<Vec<StaticDir>>,
+    middlewares: Arc<Vec<CompiledMiddleware>>,
     timeout: Option<Duration>,
     body_limit: Option<usize>,
 }
@@ -76,11 +85,28 @@ impl Server {
                 root,
             });
         }
+        let mut middlewares = Vec::with_capacity(router.middlewares.len());
+        for (prefix, handler) in router.middlewares {
+            let normalized = normalize_middleware_prefix(&prefix).ok_or_else(|| {
+                ServerError::internal(format!("invalid middleware prefix `{prefix}`"))
+            })?;
+            let segments = normalized
+                .split('/')
+                .filter(|part| !part.is_empty())
+                .count();
+            middlewares.push(CompiledMiddleware {
+                prefix: normalized,
+                segments,
+                handler,
+            });
+        }
+        middlewares.sort_by_key(|middleware| middleware.segments);
         Ok(Self {
             inner: Arc::new(ServerInner {
                 entries: Arc::new(entries),
                 not_found: router.not_found,
                 static_dirs: Arc::new(static_dirs),
+                middlewares: Arc::new(middlewares),
                 timeout: None,
                 body_limit: None,
             }),
@@ -109,9 +135,16 @@ impl Server {
     pub async fn handle(&self, request: Request<Body>) -> Response<Body> {
         let (parts, body) = request.into_parts();
         let axum_request = Request::from_parts(parts, body.into_axum());
-        dispatch(&self.inner, axum_request)
-            .await
-            .map(Body::from_axum)
+        let response = match self.inner.timeout {
+            Some(duration) => {
+                match tokio::time::timeout(duration, dispatch(&self.inner, axum_request)).await {
+                    Ok(response) => response,
+                    Err(_) => text_response(StatusCode::REQUEST_TIMEOUT, "request timed out"),
+                }
+            }
+            None => dispatch(&self.inner, axum_request).await,
+        };
+        response.map(Body::from_axum)
     }
 
     /// Binds `addr` and serves every request until the process exits.
@@ -120,9 +153,22 @@ impl Server {
             .await
             .map_err(|err| ServerError::internal(format!("failed to bind {addr}: {err}")))?;
         let inner = Arc::clone(&self.inner);
+        let timeout = self.inner.timeout;
         let mut app = axum::Router::new().fallback(move |request: axum::extract::Request| {
             let inner = Arc::clone(&inner);
-            async move { dispatch(&inner, request).await }
+            async move {
+                match timeout {
+                    Some(duration) => {
+                        match tokio::time::timeout(duration, dispatch(&inner, request)).await {
+                            Ok(response) => response,
+                            Err(_) => {
+                                text_response(StatusCode::REQUEST_TIMEOUT, "request timed out")
+                            }
+                        }
+                    }
+                    None => dispatch(&inner, request).await,
+                }
+            }
         });
         if let Some(limit) = self.inner.body_limit {
             app = app.layer(axum::extract::DefaultBodyLimit::max(limit));
@@ -195,58 +241,176 @@ async fn dispatch(
 ) -> axum::response::Response {
     let (parts, axum_body) = request.into_parts();
     let limit = inner.body_limit.unwrap_or(1 << 20);
-    let mut body = match axum::body::to_bytes(axum_body, limit).await {
+    let body = match axum::body::to_bytes(axum_body, limit).await {
         Ok(bytes) => bytes.to_vec(),
-        Err(_) => {
-            return text_response(StatusCode::PAYLOAD_TOO_LARGE, "Request body too large");
-        }
+        Err(_) => return text_response(StatusCode::PAYLOAD_TOO_LARGE, "Request body too large"),
     };
+    dispatch_ready(inner, parts, body)
+}
+
+fn dispatch_ready(
+    inner: &ServerInner,
+    parts: http::request::Parts,
+    body: Vec<u8>,
+) -> axum::response::Response {
     let method = parts.method.clone();
     let path = parts.uri.path().to_owned();
     let query = parts.uri.query().map(str::to_owned);
-    let mut matched_path = false;
-    let mut allowed: Vec<Method> = Vec::new();
-    for entry in inner.entries.iter() {
-        let Some(params) = entry.pattern.match_path(&path) else {
-            continue;
-        };
-        matched_path = true;
+    let path_matches = inner
+        .entries
+        .iter()
+        .filter_map(|entry| {
+            entry
+                .pattern
+                .match_path(&path)
+                .map(|params| (entry, params))
+        })
+        .collect::<Vec<_>>();
+    let matched = path_matches.iter().find_map(|(entry, params)| {
         let is_page = matches!(entry.handler, Handler::Page(_));
         let method_matches = entry.method == method
             || (method == Method::HEAD && entry.method == Method::GET && is_page);
-        if method_matches {
-            let context = RequestContext::new(RequestParts {
-                method,
-                path,
-                params,
-                query,
-                headers: parts.headers.clone(),
-                body: std::mem::take(&mut body),
-            });
-            return run_entry(inner, entry, &context).await;
-        }
-        collect_allowed(&mut allowed, entry, is_page);
-    }
-    if matched_path {
-        return method_not_allowed(&allowed);
-    }
-    if let Some(response) = serve_static(inner, &path) {
-        return response;
-    }
+        method_matches.then(|| ((*entry).clone(), params.clone()))
+    });
+    let (params, selected) = match matched {
+        Some((entry, params)) => (params, Some(entry)),
+        None if !path_matches.is_empty() => return method_mismatch(inner, parts, body),
+        None => (Default::default(), None),
+    };
     let context = RequestContext::new(RequestParts {
         method,
-        path,
-        params: Default::default(),
+        path: path.clone(),
+        params,
         query,
-        headers: parts.headers.clone(),
+        headers: parts.headers,
         body,
     });
+    let terminal_inner = inner.clone();
+    let terminal = Next::new(move |ctx| match &selected {
+        Some(entry) => terminal_entry(entry, &ctx),
+        None => terminal_missing(&terminal_inner, &ctx, &path),
+    });
+    apply_middlewares(inner, &context, terminal)
+        .unwrap_or_else(|error| plain_response(error.status(), error.message()))
+        .map(Body::into_axum)
+}
+
+fn method_mismatch(
+    inner: &ServerInner,
+    parts: http::request::Parts,
+    body: Vec<u8>,
+) -> axum::response::Response {
+    let path = parts.uri.path();
+    let mut allowed = Vec::new();
+    for entry in inner
+        .entries
+        .iter()
+        .filter(|entry| entry.pattern.match_path(path).is_some())
+    {
+        collect_allowed(
+            &mut allowed,
+            entry,
+            matches!(entry.handler, Handler::Page(_)),
+        );
+    }
+    let params = inner
+        .entries
+        .iter()
+        .find_map(|entry| entry.pattern.match_path(path))
+        .unwrap_or_default();
+    let context = RequestContext::new(RequestParts {
+        method: parts.method,
+        path: path.to_owned(),
+        params,
+        query: parts.uri.query().map(str::to_owned),
+        headers: parts.headers,
+        body,
+    });
+    let terminal = Next::new(move |_| Ok(method_not_allowed(&allowed)));
+    apply_middlewares(inner, &context, terminal)
+        .unwrap_or_else(|error| plain_response(error.status(), error.message()))
+        .map(Body::into_axum)
+}
+
+fn apply_middlewares(
+    inner: &ServerInner,
+    context: &RequestContext,
+    mut next: crate::middleware::Next,
+) -> Result<Response<Body>, ServerError> {
+    let matching = inner
+        .middlewares
+        .iter()
+        .filter(|middleware| {
+            middleware.prefix == "/"
+                || context.path() == middleware.prefix
+                || context
+                    .path()
+                    .starts_with(&format!("{}/", middleware.prefix))
+        })
+        .collect::<Vec<_>>();
+    for middleware in matching.into_iter().rev() {
+        let handler = Arc::clone(&middleware.handler);
+        let continuation = next.clone();
+        next = crate::middleware::Next::new(move |ctx| handler(ctx, continuation.clone()));
+    }
+    next.run(context.clone())
+}
+
+fn terminal_entry(
+    entry: &CompiledEntry,
+    context: &RequestContext,
+) -> Result<Response<Body>, ServerError> {
+    match &entry.handler {
+        Handler::Page(handler) => {
+            let node = handler(context)?;
+            let mut response = Response::new(if context.method() == Method::HEAD {
+                Body::empty()
+            } else {
+                Body::from_text(ayas_render_ssr::render_document(&node))
+            });
+            *response.status_mut() = StatusCode::OK;
+            response.headers_mut().insert(
+                http::header::CONTENT_TYPE,
+                http::HeaderValue::from_static("text/html; charset=utf-8"),
+            );
+            Ok(response)
+        }
+        Handler::Api(handler) => handler(context),
+    }
+}
+
+fn terminal_missing(
+    inner: &ServerInner,
+    context: &RequestContext,
+    path: &str,
+) -> Result<Response<Body>, ServerError> {
+    if let Some(response) = serve_static(inner, path) {
+        return Ok(response.map(Body::from_axum));
+    }
     match &inner.not_found {
         Some(handler) => {
-            page_response(handler, &context, StatusCode::NOT_FOUND, inner.timeout).await
+            let node = handler(context)?;
+            let mut response =
+                Response::new(Body::from_text(ayas_render_ssr::render_document(&node)));
+            *response.status_mut() = StatusCode::NOT_FOUND;
+            response.headers_mut().insert(
+                http::header::CONTENT_TYPE,
+                http::HeaderValue::from_static("text/html; charset=utf-8"),
+            );
+            Ok(response)
         }
-        None => text_response(StatusCode::NOT_FOUND, "Not Found"),
+        None => Ok(plain_response(StatusCode::NOT_FOUND, "Not Found")),
     }
+}
+
+fn plain_response(status: StatusCode, text: &str) -> Response<Body> {
+    let mut response = Response::new(Body::from_text(text.to_owned()));
+    *response.status_mut() = status;
+    response.headers_mut().insert(
+        http::header::CONTENT_TYPE,
+        http::HeaderValue::from_static("text/plain; charset=utf-8"),
+    );
+    response
 }
 
 fn collect_allowed(allowed: &mut Vec<Method>, entry: &CompiledEntry, is_page: bool) {
@@ -258,92 +422,8 @@ fn collect_allowed(allowed: &mut Vec<Method>, entry: &CompiledEntry, is_page: bo
     }
 }
 
-async fn run_entry(
-    inner: &ServerInner,
-    entry: &CompiledEntry,
-    context: &RequestContext,
-) -> axum::response::Response {
-    match &entry.handler {
-        Handler::Page(handler) => {
-            page_response(handler, context, StatusCode::OK, inner.timeout).await
-        }
-        Handler::Api(handler) => api_response(handler, context, inner.timeout).await,
-    }
-}
-
-async fn page_response(
-    handler: &PageHandler,
-    context: &RequestContext,
-    status: StatusCode,
-    timeout: Option<Duration>,
-) -> axum::response::Response {
-    let result = with_timeout(timeout, || handler(context)).await;
-    match result {
-        Ok(node) => {
-            let body = if context.method() == Method::HEAD {
-                AxumBody::empty()
-            } else {
-                AxumBody::from(ayas_render_ssr::render_document(&node))
-            };
-            response_with(status, "text/html; charset=utf-8", body)
-        }
-        Err(err) => text_response(err.status(), err.message()),
-    }
-}
-
-async fn api_response(
-    handler: &crate::router::ApiHandler,
-    context: &RequestContext,
-    timeout: Option<Duration>,
-) -> axum::response::Response {
-    let result = with_timeout(timeout, || handler(context)).await;
-    match result {
-        Ok(response) => response.map(Body::into_axum),
-        Err(err) => text_response(err.status(), err.message()),
-    }
-}
-
-async fn with_timeout<R>(
-    timeout: Option<Duration>,
-    action: impl FnOnce() -> Result<R, ServerError>,
-) -> Result<R, ServerError> {
-    match timeout {
-        Some(duration) => match tokio::time::timeout(duration, async { action() }).await {
-            Ok(result) => result,
-            Err(_) => Err(ServerError::new(
-                StatusCode::REQUEST_TIMEOUT,
-                "request timed out",
-            )),
-        },
-        None => action(),
-    }
-}
-
-fn text_response(status: StatusCode, text: &str) -> axum::response::Response {
-    response_with(
-        status,
-        "text/plain; charset=utf-8",
-        AxumBody::from(text.to_owned()),
-    )
-}
-
-fn response_with(
-    status: StatusCode,
-    content_type: &'static str,
-    body: AxumBody,
-) -> axum::response::Response {
-    let mut response = axum::response::Response::new(body);
-    *response.status_mut() = status;
-    if let Ok(value) = http::HeaderValue::from_str(content_type) {
-        response
-            .headers_mut()
-            .insert(http::header::CONTENT_TYPE, value);
-    }
-    response
-}
-
-fn method_not_allowed(allowed: &[Method]) -> axum::response::Response {
-    let mut response = text_response(StatusCode::METHOD_NOT_ALLOWED, "Method Not Allowed");
+fn method_not_allowed(allowed: &[Method]) -> Response<Body> {
+    let mut response = plain_response(StatusCode::METHOD_NOT_ALLOWED, "Method Not Allowed");
     let value = allowed
         .iter()
         .map(Method::as_str)
@@ -353,6 +433,28 @@ fn method_not_allowed(allowed: &[Method]) -> axum::response::Response {
         response.headers_mut().insert(http::header::ALLOW, value);
     }
     response
+}
+
+fn text_response(status: StatusCode, text: &str) -> axum::response::Response {
+    let mut response = axum::response::Response::new(AxumBody::from(text.to_owned()));
+    *response.status_mut() = status;
+    response.headers_mut().insert(
+        http::header::CONTENT_TYPE,
+        http::HeaderValue::from_static("text/plain; charset=utf-8"),
+    );
+    response
+}
+
+fn normalize_middleware_prefix(prefix: &str) -> Option<String> {
+    if prefix.is_empty() || !prefix.starts_with('/') || prefix.contains("..") {
+        return None;
+    }
+    let trimmed = prefix.trim_end_matches('/');
+    Some(if trimmed.is_empty() {
+        "/".to_owned()
+    } else {
+        trimmed.to_owned()
+    })
 }
 
 fn normalize_prefix(prefix: &str) -> Option<String> {

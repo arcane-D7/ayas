@@ -13,6 +13,11 @@ pub enum BuildError {
         "API route `{0}` exports no HTTP method function (expected `pub fn GET/POST/...` in M2)"
     )]
     EmptyApiRoute(String),
+    /// A middleware file is inside a dynamic route directory.
+    #[error(
+        "middleware file `{0}` is inside a dynamic route directory; middleware prefixes must be static"
+    )]
+    DynamicMiddleware(String),
     /// Island scanning, wasm compilation or wasm-bindgen failure.
     #[error("islands build failed: {0}")]
     Islands(String),

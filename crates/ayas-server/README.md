@@ -44,6 +44,9 @@ server.serve("127.0.0.1:3000").await?;
 - Unknown paths run the optional `not_found_page` with status 404, else a plain
   `Not Found` response.
 - Handler errors become plain-text responses with their status code.
+- `Router::middleware(prefix, handler)` wraps matching pages, API routes, static files and
+  missing-route responses. Prefixes run in onion order from shortest to longest; `Next`
+  continues the pipeline and middleware errors become plain-text responses.
 
 ## Limits (M0)
 

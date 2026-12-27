@@ -8,6 +8,7 @@ use ayas_router::{RouteKind, RouteTable, Segment, scan_dir};
 
 use crate::controllers::scan_controllers;
 use crate::fns::scan_server_fns;
+use crate::middlewares::scan_middlewares;
 
 use crate::error::BuildError;
 
@@ -59,10 +60,18 @@ fn render_table(app_root: &Path, table: &RouteTable) -> Result<String, BuildErro
         .iter()
         .map(|controller| modules.module(app_root, &controller.relative))
         .collect::<Vec<_>>();
+    let middleware_registrations = scan_middlewares(app_root)?
+        .iter()
+        .map(|middleware| {
+            let module = modules.module(app_root, &middleware.relative);
+            (middleware.prefix.clone(), module)
+        })
+        .collect::<Vec<_>>();
     Ok(render_source(
         &modules,
         &registrations,
         &controller_modules,
+        &middleware_registrations,
         &static_routes,
     ))
 }
@@ -259,6 +268,7 @@ fn render_source(
     modules: &ModuleTable,
     registrations: &[String],
     controller_modules: &[String],
+    middleware_registrations: &[(String, String)],
     static_routes: &[String],
 ) -> String {
     let mut out = String::from(
@@ -278,6 +288,11 @@ fn render_source(
     for module in controller_modules {
         out.push_str(&format!(
             "    let router = {module}::__ayas_controller_register(router);\n"
+        ));
+    }
+    for (prefix, module) in middleware_registrations {
+        out.push_str(&format!(
+            "    let router = router.middleware({prefix:?}, {module}::middleware);\n"
         ));
     }
     out.push_str("    router\n}\n");
@@ -516,6 +531,41 @@ mod tests {
             1
         );
         assert!(code.contains(".page(\"/\""), "{code}");
+    }
+
+    #[test]
+    fn discovers_and_registers_static_middleware_prefixes() {
+        let app = AppDir::new("middleware-prefixes");
+        app.file(
+            "middleware.rs",
+            "pub fn middleware(ctx: RequestContext, next: Next) {} ",
+        );
+        app.file(
+            "admin/middleware.rs",
+            "pub fn middleware(ctx: RequestContext, next: Next) {} ",
+        );
+        app.file(
+            "(marketing)/admin/middleware.rs",
+            "pub fn middleware(ctx: RequestContext, next: Next) {} ",
+        );
+        let code = generate_routes(&app.root, "app").expect("routes");
+        assert!(code.contains(".middleware(\"/\", m"), "{code}");
+        assert!(code.contains(".middleware(\"/admin\", m"), "{code}");
+        assert_eq!(code.matches(".middleware(\"/admin\"").count(), 2);
+
+        let dynamic = AppDir::new("middleware-dynamic");
+        dynamic.file(
+            "blog/[slug]/middleware.rs",
+            "pub fn middleware(ctx: RequestContext, next: Next) {}",
+        );
+        let error = generate_routes(&dynamic.root, "app").expect_err("dynamic middleware");
+        assert!(
+            matches!(error, BuildError::DynamicMiddleware(file) if file == "blog/[slug]/middleware.rs")
+        );
+
+        let empty = AppDir::new("middleware-empty");
+        let code = generate_routes(&empty.root, "app").expect("empty routes");
+        assert!(!code.contains(".middleware("));
     }
 
     #[test]

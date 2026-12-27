@@ -9,6 +9,10 @@ use http::{Method, Response};
 use crate::body::Body;
 use crate::context::RequestContext;
 use crate::error::ServerError;
+use crate::middleware::Next;
+
+pub(crate) type MiddlewareHandler =
+    Arc<dyn Fn(RequestContext, Next) -> Result<Response<Body>, ServerError> + Send + Sync>;
 
 pub(crate) type PageHandler =
     Arc<dyn Fn(&RequestContext) -> Result<Node, ServerError> + Send + Sync>;
@@ -34,6 +38,7 @@ pub struct Router {
     pub(crate) entries: Vec<Entry>,
     pub(crate) not_found: Option<PageHandler>,
     pub(crate) static_dirs: Vec<(String, PathBuf)>,
+    pub(crate) middlewares: Vec<(String, MiddlewareHandler)>,
 }
 
 impl Router {
@@ -80,6 +85,22 @@ impl Router {
         self
     }
 
+    /// Registers request middleware for a path prefix.
+    ///
+    /// Matching middleware runs from the shortest prefix to the longest prefix.
+    pub fn middleware(
+        mut self,
+        prefix: &str,
+        handler: impl Fn(RequestContext, Next) -> Result<Response<Body>, ServerError>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.middlewares
+            .push((prefix.to_owned(), Arc::new(handler)));
+        self
+    }
+
     /// Serves files under `dir` at `prefix` (for example `/` or `/assets`) when no
     /// route matches. Paths are sanitized; missing files fall through to the 404 page.
     pub fn static_dir(mut self, prefix: &str, dir: impl Into<PathBuf>) -> Self {
@@ -94,6 +115,7 @@ impl std::fmt::Debug for Router {
             .field("entries", &self.entries.len())
             .field("not_found", &self.not_found.is_some())
             .field("static_dirs", &self.static_dirs.len())
+            .field("middlewares", &self.middlewares.len())
             .finish()
     }
 }
