@@ -1,4 +1,4 @@
-# Ayas — Development Charter
+# Ayas: Development Charter
 
 Version 1.0 · 2026-12-27 · applies to every crate in `arcane-D7/ayas`.
 
@@ -43,7 +43,7 @@ ayas/
 | nesting depth | 4 | review + clippy `excessive_nesting` where available |
 | doc file (`.md`) | 600 lines | review |
 
-- Generated files start with `// @generated — do not edit` (or `/* @generated */`) and are
+- Generated files start with `// @generated - do not edit` (or `/* @generated */`) and are
   exempt from the line limit; they are listed in `xtask/generated.txt`.
 - Splitting a file: move a cohesive concept into `src/<concept>.rs` (not arbitrary cuts).
 
@@ -54,7 +54,7 @@ ayas/
   `ayas-gpu`, `ayas-style`, `ayas-cache`, `ayas-assets`; L2 `ayas-server`, `ayas-build`,
   `ayas-dev`, `ayas-cli`, `ayas`; L3 adapters `ayas-desktop`, `ayas-android`, `ayas-ios`,
   `ayas-edge`.
-- A crate may depend only on its own layer or lower — never higher, never sideways
+- A crate may depend only on its own layer or lower, never higher, never sideways
   unless listed as an allowed edge in `xtask/src/deps.rs` (reviewed there).
 - L0/L1 crates have no `tokio`, `axum`, `hyper`, `tower` dependencies. Async lives in L2.
 - `ayas-macros` depends only on `syn`, `quote`, `proc-macro2`, `proc-macro-crate` and
@@ -70,7 +70,7 @@ ayas/
 
 - **Single responsibility:** one module = one concept; name it after the concept.
 - **Open/closed:** extension through traits/registry (`StylePlugin`, `Rasterizer`,
-  `CacheStore`, `Platform`) — not by editing a central `match`.
+  `CacheStore`, `Platform`), not by editing a central `match`.
 - **Liskov / interface segregation:** traits are small; split a trait rather than add a
   method with `unimplemented!()`.
 - **Dependency inversion:** core defines traits; adapters implement them. `ayas-platform`
@@ -141,7 +141,7 @@ ayas/
 ## 10. Naming
 
 - Crates `ayas-*`; modules `snake_case` singular (`router`, `style`, `a11y`, not `utils`
-  or `helpers` — a module called `utils` is a smell).
+  or `helpers`; a module called `utils` is a smell).
 - Types `UpperCamel`; traits adjectives/capabilities (`Rasterizer`, `StylePlugin`).
 - Abbreviations allowed: `id`, `url`, `css`, `dom`, `gpu`, `ssr`, `wasm`, `a11y`, `ime`.
 - Events match the HTML API (`onclick`, `oninput`).
@@ -149,7 +149,7 @@ ayas/
 
 ## 11. Generated code
 
-- Header `// @generated — do not edit`; source template in `tools/`; regeneration via
+- Header `// @generated - do not edit`; source template in `tools/`; regeneration via
   `cargo xtask gen-schema`.
 - CI verifies generated files are up to date (`git diff --exit-code` after regeneration).
 
@@ -160,9 +160,9 @@ ayas/
 - One concern per PR; PR body lists touched crates and the gate output.
 - A PR that changes public behaviour updates `CHANGELOG.md` under `Unreleased`.
 - Any decision that changes a `D-xx` needs a new entry in `docs/decisions.md` (status,
-  date, reason) — no silent reversals.
+  date, reason), no silent reversals.
 
-## 13. CI gates — `cargo xtask ci`
+## 13. CI gates: `cargo xtask ci`
 
 1. `cargo fmt --check`
 2. `cargo clippy --workspace --all-targets -- -D warnings`
@@ -191,7 +191,7 @@ block a release, not a PR (until the baseline is stable).
 
 - No allocation in the render hot path per frame without a measurement; prefer `Bytes`,
   `SmallVec`, interning, and reuse buffers.
-- Every optimisation PR carries a benchmark number (before/after) — no "feels faster".
+- Every optimisation PR carries a benchmark number (before/after), no "feels faster".
 - Budgets from PRD §11 are the reference; `ayas doctor` reports them.
 - `cargo bench` compares against the committed baseline; > 10 % regression needs a note.
 

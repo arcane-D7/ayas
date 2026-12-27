@@ -1,32 +1,24 @@
 # Ayas
 
-**Ayas** (Sanskrit *ayas*, "iron/metal" — a nod to Rust) is a full-stack,
-multi-target UI framework written in Rust: one component tree for the web
-(SSR, streaming, SSG, hydrated islands), native desktop and mobile (GPU
-rendering, no WebView), and the server behind it.
+A Rust full-stack framework that renders one view tree on the web, on desktop and on mobile. Ayas serves HTML on the server, patches the DOM through WASM, and draws natively on the GPU, with routing, API routes, server functions and caching in the same project.
 
-> Status: **design phase** — PRD v0.1 + Architecture Review #1. No code yet.
+Status: design phase. No code yet. Start with the PRD.
 
-## Documents
+## What it should do
 
-- [docs/PRD.md](docs/PRD.md) — product requirements, architecture, budgets, roadmap.
-- [docs/architecture-review-01.md](docs/architecture-review-01.md) — review after the owner's
-  decisions, refined architecture (v1.1) and the M0 implementation plan.
-- [docs/decisions.md](docs/decisions.md) — decision log (D-01 … D-14).
-- [docs/dev-charter.md](docs/dev-charter.md) — development rules (600-line files, dependency
-  law, tests, gates).
+- **One component tree, three renderers.** `rsx!` is a JSX-like macro that mirrors the HTML element and attribute API, ARIA included. The same tree renders to a server HTML stream, a WASM DOM patcher or a GPU scene (wgpu, taffy, parley, accesskit).
+- **Server included.** File-based routes, page and API modules, `#[server]` functions, controllers, SSE and WebSocket, and tagged caching. axum sits behind the `ayas-server` façade.
+- **Styling.** A Rust engine compatible with the Tailwind CSS v4 syntax (`@theme`, `@utility`, `@custom-variant`), plus Rust plugins for what the CSS surface cannot express.
+- **Build system.** Content-addressed global cache, a disk budget per project, fast incremental rebuilds and HMR.
+- **Accessibility from day one.** Element roles and ARIA attributes come from one generated schema; native targets feed AccessKit.
 
-## Shape (short)
+## Docs
 
-- One `rsx!` tree (JSX-like, HTML API mirror, ARIA first-class) rendered by three renderers:
-  HTML stream (SSR), wasm DOM patch/hydration, and a bespoke GPU renderer (wgpu + taffy +
-  parley + accesskit).
-- `ayas-server`: axum behind a façade — file-based routes, `#[server]` functions, API routes,
-  controllers, SSE/WS, caching with tags.
-- `ayas-style`: own Tailwind-v4-compatible CSS engine (CSS-first directives + plugin trait).
-- `ayas-cache`: content-addressed, cross-project build cache (BLAKE3 + SQLite index).
-- Accessibility from the MVP (schema-driven, `accesskit` on native).
+- [docs/PRD.md](docs/PRD.md): product requirements, architecture, budgets, roadmap.
+- [docs/architecture-review-01.md](docs/architecture-review-01.md): review after the owner decisions, architecture v1.1, M0 plan.
+- [docs/decisions.md](docs/decisions.md): decision log.
+- [docs/dev-charter.md](docs/dev-charter.md): development rules and CI gates.
 
 ## Licence
 
-Dual-licensed under [MIT](LICENSE-MIT) OR [Apache-2.0](LICENSE-APACHE).
+MIT OR Apache-2.0.
