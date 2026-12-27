@@ -2,7 +2,7 @@
 
 A Rust full-stack framework that renders one view tree on the web, on desktop and on mobile. Ayas serves HTML on the server, patches the DOM through WASM, and draws natively on the GPU, with routing, API routes, server functions and caching in the same project.
 
-Status: design phase. No code yet. Start with the PRD.
+Status: design phase complete, ready for M0. No code yet. Read the PRD first; the M0 plan (10 PRs) is in `docs/architecture-review-01.md` section 5.
 
 ## What it should do
 
