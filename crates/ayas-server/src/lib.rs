@@ -21,6 +21,8 @@ mod context;
 mod error;
 mod extract;
 mod middleware;
+/// OpenAPI document generation for registered route descriptions.
+pub mod openapi;
 mod page_cache;
 mod router;
 mod server;

@@ -8,8 +8,8 @@ uses directly:
 - `signal`, `Signal`, `memo`, `Memo`, `effect`, `Effect`, `Owner`, `batch`, `untrack`
   (`ayas-reactive`)
 - `render`, `render_document`, `write_node` (`ayas-render-ssr`)
-- `Router`, `Server`, `RequestContext`, `Body`, `ServerError` and the `http` vocabulary
-  (`ayas-server`)
+- `Router`, `Server`, `RequestContext`, `Body`, `ServerError`, the `http` vocabulary, and
+  `openapi::{RouteDoc, document, response}` (`ayas-server`)
 
 `ayas::prelude` re-exports the common set for application code.
 

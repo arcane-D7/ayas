@@ -94,3 +94,7 @@ this project uses [Semantic Versioning](https://semver.org/).
   `revalidate_tag`/`revalidate_path`), `#[cache(ttl = N, tags = [".."], key = "..")]`
   macro, `Router::page_cached` + `pub const REVALIDATE: u64 = N;` with
   `x-ayas-cache: HIT|MISS` headers; static pages win over REVALIDATE.
+- OpenAPI (M2): `ayas_server::openapi::{RouteDoc, document, response}` (OpenAPI 3.1,
+  deterministic), `#[openapi(body = T, query = Q, response = R, summary = "..")]` on
+  controller methods with `schemars` schemas, generated `GET /openapi.json` when
+  controllers exist; `schemars = "1"` added to templates and facade dev-dependencies.

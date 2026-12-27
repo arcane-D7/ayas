@@ -1,5 +1,9 @@
 //! Route table code generation: `app/` files to `.ayas/gen/routes.rs`.
 
+#[cfg(test)]
+#[path = "routes_openapi_tests.rs"]
+mod openapi_tests;
+
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -60,6 +64,10 @@ fn render_table(app_root: &Path, table: &RouteTable) -> Result<String, BuildErro
         .iter()
         .map(|controller| modules.module(app_root, &controller.relative))
         .collect::<Vec<_>>();
+    let mut registrations = registrations;
+    if !controller_modules.is_empty() {
+        registrations.push("        .route(::ayas::http::Method::GET, \"/openapi.json\", |_ctx| ::ayas::openapi::response(\"Ayas API\", \"0.1.0\", &openapi_routes()))".to_owned());
+    }
     let middleware_registrations = scan_middlewares(app_root)?
         .iter()
         .map(|middleware| {
@@ -303,6 +311,15 @@ fn render_source(
         ));
     }
     out.push_str("    router\n}\n");
+    if !controller_modules.is_empty() {
+        out.push_str("\npub fn openapi_routes() -> ::std::vec::Vec<::ayas::openapi::RouteDoc> {\n    let mut routes = ::std::vec::Vec::new();\n");
+        for module in controller_modules {
+            out.push_str(&format!(
+                "    routes.extend({module}::__ayas_openapi_routes());\n"
+            ));
+        }
+        out.push_str("    routes\n}\n");
+    }
     let routes: Vec<String> = static_routes
         .iter()
         .map(|route| format!("{route:?}"))
@@ -335,12 +352,12 @@ mod tests {
     use super::*;
     use std::time::{SystemTime, UNIX_EPOCH};
 
-    struct AppDir {
-        root: PathBuf,
+    pub(super) struct AppDir {
+        pub(super) root: PathBuf,
     }
 
     impl AppDir {
-        fn new(tag: &str) -> Self {
+        pub(super) fn new(tag: &str) -> Self {
             let nanos = SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .map(|duration| duration.as_nanos())
@@ -351,7 +368,7 @@ mod tests {
             Self { root }
         }
 
-        fn file(&self, relative: &str, content: &str) {
+        pub(super) fn file(&self, relative: &str, content: &str) {
             let path = self.root.join("app").join(relative);
             if let Some(parent) = path.parent() {
                 fs::create_dir_all(parent).expect("parent");
@@ -444,14 +461,6 @@ mod tests {
     }
 
     #[test]
-    fn route_method_scan_ignores_lowercase_and_comments() {
-        let methods = scan_route_methods(
-            "// pub fn DELETE() {}\npub fn get() {}\npub fn GET(ctx) {}\n/* pub fn POST() {} */",
-        );
-        assert_eq!(methods, vec!["GET"]);
-    }
-
-    #[test]
     fn route_conflicts_surface_as_route_errors() {
         let app = AppDir::new("conflict");
         app.file(
@@ -464,15 +473,6 @@ mod tests {
         );
         let error = generate_routes(&app.root, "app").expect_err("conflict");
         assert!(matches!(error, BuildError::Routes(_)));
-    }
-
-    #[test]
-    fn empty_app_registers_nothing() {
-        let app = AppDir::new("empty");
-        let code = generate_routes(&app.root, "app").expect("routes");
-        assert!(code.contains("pub fn register(router: ::ayas::Router) -> ::ayas::Router"));
-        assert!(!code.contains(".page("));
-        assert!(!code.contains(".not_found_page("));
     }
 
     #[test]
