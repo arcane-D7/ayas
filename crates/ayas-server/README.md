@@ -35,6 +35,12 @@ server.serve("127.0.0.1:3000").await?;
 
 ## Behaviour
 
+- `Router::page_cached(pattern, ttl, handler)` caches rendered HTML by path. Responses include
+  `x-ayas-cache: MISS` after rendering and `x-ayas-cache: HIT` when served from cache.
+  `ayas_cache::revalidate_path(path)` invalidates the page entry; the Ayas facade also
+  re-exports `revalidate_path` and `revalidate_tag`.
+- Pages declaring `pub const REVALIDATE: u64 = N;` are generated as cached routes unless
+  they also declare `STATIC`, which takes precedence.
 - Page routes answer GET (and HEAD without a body) with `render_document` output and
   `content-type: text/html; charset=utf-8`.
 - API routes answer the registered method and return the handler response as is.

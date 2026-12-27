@@ -303,7 +303,7 @@ fn dispatch_ready(
         })
         .collect::<Vec<_>>();
     let matched = path_matches.iter().find_map(|(entry, params)| {
-        let is_page = matches!(entry.handler, Handler::Page(_));
+        let is_page = matches!(entry.handler, Handler::Page(_) | Handler::PageCached(_, _));
         let method_matches = entry.method == method
             || (method == Method::HEAD && entry.method == Method::GET && is_page);
         method_matches.then(|| ((*entry).clone(), params.clone()))
@@ -346,7 +346,7 @@ fn method_mismatch(
         collect_allowed(
             &mut allowed,
             entry,
-            matches!(entry.handler, Handler::Page(_)),
+            matches!(entry.handler, Handler::Page(_) | Handler::PageCached(_, _)),
         );
     }
     let params = inner
@@ -411,6 +411,7 @@ fn terminal_entry(
             );
             Ok(response)
         }
+        Handler::PageCached(handler, ttl) => crate::page_cache::cached_page(handler, *ttl, context),
         Handler::Api(handler) => handler(context),
         Handler::Ws(_) => Ok(plain_response(
             StatusCode::BAD_REQUEST,

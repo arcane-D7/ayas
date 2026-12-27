@@ -19,6 +19,7 @@ workspace = true
 
 [dependencies]
 ayas-core = { path = "../ayas-core" }
+ayas-cache = { path = "../ayas-cache" }
 ayas-macros = { path = "../ayas-macros" }
 ayas-reactive = { path = "../ayas-reactive" }
 ayas-render-dom = { path = "../ayas-render-dom", optional = true }

@@ -102,9 +102,16 @@ fn collect_routes(
             call = format!("{layout_module}::layout({call})");
         }
         let pattern = route.pattern();
-        registrations.push(format!(
-            "        .page({pattern:?}, |ctx| ::std::result::Result::Ok({call}))"
-        ));
+        let registration = if !is_static_page(app_root, route.file())
+            && let Some(ttl) = page_revalidate(app_root, route.file())
+        {
+            format!(
+                "        .page_cached({pattern:?}, ::std::time::Duration::from_secs({ttl}), |ctx| ::std::result::Result::Ok({call}))"
+            )
+        } else {
+            format!("        .page({pattern:?}, |ctx| ::std::result::Result::Ok({call}))")
+        };
+        registrations.push(registration);
     }
     if let Some(file) = table.routes().iter().find_map(|route| route.not_found()) {
         let module = modules.module(app_root, file);
@@ -305,6 +312,14 @@ fn render_source(
         routes.join(", ")
     ));
     out
+}
+
+fn page_revalidate(app_root: &Path, relative: &str) -> Option<u64> {
+    let source = fs::read_to_string(app_root.join(relative)).ok()?;
+    let marker = "pub const REVALIDATE: u64 =";
+    let value = source.split_once(marker)?.1.trim_start();
+    let digits = value.bytes().take_while(u8::is_ascii_digit).count();
+    (digits > 0).then(|| value[..digits].parse().ok()).flatten()
 }
 
 fn is_static_page(app_root: &Path, relative: &str) -> bool {

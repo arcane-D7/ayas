@@ -67,6 +67,7 @@ dependencies = [
 name = "ayas"
 version = "0.1.0-dev"
 dependencies = [
+ "ayas-cache",
  "ayas-core",
  "ayas-macros",
  "ayas-reactive",
@@ -93,6 +94,10 @@ dependencies = [
  "ayas-router",
  "thiserror",
 ]
+
+[[package]]
+name = "ayas-cache"
+version = "0.1.0-dev"
 
 [[package]]
 name = "ayas-cli"
@@ -170,6 +175,7 @@ version = "0.1.0-dev"
 dependencies = [
  "axum",
  "ayas-assets",
+ "ayas-cache",
  "ayas-core",
  "ayas-macros",
  "ayas-render-ssr",

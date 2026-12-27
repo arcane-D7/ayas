@@ -11,6 +11,7 @@
 
 #![forbid(unsafe_code)]
 
+mod cache;
 mod codegen;
 mod controller;
 mod island;
@@ -19,6 +20,17 @@ mod server;
 mod validate;
 
 use proc_macro::TokenStream;
+
+/// Caches synchronous function results using serialized arguments as the default key.
+///
+/// Arguments and return values must implement `serde::Serialize` and
+/// `serde::de::DeserializeOwned`, respectively. The cache is process-local.
+#[proc_macro_attribute]
+pub fn cache(attr: TokenStream, item: TokenStream) -> TokenStream {
+    cache::expand(attr.into(), item.into())
+        .unwrap_or_else(|err| err.to_compile_error())
+        .into()
+}
 
 /// Marks an inherent implementation as HTTP controller handlers and generates a router registrar.
 #[proc_macro_attribute]

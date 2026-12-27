@@ -90,3 +90,7 @@ this project uses [Semantic Versioning](https://semver.org/).
 - Streaming (M2): `ayas_server::{SseEvent, SseSender, Sse, sse_channel}` streaming
   `text/event-stream` bodies; `Router::ws(pattern, handler)` with `WsSocket`/`WsMessage`/
   `WsError` (axum upgrade hidden, non-upgrade GET -> 400, middleware not applied to WS in M2).
+- Cache (M2): `ayas-cache` (bounded in-memory TTL store, tags, `global()`,
+  `revalidate_tag`/`revalidate_path`), `#[cache(ttl = N, tags = [".."], key = "..")]`
+  macro, `Router::page_cached` + `pub const REVALIDATE: u64 = N;` with
+  `x-ayas-cache: HIT|MISS` headers; static pages win over REVALIDATE.

@@ -21,6 +21,7 @@ mod context;
 mod error;
 mod extract;
 mod middleware;
+mod page_cache;
 mod router;
 mod server;
 mod sse;

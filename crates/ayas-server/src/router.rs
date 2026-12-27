@@ -27,6 +27,7 @@ pub(crate) type ApiHandler =
 pub(crate) enum Handler {
     Page(PageHandler),
     Api(ApiHandler),
+    PageCached(PageHandler, std::time::Duration),
     Ws(WsHandler),
 }
 
@@ -62,6 +63,23 @@ impl Router {
             method: Method::GET,
             pattern: pattern.to_owned(),
             handler: Handler::Page(Arc::new(handler)),
+        });
+        self
+    }
+
+    /// Registers a page with a process-local rendered HTML cache.
+    ///
+    /// Cached responses expose `x-ayas-cache` as `HIT` or `MISS`.
+    pub fn page_cached(
+        mut self,
+        pattern: &str,
+        ttl: std::time::Duration,
+        handler: impl Fn(&RequestContext) -> Result<Node, ServerError> + Send + Sync + 'static,
+    ) -> Self {
+        self.entries.push(Entry {
+            method: Method::GET,
+            pattern: pattern.to_owned(),
+            handler: Handler::PageCached(Arc::new(handler), ttl),
         });
         self
     }
