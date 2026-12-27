@@ -1,0 +1,5 @@
+error: component `<Counter>` is not supported in M0; use a function that returns a Node
+ --> tests/ui/fail/component_tag.rs:4:21
+  |
+4 |     let _ = rsx! { <Counter /> };
+  |                     ^^^^^^^

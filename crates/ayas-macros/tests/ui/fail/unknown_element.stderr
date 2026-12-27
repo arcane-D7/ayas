@@ -1,0 +1,5 @@
+error: unknown element `<buton>`; did you mean `<button>`?
+ --> tests/ui/fail/unknown_element.rs:4:21
+  |
+4 |     let _ = rsx! { <buton>"x"</buton> };
+  |                     ^^^^^

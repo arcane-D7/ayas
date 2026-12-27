@@ -1,0 +1,5 @@
+error: `aria-checked` is not allowed on role `button` used by `<button>`
+ --> tests/ui/fail/aria_not_allowed.rs:4:28
+  |
+4 |     let _ = rsx! { <button aria-checked="true">"x"</button> };
+  |                            ^^^^

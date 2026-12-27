@@ -115,7 +115,7 @@ pub fn suggest_role(input: &str) -> Option<&'static str> {
     closest(input, aria::ROLES.iter().map(|def| def.name))
 }
 
-/// Nearest attribute for `element_name` among its own, global and event attributes.
+/// Nearest attribute for `element_name` among its own, global, event and ARIA attributes.
 pub fn suggest_attribute(element_name: &str, input: &str) -> Option<&'static str> {
     let own = element(element_name)
         .map(|def| def.attributes)
@@ -125,6 +125,7 @@ pub fn suggest_attribute(element_name: &str, input: &str) -> Option<&'static str
         own.iter()
             .chain(elements::GLOBAL_ATTRIBUTES.iter())
             .chain(elements::EVENT_ATTRIBUTES.iter())
+            .chain(aria::ARIA_ATTRIBUTES.iter())
             .copied(),
     )
 }

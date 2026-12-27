@@ -1,0 +1,64 @@
+//! Procedural macros for Ayas: `rsx!` and `rsx_file!`.
+//!
+//! ```
+//! use ayas_macros::rsx;
+//!
+//! let node = rsx! {
+//!     <button class="btn" onclick={|_| {}}>"Click"</button>
+//! };
+//! assert!(format!("{node:?}").contains("<button"));
+//! ```
+
+#![forbid(unsafe_code)]
+
+mod codegen;
+mod parser;
+mod validate;
+
+use proc_macro::TokenStream;
+
+/// Expands JSX-like view syntax into an `ayas_core::Node` tree.
+///
+/// Elements, attributes, ARIA attributes and event names are validated against the
+/// `ayas-elements` schema at compile time.
+#[proc_macro]
+pub fn rsx(input: TokenStream) -> TokenStream {
+    expand(proc_macro2::TokenStream::from(input)).into()
+}
+
+/// Parses an `.rsx` file (relative to `CARGO_MANIFEST_DIR`) with the `rsx!` parser.
+#[proc_macro]
+pub fn rsx_file(input: TokenStream) -> TokenStream {
+    let result = expand_file(proc_macro2::TokenStream::from(input));
+    match result {
+        Ok(tokens) => tokens.into(),
+        Err(err) => err.to_compile_error().into(),
+    }
+}
+
+fn expand_file(tokens: proc_macro2::TokenStream) -> syn::Result<proc_macro2::TokenStream> {
+    let path: syn::LitStr = syn::parse2(tokens)?;
+    let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").map_err(|err| {
+        syn::Error::new(path.span(), format!("CARGO_MANIFEST_DIR is not set: {err}"))
+    })?;
+    let file = std::path::Path::new(&manifest_dir).join(path.value());
+    let source = std::fs::read_to_string(&file).map_err(|err| {
+        syn::Error::new(
+            path.span(),
+            format!("failed to read {}: {err}", file.display()),
+        )
+    })?;
+    let parsed = syn::parse_str::<parser::RsxRoot>(&source)
+        .map_err(|err| syn::Error::new(path.span(), format!("{err}")))?;
+    codegen::expand(&parsed)
+}
+
+fn expand(tokens: proc_macro2::TokenStream) -> proc_macro2::TokenStream {
+    match parser::parse_root(tokens) {
+        Ok(root) => match codegen::expand(&root) {
+            Ok(tokens) => tokens,
+            Err(err) => err.to_compile_error(),
+        },
+        Err(err) => err.to_compile_error(),
+    }
+}

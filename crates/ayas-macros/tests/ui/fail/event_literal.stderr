@@ -1,0 +1,5 @@
+error: event attribute `onclick` needs a closure, for example `onclick={ |event| ... }`
+ --> tests/ui/fail/event_literal.rs:4:28
+  |
+4 |     let _ = rsx! { <button onclick="alert(1)">"x"</button> };
+  |                            ^^^^^^^

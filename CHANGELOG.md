@@ -21,4 +21,7 @@ this project uses [Semantic Versioning](https://semver.org/).
   `untrack`.
 - `ayas-core`: `Node` IR (elements, text, fragments, static subtrees, dynamic slots,
   attributes, listeners, keys); `a11y` tree builder with insta snapshots and the
-  `SNAP` gate.
+  `SNAP` gate; `IntoNode`, `IntoAttr`, `IntoOptionalAttrText` conversions.
+- `ayas-macros`: `rsx!` parser and codegen (elements, attributes, classes, events,
+  spreads, keys, fragments, dynamic slots) with schema/ARIA validation and trybuild
+  diagnostics; `rsx_file!` for `.rsx` files.

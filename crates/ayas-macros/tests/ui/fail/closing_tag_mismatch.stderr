@@ -1,0 +1,5 @@
+error: closing tag `</div>` does not match open tag `<span>`
+ --> tests/ui/fail/closing_tag_mismatch.rs:4:36
+  |
+4 |     let _ = rsx! { <div><span>"x"</div> };
+  |                                    ^^^

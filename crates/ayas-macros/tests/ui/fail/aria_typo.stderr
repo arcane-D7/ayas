@@ -1,0 +1,5 @@
+error: unknown ARIA attribute `aria-lable`; did you mean `aria-label`?
+ --> tests/ui/fail/aria_typo.rs:4:28
+  |
+4 |     let _ = rsx! { <button aria-lable="x">"x"</button> };
+  |                            ^^^^

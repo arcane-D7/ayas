@@ -85,6 +85,14 @@ impl Attr {
         }
     }
 
+    /// Converts a value from `name={expr}` into an optional attribute.
+    ///
+    /// Strings become text attributes, `true` becomes a boolean attribute and `false`
+    /// or `None` omit the attribute.
+    pub fn from_value(name: &'static str, value: impl crate::IntoAttr) -> Option<Self> {
+        value.into_attr(name)
+    }
+
     /// A boolean attribute written without a value (`disabled`).
     pub fn empty(name: &'static str) -> Self {
         Self {
@@ -293,6 +301,20 @@ impl Element {
         self
     }
 
+    /// Appends an attribute only when the option is `Some`.
+    pub fn optional_attr(mut self, attr: Option<Attr>) -> Self {
+        if let Some(attr) = attr {
+            self.attrs.push(attr);
+        }
+        self
+    }
+
+    /// Appends every attribute produced by an iterator (used by `{..spread}`).
+    pub fn attr_list(mut self, attrs: impl IntoIterator<Item = Attr>) -> Self {
+        self.attrs.extend(attrs);
+        self
+    }
+
     /// Finishes the builder and returns the node.
     pub fn build(self) -> Node {
         Node(Rc::new(NodeData::Element {
@@ -308,6 +330,12 @@ impl Element {
 impl fmt::Debug for Node {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write_node(f, &self.0, 0)
+    }
+}
+
+impl fmt::Debug for NodeData {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write_node(f, self, 0)
     }
 }
 

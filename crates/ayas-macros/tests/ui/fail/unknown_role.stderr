@@ -1,0 +1,5 @@
+error: unknown role `buton`; did you mean `button`?
+ --> tests/ui/fail/unknown_role.rs:4:25
+  |
+4 |     let _ = rsx! { <div role="buton"></div> };
+  |                         ^^^^

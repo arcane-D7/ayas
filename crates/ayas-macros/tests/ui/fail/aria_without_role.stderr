@@ -1,0 +1,5 @@
+error: `aria-checked` needs an explicit `role` on `<div>`: without a role only global ARIA attributes are allowed
+ --> tests/ui/fail/aria_without_role.rs:4:25
+  |
+4 |     let _ = rsx! { <div aria-checked="true"></div> };
+  |                         ^^^^

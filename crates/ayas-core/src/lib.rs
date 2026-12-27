@@ -15,6 +15,8 @@
 #![forbid(unsafe_code)]
 
 pub mod a11y;
+mod convert;
 mod node;
 
+pub use convert::{IntoAttr, IntoNode, IntoOptionalAttrText};
 pub use node::{Attr, AttrValue, Element, Event, Key, Listener, Node, NodeData};
