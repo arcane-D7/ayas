@@ -1,0 +1,13 @@
+[package]
+name = "ayas-reactive"
+description = "Fine-grained reactive primitives for Ayas: Copy signals, memos, effects and owner scopes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]

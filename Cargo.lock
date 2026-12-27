@@ -13,6 +13,10 @@ name = "ayas-elements"
 version = "0.1.0-dev"
 
 [[package]]
+name = "ayas-reactive"
+version = "0.1.0-dev"
+
+[[package]]
 name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
