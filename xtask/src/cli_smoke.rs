@@ -444,6 +444,10 @@ fn run_in_temp(root: &Path, temp: &Path) -> Result<Vec<String>> {
         .and_then(|pages| {
             crate::smoke_hmr::verify_hmr(&project, addr).map(|hmr| format!("{pages}; {hmr}"))
         })
+        .and_then(|checks| {
+            crate::smoke_overlay::verify_overlay(&project, addr)
+                .map(|overlay| format!("{checks}; {overlay}"))
+        })
         .map_err(|message| log_error(message, &log_path));
     stop_dev(&mut child);
     let checks = checks?;

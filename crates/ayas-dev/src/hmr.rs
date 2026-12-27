@@ -3,6 +3,10 @@
 use std::io;
 use std::net::TcpListener as StdListener;
 use std::sync::{Arc, Mutex};
+
+use serde::Serialize;
+
+use crate::diagnostics::Diagnostic;
 use std::thread::{self, JoinHandle};
 
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
@@ -12,6 +16,17 @@ use tokio::sync::{broadcast, oneshot};
 
 const HMR_CLIENT_JS: &str = r#"(()=>{const origin=new URL(document.currentScript.src);function connect(){const ws=new WebSocket(`ws://${origin.host}/__ayas/hmr`);ws.onmessage=event=>{let data;try{data=JSON.parse(event.data)}catch{return}if(data.type==='css'){document.querySelectorAll('link[rel="stylesheet"]').forEach(link=>{const url=new URL(link.href);url.searchParams.set('hmr',Date.now());link.href=url.href})}else if(data.type==='reload'){location.reload()}else if(data.type==='error'){let overlay=document.getElementById('ayas-overlay');if(!overlay){overlay=document.createElement('div');overlay.id='ayas-overlay';overlay.style.cssText='position:fixed;top:0;left:0;width:100%;padding:16px;box-sizing:border-box;font-family:monospace;background:#300;color:#fff;white-space:pre-wrap;z-index:99999';document.body.appendChild(overlay)}overlay.textContent=data.message}else if(data.type==='ok'){document.getElementById('ayas-overlay')?.remove()}};ws.onclose=()=>setTimeout(connect,500)}connect()})();"#;
 
+/// Current build status exposed by the HMR HTTP endpoint.
+#[derive(Debug, Clone, Serialize)]
+pub struct HmrStatus {
+    /// Build state: `ok`, `building` or `error`.
+    pub state: String,
+    /// Current error diagnostics.
+    pub errors: Vec<Diagnostic>,
+    /// Current warning diagnostics.
+    pub warnings: Vec<Diagnostic>,
+}
+
 /// A running loopback HMR server and its broadcast channel.
 #[derive(Clone)]
 pub struct HmrHandle {
@@ -19,6 +34,7 @@ pub struct HmrHandle {
     tx: broadcast::Sender<String>,
     shutdown: Arc<Mutex<Option<oneshot::Sender<()>>>>,
     thread: Arc<Mutex<Option<JoinHandle<()>>>>,
+    status: Arc<Mutex<HmrStatus>>,
 }
 
 impl HmrHandle {
@@ -34,6 +50,12 @@ impl HmrHandle {
             .build()
             .map_err(io::Error::other)?;
         let server_tx = tx.clone();
+        let status = Arc::new(Mutex::new(HmrStatus {
+            state: "ok".into(),
+            errors: Vec::new(),
+            warnings: Vec::new(),
+        }));
+        let server_status = Arc::clone(&status);
         let thread = thread::Builder::new()
             .name("ayas-hmr".to_owned())
             .spawn(move || {
@@ -44,6 +66,10 @@ impl HmrHandle {
                     let app =
                         axum::Router::new()
                             .route("/__ayas/hmr.js", get(client_js))
+                            .route(
+                                "/__ayas/status",
+                                get(move || status_response(Arc::clone(&server_status))),
+                            )
                             .route(
                                 "/__ayas/hmr",
                                 get(move |upgrade: WebSocketUpgrade| {
@@ -65,6 +91,7 @@ impl HmrHandle {
             tx,
             shutdown: Arc::new(Mutex::new(Some(shutdown_tx))),
             thread: Arc::new(Mutex::new(Some(thread))),
+            status,
         })
     }
 
@@ -72,6 +99,38 @@ impl HmrHandle {
     pub fn port(&self) -> u16 {
         self.port
     }
+    /// Replaces the build status and separates errors from warnings.
+    pub fn set_status(&self, state: &str, diagnostics: Vec<Diagnostic>) {
+        let errors = diagnostics
+            .iter()
+            .filter(|item| item.level == "error")
+            .cloned()
+            .collect();
+        let warnings = diagnostics
+            .into_iter()
+            .filter(|item| item.level == "warning")
+            .collect();
+        if let Ok(mut status) = self.status.lock() {
+            *status = HmrStatus {
+                state: state.to_owned(),
+                errors,
+                warnings,
+            };
+        }
+    }
+
+    /// Returns a snapshot of the current build status.
+    pub fn status(&self) -> HmrStatus {
+        self.status
+            .lock()
+            .map(|status| status.clone())
+            .unwrap_or(HmrStatus {
+                state: "error".into(),
+                errors: Vec::new(),
+                warnings: Vec::new(),
+            })
+    }
+
     /// Broadcasts a stylesheet cache-bust event.
     pub fn broadcast_css(&self) {
         let _ = self.tx.send(r#"{"type":"css"}"#.to_owned());
@@ -108,6 +167,17 @@ impl Drop for HmrHandle {
             let _ = handle.join();
         }
     }
+}
+
+async fn status_response(status: Arc<Mutex<HmrStatus>>) -> impl IntoResponse {
+    let body = status
+        .lock()
+        .map(|value| serde_json::to_string(&*value).unwrap_or_else(|_| "{}".into()))
+        .unwrap_or_else(|_| "{}".into());
+    (
+        [(axum::http::header::CONTENT_TYPE, "application/json")],
+        body,
+    )
 }
 
 async fn client_js() -> impl IntoResponse {

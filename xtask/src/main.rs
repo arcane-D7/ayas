@@ -11,6 +11,7 @@ mod size;
 mod smoke_hmr;
 mod smoke_http;
 mod smoke_lock;
+mod smoke_overlay;
 mod todo_sse_smoke;
 mod walk;
 mod workspace;

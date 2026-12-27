@@ -128,3 +128,7 @@ this project uses [Semantic Versioning](https://semver.org/).
   `AYAS_DEV_HMR_URL` HTML injection in `ayas-server`, CSS-only change fast path
   (regenerate `style.css` + broadcast `css`, measured 86 ms round trip in the CLI gate),
   reload broadcast after rebuilds, `hmr_port` in `.ayas/dev/lock`.
+- Error overlay (M3): `ayas-dev` parses `cargo --message-format=json` diagnostics into
+  structured records (`Diagnostic`, ANSI stripping), serves an HTML overlay on the dev
+  address when builds fail, exposes HMR `/__ayas/status`, keeps watching and recovers on
+  fix; CLI gate break/fix measured (`overlay shown in 302 ms; app restored in 909 ms`).

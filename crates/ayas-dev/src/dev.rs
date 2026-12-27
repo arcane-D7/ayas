@@ -1,6 +1,8 @@
 //! `ayas dev`: prepare, build, run and restart the app when watched files change.
 
+use std::collections::HashMap;
 use std::fs;
+use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
@@ -10,6 +12,8 @@ use anyhow::{Context, Result, bail};
 use serde::Serialize;
 
 use crate::config::Config;
+use crate::diagnostics::{BuildFailure, Diagnostic, parse_cargo_json};
+use crate::overlay::OverlayServer;
 use crate::{generate, paths, watcher::Watcher};
 
 #[derive(Serialize)]
@@ -35,18 +39,28 @@ pub fn run(root: &Path, port_override: Option<u16>, host_override: Option<String
     let hmr = crate::hmr::HmrHandle::start()?;
     let port = port_override.unwrap_or(config.dev_port);
     let addr = format!("{host}:{port}");
-    generate::prepare(root, &config)?;
     let lock_path = write_lock(root, &host, port, hmr.port())?;
     let _lock_guard = LockGuard(lock_path.clone());
     let child_slot: Arc<Mutex<Option<Child>>> = Arc::new(Mutex::new(None));
     install_signal_handler(Arc::clone(&child_slot), lock_path);
     println!("Ayas dev server: http://{addr}");
-    if let Err(err) = restart_app(root, &config, &addr, &child_slot, hmr.port()) {
-        eprintln!("build failed: {err:#}");
+    let mut overlay = None;
+    let mut observed = HashMap::new();
+    match prepare_and_build(root, &config) {
+        Ok(()) => {
+            spawn_app(root, &config, &addr, &child_slot, hmr.port())?;
+            hmr.set_status("ok", Vec::new());
+        }
+        Err(failure) => {
+            show_failure(&mut overlay, &hmr, &host, port, failure);
+        }
     }
     let (_watcher, events) = Watcher::start(root, &config)?;
     while let Ok(event) = events.recv() {
-        if is_css_change(root, &config, &event.paths) {
+        if !has_new_file_state(&event.paths, &mut observed) {
+            continue;
+        }
+        if is_css_change(root, &config, &event.paths) && overlay.is_none() {
             match crate::css::generate(root, &config) {
                 Ok(_) => {
                     hmr.broadcast_css();
@@ -56,16 +70,47 @@ pub fn run(root: &Path, port_override: Option<u16>, host_override: Option<String
             }
             continue;
         }
-        reap_child(&child_slot);
-        println!("change detected: {} path(s); rebuilding", event.paths.len());
-        match generate::prepare(root, &config)
-            .and_then(|()| restart_app(root, &config, &addr, &child_slot, hmr.port()))
-        {
-            Ok(()) => hmr.broadcast_reload(),
-            Err(err) => eprintln!("build failed: {err:#}"),
+        stop_child(&child_slot);
+        println!(
+            "change detected: {} path(s); rebuilding: {:?}",
+            event.paths.len(),
+            event.paths
+        );
+        hmr.set_status("building", Vec::new());
+        match prepare_and_build(root, &config) {
+            Ok(()) => {
+                if let Some(server) = overlay.take() {
+                    server.stop();
+                }
+                spawn_app(root, &config, &addr, &child_slot, hmr.port())?;
+                hmr.set_status("ok", Vec::new());
+                hmr.broadcast_reload();
+            }
+            Err(failure) => show_failure(&mut overlay, &hmr, &host, port, failure),
         }
     }
+    if let Some(server) = overlay {
+        server.stop();
+    }
     Ok(())
+}
+
+fn has_new_file_state(
+    paths: &[PathBuf],
+    observed: &mut HashMap<PathBuf, (u64, Option<SystemTime>)>,
+) -> bool {
+    let mut changed = false;
+    for path in paths {
+        let Ok(metadata) = fs::metadata(path) else {
+            continue;
+        };
+        let current = (metadata.len(), metadata.modified().ok());
+        if observed.get(path) != Some(&current) {
+            changed = true;
+        }
+        observed.insert(path.clone(), current);
+    }
+    changed
 }
 
 pub(crate) fn is_css_change(root: &Path, config: &Config, paths: &[PathBuf]) -> bool {
@@ -120,46 +165,96 @@ fn stop_child(slot: &Mutex<Option<Child>>) {
     }
 }
 
-fn reap_child(slot: &Mutex<Option<Child>>) {
-    let exited = match slot.lock() {
-        Ok(mut guard) => match guard.as_mut() {
-            Some(child) => match child.try_wait() {
-                Ok(Some(status)) => {
-                    if !status.success() {
-                        eprintln!("app exited with {status}; waiting for changes");
-                    }
-                    true
-                }
-                Ok(None) => false,
-                Err(err) => {
-                    eprintln!("failed to poll the app: {err}");
-                    false
-                }
-            },
-            None => false,
-        },
-        Err(_) => false,
+fn prepare_and_build(root: &Path, config: &Config) -> std::result::Result<(), BuildFailure> {
+    if let Err(err) = generate::prepare(root, config) {
+        return Err(synthetic_failure(format!("{err:#}")));
+    }
+    let output = Command::new("cargo")
+        .args(["build", "--message-format=json"])
+        .env("CARGO_PROFILE_DEV_DEBUG", "0")
+        .current_dir(root)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::inherit())
+        .spawn()
+        .map_err(|err| synthetic_failure(format!("failed to run cargo build: {err}")))?;
+    collect_build(output)
+}
+
+fn collect_build(mut command: Child) -> std::result::Result<(), BuildFailure> {
+    let diagnostics = command
+        .stdout
+        .take()
+        .map(|stdout| parse_cargo_json(BufReader::new(stdout).lines().map_while(Result::ok)))
+        .unwrap_or_default();
+    let status = command
+        .wait()
+        .map_err(|err| synthetic_failure(format!("failed to wait for cargo build: {err}")))?;
+    if status.success() {
+        return Ok(());
+    }
+    let mut failure = BuildFailure {
+        diagnostics,
+        summary: String::new(),
     };
-    if exited && let Ok(mut guard) = slot.lock() {
-        *guard = None;
+    failure.summary = failure.format_summary(8);
+    if failure.summary.is_empty() {
+        failure.summary = "cargo build failed without compiler diagnostics".to_owned();
+    }
+    Err(failure)
+}
+
+fn synthetic_failure(message: String) -> BuildFailure {
+    let diagnostic = Diagnostic {
+        level: "error".into(),
+        code: None,
+        message: message.clone(),
+        file: None,
+        line: None,
+        column: None,
+        snippet: None,
+        rendered: message.clone(),
+    };
+    BuildFailure {
+        diagnostics: vec![diagnostic],
+        summary: message,
     }
 }
 
-fn restart_app(
+fn show_failure(
+    overlay: &mut Option<OverlayServer>,
+    hmr: &crate::hmr::HmrHandle,
+    host: &str,
+    port: u16,
+    failure: BuildFailure,
+) {
+    eprintln!("build failed: {}", failure.summary);
+    if let Some(server) = overlay.as_ref() {
+        server.update(failure.diagnostics.clone());
+    } else {
+        match OverlayServer::start(
+            host,
+            port,
+            failure.diagnostics.clone(),
+            Some(format!("http://127.0.0.1:{}", hmr.port())),
+        ) {
+            Ok(server) => *overlay = Some(server),
+            Err(err) => eprintln!("warning: {err}"),
+        }
+    }
+    hmr.set_status("error", failure.diagnostics);
+    hmr.broadcast_error(&failure.summary);
+}
+
+fn spawn_app(
     root: &Path,
     config: &Config,
     addr: &str,
     slot: &Mutex<Option<Child>>,
     hmr_port: u16,
 ) -> Result<()> {
-    stop_child(slot);
-    build_app(root)?;
     let binary = paths::app_binary(root, &config.name, false);
     if !binary.exists() {
-        bail!(
-            "built binary {} was not found; check that `name` in ayas.toml matches the Cargo package name",
-            binary.display()
-        );
+        bail!("built binary {} was not found", binary.display());
     }
     let child = Command::new(&binary)
         .current_dir(root)
@@ -170,19 +265,6 @@ fn restart_app(
         .with_context(|| format!("failed to run {}", binary.display()))?;
     if let Ok(mut guard) = slot.lock() {
         *guard = Some(child);
-    }
-    Ok(())
-}
-
-fn build_app(root: &Path) -> Result<()> {
-    let status = Command::new("cargo")
-        .args(["build", "--quiet"])
-        .env("CARGO_PROFILE_DEV_DEBUG", "0")
-        .current_dir(root)
-        .status()
-        .context("failed to run cargo build")?;
-    if !status.success() {
-        bail!("cargo build failed");
     }
     Ok(())
 }

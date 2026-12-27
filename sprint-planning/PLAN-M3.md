@@ -27,16 +27,17 @@ endpoint, `ayas mcp` stdio bridge, audit log).
 | 30 | feat(server): PPR route mode + shell export | ayas-server, ayas-build, ayas-cli, ayas | `PPR` marker -> `page_ppr` streaming response, shell in `.ayas/static`, island in hole hydrated, CLI gate PPR scenario | ✅ Complete, commit 5205d18 |
 | 31 | feat(dev): ayas-dev watcher + dev lock + slim profile | ayas-dev, ayas-cli | notify watcher with debounce, `.ayas/dev/lock`, dev profile debug=0, app restart on change | ✅ Complete, commit 4e4aaf8 |
 | 32 | feat(dev): HMR proxy + WebSocket + CSS/views/server reload | ayas-dev, ayas-cli, ayas-build | dev proxy serves app, injects HMR client, CSS swap, island rebuild message, server restart; HMR latency recorded | ✅ Complete, commit 478d035 |
-| 33 | feat(dev): error overlay + rustc JSON diagnostics | ayas-dev, ayas-cli | compile errors become overlay page + `get_errors` data; fix restores the app; CLI gate break/fix test | 🔄 Planned |
-| 34 | feat(build): CAS cache, doctor, clean, budgets, report | ayas-build, ayas-cli | `~/.ayas/cache` entries + LRU GC quota, build hits/misses, `ayas doctor [--json] [--why]`, `ayas clean --all/--older-than/--cache`, build `--report json`, budget warning | 🔄 Planned |
-| 35 | feat(agent): dev MCP endpoint, token, audit, agent init/log | ayas-mcp, ayas-dev, ayas-cli | loopback `/__ayas/mcp` bearer + Host/Origin checks, read-only tools, `.ayas/agent/audit.jsonl`, `ayas agent init|status|log` | 🔄 Planned |
-| 36 | feat(agent): `ayas mcp` stdio bridge + docs | ayas-mcp, ayas-cli | stdio JSON-RPC initialize/tools/list/tools/call, `ayas_index`/`ayas_call`/`ayas_docs`, discovers `.ayas/dev/lock`, `ayas docs [topic]`/`ayas explain` | 🔄 Planned |
-| 37 | docs + M3 exit + benchmarks | docs | all reports green, agent reads errors and routes over MCP, HMR under 1 s, doctor output, README/PLAN-M3 complete | 🔄 Planned |
+| 33 | feat(dev): error overlay + rustc JSON diagnostics | ayas-dev, ayas-cli | compile errors become overlay page + `get_errors` data; fix restores the app; CLI gate break/fix test | ✅ Complete |
+| 34 | feat(build): doctor, clean, budgets, build report | ayas-dev, ayas-cli | `ayas doctor [--json] [--why]` disk table/top crates/budget warning, `ayas clean --all/--older-than/--cache`, `ayas build --report json` | 🔄 Planned |
+| 35 | feat(build): CAS cache and cache integration | ayas-build, ayas-dev, ayas-cli | content-addressed `~/.ayas/cache` store + quota pruning, CSS and islands cache hits, gate second build reports hit, doctor shows cache | 🔄 Planned |
+| 36 | feat(agent): dev MCP endpoint, token, audit, agent init/log | ayas-mcp, ayas-dev, ayas-cli | loopback `/__ayas/mcp` bearer + Host/Origin checks, read-only tools, `.ayas/agent/audit.jsonl`, `ayas agent init|status|log` | 🔄 Planned |
+| 37 | feat(agent): `ayas mcp` stdio bridge + docs | ayas-mcp, ayas-cli | stdio JSON-RPC initialize/tools/list/tools/call, `ayas_index`/`ayas_call`/`ayas_docs`, discovers `.ayas/dev/lock`, `ayas docs [topic]`/`ayas explain` | 🔄 Planned |
+| 38 | docs + M3 exit + benchmarks | docs | all reports green, agent reads errors and routes over MCP, HMR under 1 s, doctor output, README/PLAN-M3 complete | 🔄 Planned |
 
 ## Exit criterion for M3
 
 - `cargo xtask ci` green on `main` with reports `artifacts/m3/sprint-29.json` to
-  `sprint-37.json`.
+  `sprint-38.json`.
 - PPR demo: a PPR page serves the shell first and fills a Suspense hole in the streamed
   response; `ayas build` writes the shell to `.ayas/static`; an island inside the hole
   hydrates.
