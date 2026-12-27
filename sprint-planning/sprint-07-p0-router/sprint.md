@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator |
 | **Source** | `docs/architecture-review-01.md` section 5, PR 7; PRD 7.1, 9.1; D-16 |
 | **Depends On** | Sprint 01 conventions (no runtime dependency on earlier crates) |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 9c05c62 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
