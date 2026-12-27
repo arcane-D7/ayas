@@ -41,7 +41,7 @@ ayas/
 | function parameters | 5 | clippy `too_many_arguments` |
 | cyclic complexity | 10 | clippy `cognitive_complexity` |
 | nesting depth | 4 | review + clippy `excessive_nesting` where available |
-| doc file (`.md`) | 600 lines | review |
+| doc file (`.md`) | 600 lines | review (reference docs `PRD.md` and `architecture-review-*.md` are exempt) |
 
 - Generated files start with `// @generated - do not edit` (or `/* @generated */`) and are
   exempt from the line limit; they are listed in `xtask/generated.txt`.

@@ -18,6 +18,9 @@ Status legend: **Accepted** (owner or architecture), **Proposed** (needs owner),
 | D-12 | Toolchain: stable Rust pinned by `rust-toolchain.toml`; MSRV = current minus 2 releases | Accepted | 2026-12-27 |
 | D-13 | Rust edition 2024; workspace version 0.x (single version line) | Accepted | 2026-12-27 |
 | D-14 | 600-line rule applies to hand-written source; generated files are marked and exempt | Accepted | 2026-12-27 |
+| D-15 | UI components: contracts and bare-bone primitives only (no default styles); recipes are copied source | Accepted | 2026-12-27 |
+| D-16 | Project layout: `app/` router tree with `_private` folders, `components/ui/`, `ayas.toml`, `.ayas/` generated | Accepted | 2026-12-27 |
+| D-17 | Agent surface: loopback MCP in dev with token and audit log, `ayas mcp` stdio bridge, managed `AGENTS.md` | Accepted | 2026-12-27 |
 
 ---
 
@@ -151,3 +154,45 @@ Owner: prefer a bespoke renderer; use existing parts as base, fine-tune for 100%
 
 - Applies to hand-written source files (`.rs`, `.css`, `.toml` in crates). Generated files
   (schema tables) carry a `@generated` header and are exempt; docs aim for the same limit.
+
+## D-15: UI components: contracts and bare-bone primitives
+
+- No styled component library ships with the framework. A contract is the typed API and
+  the a11y wiring of a component family; a primitive is its headless implementation.
+- New crate `ayas-primitives` (layer L1, deps: core, elements, reactive): Dialog, Popover,
+  Menu, Tabs, Tooltip, Accordion, Disclosure, Select, Checkbox, Switch, RadioGroup, Slider
+  and Toast. Behaviour and accessibility only; zero CSS, zero classes.
+- Styling hooks are data attributes (`data-state`, `data-disabled`, `data-side`,
+  `data-align`) plus `aria-*` state, so Tailwind v4 arbitrary variants apply. Internal
+  DOM structure and class names are not part of the contract.
+- Visual recipes (`button`, `dialog`, `form-field`) are source copied into the app by
+  `ayas add <recipe>` (shadcn model), recorded by content hash in `ayas.lock`. No registry
+  access at build or runtime.
+- Vocabulary: contract (API), primitive (headless implementation), recipe (styled copy).
+  No "Ayas Design System", no theme in v1.
+
+## D-16: Project layout (the app directory)
+
+- Fixed root: `ayas.toml`, `ayas.lock`, `app/`, `components/`, `lib/`, `theme.css`,
+  `public/`, `tests/`, `AGENTS.md`, `.ayas/`.
+- Only `app/` carries routing meaning (`page.rs`, `layout.rs`, `route.rs`, `loading.rs`,
+  `error.rs`, `not_found.rs`, `middleware.rs`). Folders starting with `_` are private to
+  the scanner (`_components`, `_lib`).
+- `components/ui/` receives copied recipes. `lib/` has no router meaning.
+- `.ayas/` is generated (target, dev lock, agent token, audit log, bundled docs) and
+  never committed.
+- `ayas.toml` is the single config file; `app_dir` defaults to `app`.
+
+## D-17: Agent integration (native and secure)
+
+- Surface: `ayas agent init` (managed block in `AGENTS.md`, `.mcp.json`, docs extract),
+  `ayas mcp` (stdio bridge, crate `ayas-mcp`, layer L2), `ayas dev` MCP endpoint at
+  `/__ayas/mcp` (Streamable HTTP, MCP 2026-07-28).
+- Default `[agent] mcp = "read-only"` with the runtime tools listed in PRD section 15.3.
+  Write tools require `mcp = "full"` or `ayas dev --agent-write`.
+- Security: 127.0.0.1 bind, per-run bearer token in `.ayas/agent/token` (0600), Host and
+  Origin checks, no CORS, body limit, rate limit, project-root path jail, secrets denied,
+  every call in `.ayas/agent/audit.jsonl`.
+- Docs: version-matched Markdown extracted to `.ayas/docs/`; stable diagnostic codes
+  `AYAS-<AREA>-<NNN>` with labelled fixes; `--report json` and `--diagnostics sarif`.
+- Explicitly out of v1: remote MCP transport, shell execution, arbitrary URL fetch.

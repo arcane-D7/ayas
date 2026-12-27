@@ -238,9 +238,11 @@ safe_area: bool/… }` returned at runtime and reflected in features; the core n
 | L1 | `ayas-scene` | style → taffy → display list → diff (headless) | core |
 | L1 | `ayas-gpu` | wgpu backend: pipelines, atlas, layers, scheduler | scene, platform |
 | L1 | `ayas-style` | scanner, `@theme`, utility grammar, CSS emit, native map, plugins | none |
+| L1 | `ayas-primitives` | headless UI primitives: contracts, focus, keyboard, aria, data-state (no CSS) | core, elements, reactive |
 | L1 | `ayas-cache` | BLAKE3 CAS, Merkle manifests, SQLite index, GC | none |
 | L1 | `ayas-assets` | asset pipeline, manifest, hash, embed | cache |
 | L2 | `ayas-server` | axum facade: SSR, API routes, server fns, SSE/WS, middleware | core, router, render-ssr, cache, assets |
+| L2 | `ayas-mcp` | dev MCP endpoint + `ayas mcp` stdio bridge + docs index for agents | core, router |
 | L2 | `ayas-build` | build orchestration, route codegen, profiles, doctor | cache, style, router |
 | L2 | `ayas-dev` | watcher, HMR, overlay, supervisor | build, server |
 | L2 | `ayas-cli` | the `ayas` binary | build, dev, server |
@@ -249,6 +251,8 @@ safe_area: bool/… }` returned at runtime and reflected in features; the core n
 | L3 | `ayas-android` | android-activity + ndk + jni host | gpu, platform |
 | L3 | `ayas-ios` | objc2 host | gpu, platform |
 | L3 | `ayas-edge` | SSR on wasm32-wasip1 | server, render-ssr |
+
+`ayas-primitives` (L1) and `ayas-mcp` (L2) were added on 2026-12-27 with D-15 and D-17.
 
 M0 = **9 seed crates + facade**: elements, reactive, core, macros, render-ssr, router,
 style, server, cli, ayas. `ayas-scene/gpu`, `render-dom`, `cache`, `assets`, `build`,
@@ -273,9 +277,9 @@ rsx! {
         <h1 class="text-2xl font-semibold">"Ayas"</h1>
         <p class="text-sm text-muted">{move || format!("clicks: {}", count.get())}</p>
         <button class="btn" onclick={move |_| count.update(|n| *n += 1)}
-                aria-label="Incrementar">"+"</button>
+                aria-label="Increment">"+"</button>
         <Show when={move || count.get() > 3}>
-            <p role="status">"Mais de 3"</p>
+            <p role="status">"More than 3"</p>
         </Show>
     </main>
 }

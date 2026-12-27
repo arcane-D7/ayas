@@ -18,7 +18,7 @@ NAMES=(
   ayas ayas-cli ayas-elements ayas-reactive ayas-core ayas-macros ayas-router
   ayas-render-ssr ayas-render-dom ayas-scene ayas-gpu ayas-style ayas-server
   ayas-cache ayas-assets ayas-build ayas-dev ayas-platform ayas-desktop
-  ayas-android ayas-ios ayas-edge ayas-test-support ayas-script
+  ayas-android ayas-ios ayas-edge ayas-test-support ayas-script ayas-primitives ayas-mcp
 )
 
 ROOT="$(mktemp -d)"
