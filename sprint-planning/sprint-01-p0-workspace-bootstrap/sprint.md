@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (subagents under smart-router-delegation) |
 | **Source** | `docs/architecture-review-01.md` section 5, PR 1; `docs/dev-charter.md` sections 1-3, 13 |
 | **Depends On** | None |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 2f530a5 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
