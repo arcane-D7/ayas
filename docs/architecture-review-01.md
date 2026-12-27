@@ -488,7 +488,7 @@ ayas/
 ├── rust-toolchain.toml   stable + componentes (rustfmt, clippy)
 ├── rustfmt.toml  clippy.toml  deny.toml  .gitignore  .editorconfig
 ├── LICENSE-MIT  LICENSE-APACHE  README.md  CONTRIBUTING.md  SECURITY.md  CHANGELOG.md
-├── crates/ayas-*/        src/lib.rs (≤600 linhas) + tests/
+├── crates/ayas-*/        src/lib.rs (≤600 lines) + tests/
 ├── xtask/                ci | check-deps | check-size | bench
 ├── examples/hello/
 └── docs/                 PRD.md  architecture-review-01.md  decisions.md  dev-charter.md
@@ -499,17 +499,16 @@ green `cargo xtask ci` + CHANGELOG if applicable. No exceptions.
 
 ---
 
-## 6. Points for the owner (small, not blocking M0)
+## 6. Points for the owner (closed by D-18, except item 7)
 
-1. `onclick` (HTML API, proposed) vs `on:click` (Leptos/Solid): I recommend `onclick`.
-2. `.rsx` as optional sugar via `rsx_file!` (proposed) vs a separate syntax: I recommend
-   the sugar.
-3. inline `style="..."` in v1? (proposed: yes, as an escape hatch).
-4. `ayas-reactive` as its own crate (proposed) vs inside `ayas-core`.
-5. i18n: out of v1 (proposed); it enters `ayas-router` later.
-6. Telemetry: off by default, opt-in (proposed).
-7. crates.io: token missing: `cargo login`, and published the placeholder `ayas` (0.0.1)
-   + `ayas-cli`.
+1. `onclick` (HTML API) over `on:click`: closed, HTML names (D-18).
+2. `.rsx` as optional sugar via `rsx_file!`: closed, sugar (D-02).
+3. inline `style="..."` in v1: closed, allowed as escape hatch (D-18).
+4. `ayas-reactive` as its own crate: closed, own crate (D-18, section 4.1).
+5. i18n: closed, out of v1 (D-18).
+6. Telemetry: closed, off by default and opt-in (D-18).
+7. crates.io token: still an owner action; then `cargo login` and
+   `tools/reserve-crates.sh` (publishes 0.0.1 placeholders for all 26 names).
 
 ---
 

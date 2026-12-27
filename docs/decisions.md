@@ -21,6 +21,7 @@ Status legend: **Accepted** (owner or architecture), **Proposed** (needs owner),
 | D-15 | UI components: contracts and bare-bone primitives only (no default styles); recipes are copied source | Accepted | 2026-12-27 |
 | D-16 | Project layout: `app/` router tree with `_private` folders, `components/ui/`, `ayas.toml`, `.ayas/` generated | Accepted | 2026-12-27 |
 | D-17 | Agent surface: loopback MCP in dev with token and audit log, `ayas mcp` stdio bridge, managed `AGENTS.md` | Accepted | 2026-12-27 |
+| D-18 | M0 defaults: HTML event names (`onclick`), inline `style` escape hatch, `ayas-reactive` as its own crate, i18n out of v1, telemetry opt-in | Accepted | 2026-12-27 |
 
 ---
 
@@ -29,10 +30,13 @@ Status legend: **Accepted** (owner or architecture), **Proposed** (needs owner),
 - Binary: **`ayas`** (the CLI crate is `ayas-cli`; package name `ayas-cli`, `[[bin]] name = "ayas"`).
 - Library façade crate: **`ayas`**; everything else `ayas-<role>`.
 - Repository: **`arcane-D7/ayas`** (public), default branch `main`.
-- crates.io: all 19 planned names were **free on 2026-12-27** (`ayas`, `ayas-cli`, `ayas-core`,
-  `ayas-macros`, `ayas-router`, `ayas-render-ssr`, `ayas-render-dom`, `ayas-render-gpu`,
-  `ayas-style`, `ayas-server`, `ayas-cache`, `ayas-assets`, `ayas-build`, `ayas-dev`,
-  `ayas-platform`, `ayas-desktop`, `ayas-android`, `ayas-ios`, `ayas-test-support`).
+- crates.io: the planned names were **free on 2026-12-27** (`ayas`, `ayas-cli`, `ayas-elements`,
+  `ayas-reactive`, `ayas-core`, `ayas-macros`, `ayas-router`, `ayas-render-ssr`,
+  `ayas-render-dom`, `ayas-scene`, `ayas-gpu`, `ayas-style`, `ayas-primitives`,
+  `ayas-server`, `ayas-mcp`, `ayas-cache`, `ayas-assets`, `ayas-build`, `ayas-dev`,
+  `ayas-platform`, `ayas-desktop`, `ayas-android`, `ayas-ios`, `ayas-edge`,
+  `ayas-test-support`, `ayas-script`; 26 names, all in `tools/reserve-crates.sh`).
+  `ayas-render-gpu` from the first draft was split into `ayas-scene` + `ayas-gpu` (review §4.1).
   ⚠️ **Reservation is pending**: crates.io has no reservation API: a name is taken only by
   publishing. Needs a crates.io API token (`cargo login`), then run
   `tools/reserve-crates.sh` (publishes 0.0.1 placeholders for all `ayas-*` names).
@@ -196,3 +200,14 @@ Owner: prefer a bespoke renderer; use existing parts as base, fine-tune for 100%
 - Docs: version-matched Markdown extracted to `.ayas/docs/`; stable diagnostic codes
   `AYAS-<AREA>-<NNN>` with labelled fixes; `--report json` and `--diagnostics sarif`.
 - Explicitly out of v1: remote MCP transport, shell execution, arbitrary URL fetch.
+
+## D-18: M0 defaults (review section 6 items closed)
+
+- Events use the HTML names (`onclick`, `oninput`, `onkeydown`, ...), not `on:click`.
+- Inline `style="..."` is allowed in v1 as an escape hatch; values are validated against
+  the same property grammar as the utility classes.
+- `ayas-reactive` stays a separate crate (L0), as in review section 4.1.
+- i18n is out of v1; it enters `ayas-router` later.
+- Telemetry is off by default and opt-in.
+- `.rsx` sugar is already covered by D-02.
+- Still an owner action: a crates.io token, then `tools/reserve-crates.sh`.
