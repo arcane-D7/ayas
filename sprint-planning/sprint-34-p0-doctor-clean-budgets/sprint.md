@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | `docs/PRD.md` FR-B1, FR-B3, FR-B7, 7.8; `sprint-planning/PLAN-M3.md` |
 | **Depends On** | Sprint 31 (`ayas-dev` config/build modules) |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 035fc29 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
