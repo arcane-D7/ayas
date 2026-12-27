@@ -90,6 +90,7 @@ fn write_blog_pages(dir: &Path) -> Result<()> {
     write_file(dir, "app/page.rs", BLOG_HOME_RS)?;
     write_file(dir, "app/about/page.rs", BLOG_ABOUT_RS)?;
     write_file(dir, "app/posts/[slug]/page.rs", BLOG_POST_RS)?;
+    write_file(dir, "app/preview/page.rs", BLOG_PREVIEW_RS)?;
     write_file(dir, "app/_components/post_view.rs", BLOG_POST_VIEW_RS)?;
     Ok(())
 }
@@ -191,7 +192,7 @@ mod generated {
 fn main() -> Result<(), ServerError> {
     let router = generated::register(Router::new()).static_dir("/", ".ayas/public");
     if let Some(dir) = std::env::args().nth(1).and_then(|arg| arg.strip_prefix("--ssg=").map(str::to_owned)) {
-        let count = ayas::export_static(router, generated::static_routes(), std::path::Path::new(&dir))?;
+        let count = ayas::export_site(router, generated::static_routes(), generated::ppr_routes(), std::path::Path::new(&dir))?;
         println!("exported {count} static page(s) to {dir}");
         return Ok(());
     }
@@ -222,6 +223,7 @@ An Ayas blog project created by `ayas new --template blog`.
 - `/`: static home page (exported by `ayas build`).
 - `/about`: static about page.
 - `/posts/[slug]`: server-rendered post with an island and server functions.
+- `/preview`: PPR shell with a streamed hole and island.
 - `app/_components/post_view.rs`: `#[server]` functions (`load_post`, `ping`) and the
   `#[island]` post widget.
 
@@ -318,6 +320,28 @@ pub fn page(ctx: &RequestContext) -> Node {
             <h1 class="mt-4 text-3xl font-semibold text-primary">{post.title.clone()}</h1>
             <p class="mt-4 text-muted">{post.body.clone()}</p>
             {post_view::post_island(post.slug.clone(), post.title.clone())}
+        </main>
+    }
+}
+"#;
+
+const BLOG_PREVIEW_RS: &str = r#"use ayas::prelude::*;
+
+#[path = "../_components/post_view.rs"]
+mod post_view;
+
+/// PPR demo with an island in a streamed hole.
+pub const PPR: bool = true;
+
+/// The streamed preview page.
+pub fn page(_ctx: &RequestContext) -> Node {
+    rsx! {
+        <main class="mx-auto max-w-3xl p-6">
+            <h1 class="text-3xl font-semibold">"Preview"</h1>
+            <Suspense fallback={rsx! { <p class="text-muted">"Loading preview..."</p> }}>
+                <p>"Streamed hole"</p>
+                {post_view::post_island(String::from("preview"), String::from("Preview hole"))}
+            </Suspense>
         </main>
     }
 }
@@ -451,7 +475,7 @@ mod tests {
         let main = fs::read_to_string(dir.join("src/main.rs")).expect("main");
         assert!(main.contains("generated::register"));
         assert!(main.contains("static_dir"));
-        assert!(main.contains("export_static"));
+        assert!(main.contains("export_site"));
         assert!(page.contains("STATIC: bool = true"));
         let routes = fs::read_to_string(dir.join(".ayas/gen/routes.rs")).expect("routes");
         assert!(routes.contains(".page(\"/\""));
@@ -474,6 +498,7 @@ mod tests {
             "app/page.rs",
             "app/about/page.rs",
             "app/posts/[slug]/page.rs",
+            "app/preview/page.rs",
             "app/_components/post_view.rs",
         ] {
             assert!(dir.join(relative).exists(), "{relative}");

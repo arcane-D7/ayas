@@ -115,3 +115,8 @@ this project uses [Semantic Versioning](https://semver.org/).
   render_document_stream, render_shell, render_document_shell, hole_swap_chunk,
   StreamOutput}` (shell placeholders `<ayas-suspense data-ayas-hole="N">`, swap chunks
   with `<template data-ayas-ppr>` + inline script).
+- PPR routes (M3): `pub const PPR: bool = true;` pages generate `.page_ppr` +
+  `ppr_routes()`; `Router::page_ppr` streams the shell + `<template data-ayas-ppr>` swap
+  chunks (`x-ayas-ppr: stream`), HEAD returns the shell headers; `export_site` writes
+  static pages and PPR shells to `.ayas/static`; blog template adds `/preview` with an
+  island inside the Suspense hole.

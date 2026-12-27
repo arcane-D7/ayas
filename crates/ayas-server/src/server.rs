@@ -26,10 +26,10 @@ const IMMUTABLE: &str = "public, max-age=31536000, immutable";
 const NO_CACHE: &str = "no-cache";
 
 #[derive(Clone)]
-struct CompiledEntry {
-    method: Method,
-    pattern: RoutePattern,
-    handler: Handler,
+pub(crate) struct CompiledEntry {
+    pub method: Method,
+    pub pattern: RoutePattern,
+    pub handler: Handler,
 }
 
 #[derive(Clone)]
@@ -46,8 +46,8 @@ struct StaticDir {
 }
 
 #[derive(Clone)]
-struct ServerInner {
-    entries: Arc<Vec<CompiledEntry>>,
+pub(crate) struct ServerInner {
+    pub entries: Arc<Vec<CompiledEntry>>,
     not_found: Option<PageHandler>,
     static_dirs: Arc<Vec<StaticDir>>,
     middlewares: Arc<Vec<CompiledMiddleware>>,
@@ -58,7 +58,7 @@ struct ServerInner {
 /// The Ayas HTTP server: compiled routes plus response options.
 #[derive(Clone)]
 pub struct Server {
-    inner: Arc<ServerInner>,
+    pub(crate) inner: Arc<ServerInner>,
 }
 
 impl Server {
@@ -303,7 +303,10 @@ fn dispatch_ready(
         })
         .collect::<Vec<_>>();
     let matched = path_matches.iter().find_map(|(entry, params)| {
-        let is_page = matches!(entry.handler, Handler::Page(_) | Handler::PageCached(_, _));
+        let is_page = matches!(
+            entry.handler,
+            Handler::Page(_) | Handler::PprPage(_) | Handler::PageCached(_, _)
+        );
         let method_matches = entry.method == method
             || (method == Method::HEAD && entry.method == Method::GET && is_page);
         method_matches.then(|| ((*entry).clone(), params.clone()))
@@ -346,7 +349,10 @@ fn method_mismatch(
         collect_allowed(
             &mut allowed,
             entry,
-            matches!(entry.handler, Handler::Page(_) | Handler::PageCached(_, _)),
+            matches!(
+                entry.handler,
+                Handler::Page(_) | Handler::PprPage(_) | Handler::PageCached(_, _)
+            ),
         );
     }
     let params = inner
@@ -411,6 +417,7 @@ fn terminal_entry(
             );
             Ok(response)
         }
+        Handler::PprPage(handler) => crate::ppr::ppr_response(handler, context),
         Handler::PageCached(handler, ttl) => crate::page_cache::cached_page(handler, *ttl, context),
         Handler::Api(handler) => handler(context),
         Handler::Ws(_) => Ok(plain_response(

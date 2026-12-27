@@ -95,7 +95,7 @@ fn run_blog(root: &Path, temp: &Path) -> Result<Vec<String>> {
             String::from_utf8_lossy(&build.stderr).trim()
         );
     }
-    verify_static_export(&project)?;
+    crate::smoke_http::verify_static_export(&project)?;
 
     let port = free_port()?;
     let addr: SocketAddr = format!("127.0.0.1:{port}").parse().context("addr")?;
@@ -127,25 +127,6 @@ fn run_blog(root: &Path, temp: &Path) -> Result<Vec<String>> {
     ])
 }
 
-fn verify_static_export(project: &Path) -> Result<()> {
-    let index = fs::read_to_string(project.join(".ayas/static/index.html"))
-        .context("missing .ayas/static/index.html")?;
-    if !index.contains("Ayas Blog") {
-        bail!("static index.html does not contain the blog title");
-    }
-    let about = fs::read_to_string(project.join(".ayas/static/about/index.html"))
-        .context("missing .ayas/static/about/index.html")?;
-    if !about.contains("About this blog") {
-        bail!("static about/index.html does not contain the about body");
-    }
-    for relative in [".ayas/public/islands.js", ".ayas/public/islands_bg.wasm"] {
-        if !project.join(relative).exists() {
-            bail!("missing island bundle file {relative}");
-        }
-    }
-    Ok(())
-}
-
 fn verify_blog(addr: SocketAddr) -> Result<String, String> {
     let checks = [
         ("/about", "About this blog"),
@@ -161,6 +142,9 @@ fn verify_blog(addr: SocketAddr) -> Result<String, String> {
             ));
         }
     }
+    let (preview_status, preview_body) =
+        http_get(addr, "/preview").map_err(|err| format!("GET /preview: {err}"))?;
+    crate::smoke_http::verify_preview(preview_status, &preview_body)?;
     let (status, body) = http_post(addr, "/__ayas/fn/ping", r#"{"name":"gate"}"#)
         .map_err(|err| format!("POST /__ayas/fn/ping: {err}"))?;
     if status != 200 || !body.contains("Hello, gate!") {

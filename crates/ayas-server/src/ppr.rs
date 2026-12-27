@@ -1,0 +1,67 @@
+//! PPR response streaming and shell rendering helpers.
+
+use std::convert::Infallible;
+
+use axum::body::{Body as AxumBody, Bytes};
+use http::{Method, Response, StatusCode};
+use tokio_stream::iter;
+
+use crate::body::Body;
+use crate::context::{RequestContext, RequestParts};
+use crate::error::ServerError;
+use crate::router::{Handler, PageHandler};
+use crate::server::Server;
+
+pub(crate) fn ppr_response(
+    handler: &PageHandler,
+    context: &RequestContext,
+) -> Result<Response<Body>, ServerError> {
+    let node = handler(context)?;
+    let output = ayas_render_ssr::render_document_stream(&node);
+    let mut response = if context.method() == Method::HEAD {
+        Response::new(Body::empty())
+    } else {
+        let chunks = std::iter::once(output.shell)
+            .chain(
+                output
+                    .holes
+                    .into_iter()
+                    .map(|(id, html)| ayas_render_ssr::hole_swap_chunk(id, &html)),
+            )
+            .map(|chunk| Ok::<_, Infallible>(Bytes::from(chunk)));
+        Response::new(Body::from_axum(AxumBody::from_stream(iter(chunks))))
+    };
+    *response.status_mut() = StatusCode::OK;
+    response.headers_mut().insert(
+        http::header::CONTENT_TYPE,
+        http::HeaderValue::from_static("text/html; charset=utf-8"),
+    );
+    response.headers_mut().insert(
+        http::HeaderName::from_static("x-ayas-ppr"),
+        http::HeaderValue::from_static("stream"),
+    );
+    Ok(response)
+}
+
+impl Server {
+    pub(crate) fn ppr_shell_route(&self, route: &str) -> Result<Option<String>, ServerError> {
+        let Some(entry) = self.inner.entries.iter().find(|entry| {
+            entry.pattern.pattern() == route && matches!(entry.handler, Handler::PprPage(_))
+        }) else {
+            return Ok(None);
+        };
+        let Handler::PprPage(handler) = &entry.handler else {
+            return Ok(None);
+        };
+        let context = RequestContext::new(RequestParts {
+            method: Method::GET,
+            path: route.to_owned(),
+            params: Default::default(),
+            query: None,
+            headers: Default::default(),
+            body: Vec::new(),
+        });
+        let node = handler(&context)?;
+        Ok(Some(ayas_render_ssr::render_document_shell(&node)))
+    }
+}

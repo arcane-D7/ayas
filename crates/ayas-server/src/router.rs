@@ -26,6 +26,7 @@ pub(crate) type ApiHandler =
 #[derive(Clone)]
 pub(crate) enum Handler {
     Page(PageHandler),
+    PprPage(PageHandler),
     Api(ApiHandler),
     PageCached(PageHandler, std::time::Duration),
     Ws(WsHandler),
@@ -63,6 +64,20 @@ impl Router {
             method: Method::GET,
             pattern: pattern.to_owned(),
             handler: Handler::Page(Arc::new(handler)),
+        });
+        self
+    }
+
+    /// Registers a page that streams a rendered shell followed by Suspense hole swaps.
+    pub fn page_ppr(
+        mut self,
+        pattern: &str,
+        handler: impl Fn(&RequestContext) -> Result<Node, ServerError> + Send + Sync + 'static,
+    ) -> Self {
+        self.entries.push(Entry {
+            method: Method::GET,
+            pattern: pattern.to_owned(),
+            handler: Handler::PprPage(Arc::new(handler)),
         });
         self
     }

@@ -24,6 +24,7 @@ mod middleware;
 /// OpenAPI document generation for registered route descriptions.
 pub mod openapi;
 mod page_cache;
+mod ppr;
 mod router;
 mod server;
 mod sse;
@@ -45,5 +46,5 @@ pub use middleware::Next;
 pub use router::Router;
 pub use server::Server;
 pub use sse::{Sse, SseEvent, SseSender, sse_channel};
-pub use ssg::export_static;
+pub use ssg::{export_site, export_static};
 pub use ws::{WsError, WsFuture, WsMessage, WsSocket};

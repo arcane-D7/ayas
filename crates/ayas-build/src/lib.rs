@@ -6,6 +6,7 @@ mod controllers;
 mod error;
 mod fns;
 mod islands;
+mod markers;
 mod middlewares;
 mod routes;
 

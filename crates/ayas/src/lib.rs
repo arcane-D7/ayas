@@ -37,8 +37,8 @@ pub use ayas_server::openapi;
 #[cfg(feature = "ssr")]
 pub use ayas_server::{
     Body, BodyError, Json, Next, Path, Query, RequestContext, Router, Server, ServerError, Sse,
-    SseEvent, SseSender, WsError, WsFuture, WsMessage, WsSocket, export_static, json_response,
-    json_with_status, sse_channel,
+    SseEvent, SseSender, WsError, WsFuture, WsMessage, WsSocket, export_site, export_static,
+    json_response, json_with_status, sse_channel,
 };
 
 /// Creates a suspense boundary with fallback and deferred content.

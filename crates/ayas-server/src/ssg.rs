@@ -17,14 +17,34 @@ pub fn export_static(
     routes: &[&str],
     out_dir: &Path,
 ) -> Result<usize, ServerError> {
+    export_site(router, routes, &[], out_dir)
+}
+
+/// Exports static pages and PPR shells, with static routes taking precedence.
+pub fn export_site(
+    router: Router,
+    static_routes: &[&str],
+    ppr_routes: &[&str],
+    out_dir: &Path,
+) -> Result<usize, ServerError> {
     let server = Server::new(router)?;
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
         .map_err(|err| ServerError::internal(format!("failed to start runtime: {err}")))?;
     let mut count = 0usize;
-    for route in routes {
+    for route in static_routes {
         let html = render_route(&runtime, &server, route)?;
+        write_page(out_dir, route, &html)?;
+        count += 1;
+    }
+    for route in ppr_routes {
+        if static_routes.contains(route) {
+            continue;
+        }
+        let html = server
+            .ppr_shell_route(route)?
+            .ok_or_else(|| ServerError::internal(format!("PPR route {route} is not registered")))?;
         write_page(out_dir, route, &html)?;
         count += 1;
     }
@@ -104,6 +124,28 @@ mod tests {
             fs::read_to_string(out.join("about/index.html")).expect("about"),
             "<!DOCTYPE html>about"
         );
+        let _ = fs::remove_dir_all(out);
+    }
+
+    #[test]
+    fn exports_static_html_and_ppr_shell_without_duplicate_routes() {
+        let out = temp_dir("ppr");
+        let router = Router::new()
+            .page("/static", |_ctx| Ok(Node::text("full static content")))
+            .page_ppr("/preview", |_ctx| {
+                Ok(Node::suspense(Node::text("Loading preview..."), || {
+                    Node::text("Streamed hole")
+                }))
+            });
+        let count =
+            export_site(router, &["/static"], &["/preview", "/static"], &out).expect("export site");
+        assert_eq!(count, 2);
+        let static_html = fs::read_to_string(out.join("static/index.html")).expect("static");
+        assert!(static_html.contains("full static content"));
+        let preview = fs::read_to_string(out.join("preview/index.html")).expect("preview");
+        assert!(preview.contains("<ayas-suspense data-ayas-hole=\"0\">"));
+        assert!(preview.contains("Loading preview..."));
+        assert!(!preview.contains("Streamed hole"));
         let _ = fs::remove_dir_all(out);
     }
 

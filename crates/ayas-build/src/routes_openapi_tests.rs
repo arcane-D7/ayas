@@ -39,3 +39,40 @@ fn scanner_ignores_lowercase_comments_and_empty_apps_remain_empty() {
     assert!(!generated.contains(".page("));
     assert!(!generated.contains(".not_found_page("));
 }
+
+#[test]
+fn generates_ppr_routes_with_static_and_revalidate_precedence() {
+    let app = tests::AppDir::new("ppr-markers");
+    let body =
+        "pub const PPR: bool = true;\\npub fn page(_ctx: &RequestContext) -> Node { todo!() }";
+    app.file("ppr/page.rs", body);
+    app.file(
+        "static/page.rs",
+        &format!("pub const STATIC: bool = true;\\n{body}"),
+    );
+    app.file(
+        "cached/page.rs",
+        &format!("pub const REVALIDATE: u64 = 20;\\n{body}"),
+    );
+    app.file("dynamic/[slug]/page.rs", body);
+    app.file(
+        "plain/page.rs",
+        "pub fn page(_ctx: &RequestContext) -> Node { todo!() }",
+    );
+    let generated = generate_routes(&app.root, "app").expect("ppr routes");
+    assert!(generated.contains(r#".page_ppr("/ppr""#), "{generated}");
+    assert!(generated.contains(r#".page("/static""#), "{generated}");
+    assert!(generated.contains(r#".page_ppr("/cached""#), "{generated}");
+    assert!(
+        generated.contains(r#".page_ppr("/dynamic/[slug]""#),
+        "{generated}"
+    );
+    assert!(!generated.contains(".page_cached("), "{generated}");
+    assert!(generated.contains(r#"&["/cached", "/ppr"]"#), "{generated}");
+    assert!(generated.contains("static_routes()"), "{generated}");
+
+    let empty = tests::AppDir::new("ppr-none");
+    let generated = generate_routes(&empty.root, "app").expect("no ppr routes");
+    assert!(generated.contains("pub fn ppr_routes()"), "{generated}");
+    assert!(generated.contains("&[]"), "{generated}");
+}
