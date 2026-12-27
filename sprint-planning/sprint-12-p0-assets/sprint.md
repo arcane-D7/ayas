@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator |
 | **Source** | `docs/PRD.md` 7.6 (assets), 12 (M1); review 4.1 (`ayas-assets` L1); `PLAN-M1.md` |
 | **Depends On** | Sprint 11 |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 22fe72f |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
