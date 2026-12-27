@@ -130,6 +130,7 @@ mod tests {
             dev_host: "127.0.0.1".to_owned(),
             dev_port: 3000,
             debounce_ms: 80,
+            budget: crate::config::BudgetConfig::default(),
         }
     }
 

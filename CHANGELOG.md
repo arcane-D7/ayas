@@ -132,3 +132,7 @@ this project uses [Semantic Versioning](https://semver.org/).
   structured records (`Diagnostic`, ANSI stripping), serves an HTML overlay on the dev
   address when builds fail, exposes HMR `/__ayas/status`, keeps watching and recovers on
   fix; CLI gate break/fix measured (`overlay shown in 302 ms; app restored in 909 ms`).
+- Doctor and clean (M3): `ayas doctor [--json] [--why CRATE]` (disk categories, top
+  crates, cache stats, budget/warn thresholds from `[budget]` in `ayas.toml`), `ayas clean
+  [--all] [--older-than SPEC] [--cache]`, `ayas build --report json|PATH`; CLI gate
+  checks doctor output.

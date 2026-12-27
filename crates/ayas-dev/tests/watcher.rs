@@ -30,6 +30,7 @@ impl Project {
             dev_host: "127.0.0.1".into(),
             dev_port: 3000,
             debounce_ms,
+            budget: ayas_dev::config::BudgetConfig::default(),
         }
     }
 }

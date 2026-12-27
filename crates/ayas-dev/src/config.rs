@@ -4,6 +4,26 @@ use std::fs;
 use std::path::Path;
 
 use anyhow::{Context, Result};
+use serde::{Deserialize, Serialize};
+
+/// Disk budget thresholds in megabytes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BudgetConfig {
+    /// Maximum project output size, default 1536 MB.
+    pub max_mb: u64,
+    /// Warning threshold, default 1024 MB.
+    pub warn_mb: u64,
+}
+
+impl Default for BudgetConfig {
+    fn default() -> Self {
+        Self {
+            max_mb: 1536,
+            warn_mb: 1024,
+        }
+    }
+}
 
 /// Project configuration from `ayas.toml`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -20,6 +40,8 @@ pub struct Config {
     pub dev_port: u16,
     /// Watcher debounce window in milliseconds (default `80`).
     pub debounce_ms: u64,
+    /// Build output disk thresholds.
+    pub budget: BudgetConfig,
 }
 
 impl Config {
@@ -58,6 +80,12 @@ impl Config {
             .context("debounce_ms must not be negative")?,
             None => 80,
         };
+        let budget = value
+            .get("budget")
+            .cloned()
+            .map(toml::Value::try_into)
+            .transpose()?
+            .unwrap_or_default();
         Ok(Self {
             name,
             app_dir,
@@ -65,6 +93,7 @@ impl Config {
             dev_host,
             dev_port,
             debounce_ms,
+            budget,
         })
     }
 }
@@ -91,6 +120,16 @@ mod tests {
         assert_eq!(config.dev_host, "127.0.0.1");
         assert_eq!(config.dev_port, 3000);
         assert_eq!(config.debounce_ms, 80);
+        assert_eq!(config.budget.max_mb, 1536);
+        assert_eq!(config.budget.warn_mb, 1024);
+    }
+
+    #[test]
+    fn parses_custom_budget() {
+        let config =
+            Config::parse("name = \"x\"\n[budget]\nmax_mb = 512\nwarn_mb = 256\n").expect("config");
+        assert_eq!(config.budget.max_mb, 512);
+        assert_eq!(config.budget.warn_mb, 256);
     }
 
     #[test]

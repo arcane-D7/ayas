@@ -13,7 +13,9 @@ usage: ayas <command> [options]
 commands:
   new <name> [--template hello|blog|todo]  scaffold a new project in ./<name>
   dev [--port N] [--host H]  compile CSS, build and run the app, restart on changes
-  build [--release]        compile CSS and cargo build the project
+  build [--release] [--report json|PATH]  compile and build the project
+  doctor [--json] [--why CRATE]  report project disk usage
+  clean [--all] [--older-than SPEC] [--cache]  remove generated files
 
 options:
   -V, --version            print the version
@@ -40,6 +42,8 @@ fn run() -> Result<()> {
         "new" => command_new(&args[1..]),
         "dev" => command_dev(&args[1..]),
         "build" => command_build(&args[1..]),
+        "doctor" => command_doctor(&args[1..]),
+        "clean" => command_clean(&args[1..]),
         "--version" | "-V" => {
             println!("ayas {}", env!("CARGO_PKG_VERSION"));
             Ok(())
@@ -87,9 +91,93 @@ fn command_dev(args: &[String]) -> Result<()> {
 }
 
 fn command_build(args: &[String]) -> Result<()> {
-    let release = args.iter().any(|arg| arg == "--release");
+    let mut release = false;
+    let mut report = None;
+    let mut iter = args.iter();
+    while let Some(arg) = iter.next() {
+        match arg.as_str() {
+            "--release" => release = true,
+            "--report" => report = Some(iter.next().context("--report needs a value")?.as_str()),
+            other => bail!("unknown build option `{other}`"),
+        }
+    }
     let root = std::env::current_dir().context("failed to read the current directory")?;
-    ayas_dev::build::run(&root, release)
+    ayas_dev::build::run(&root, release, report)
+}
+
+fn command_doctor(args: &[String]) -> Result<()> {
+    let mut json = false;
+    let mut why = None;
+    let mut iter = args.iter();
+    while let Some(arg) = iter.next() {
+        match arg.as_str() {
+            "--json" => json = true,
+            "--why" => why = Some(iter.next().context("--why needs a crate name")?.as_str()),
+            other => bail!("unknown doctor option `{other}`"),
+        }
+    }
+    let root = std::env::current_dir().context("failed to read the current directory")?;
+    if let Some(name) = why {
+        print!("{}", ayas_dev::doctor::render_why(&root, name));
+        return Ok(());
+    }
+    let config = ayas_dev::config::Config::load(&root)?;
+    let cache = cache_root()?;
+    let report = ayas_dev::doctor::collect_report(
+        &root,
+        &cache,
+        config.budget.max_mb,
+        config.budget.warn_mb,
+    );
+    if json {
+        println!("{}", serde_json::to_string(&report)?);
+    } else {
+        print!("{}", ayas_dev::doctor::render_human(&report));
+    }
+    Ok(())
+}
+
+fn command_clean(args: &[String]) -> Result<()> {
+    let mut all = false;
+    let mut older_than = None;
+    let mut cache = false;
+    let mut iter = args.iter();
+    while let Some(arg) = iter.next() {
+        match arg.as_str() {
+            "--all" => all = true,
+            "--cache" => cache = true,
+            "--older-than" => {
+                older_than = Some(
+                    ayas_dev::clean::parse_duration(
+                        iter.next().context("--older-than needs a duration")?,
+                    )
+                    .map_err(anyhow::Error::msg)?,
+                )
+            }
+            other => bail!("unknown clean option `{other}`"),
+        }
+    }
+    if !all && older_than.is_none() && !cache {
+        bail!("usage: ayas clean [--all] [--older-than SPEC] [--cache]");
+    }
+    let root = std::env::current_dir().context("failed to read the current directory")?;
+    let cache_root = cache_root()?;
+    let result = ayas_dev::clean::clean_project(&root, all, older_than, Some(&cache_root), cache)
+        .map_err(anyhow::Error::msg)?;
+    println!(
+        "freed {} bytes ({:.1} MB)",
+        result.freed_bytes,
+        result.freed_bytes as f64 / 1_048_576.0
+    );
+    Ok(())
+}
+
+fn cache_root() -> Result<std::path::PathBuf> {
+    if let Some(path) = std::env::var_os("AYAS_CACHE_DIR") {
+        return Ok(path.into());
+    }
+    let home = std::env::var_os("HOME").context("HOME is not set; set AYAS_CACHE_DIR")?;
+    Ok(std::path::PathBuf::from(home).join(".ayas/cache"))
 }
 
 fn parse_dev_args(args: &[String]) -> Result<(Option<u16>, Option<String>)> {

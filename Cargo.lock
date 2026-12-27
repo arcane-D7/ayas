@@ -108,6 +108,7 @@ dependencies = [
  "anyhow",
  "ayas-build",
  "ayas-dev",
+ "serde_json",
 ]
 
 [[package]]

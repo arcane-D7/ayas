@@ -9,10 +9,12 @@
 
 pub mod assets;
 pub mod build;
+pub mod clean;
 pub mod config;
 pub mod css;
 pub mod dev;
 pub mod diagnostics;
+pub mod doctor;
 pub mod generate;
 pub mod hmr;
 pub mod overlay;
