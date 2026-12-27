@@ -12,10 +12,20 @@
 #![forbid(unsafe_code)]
 
 mod codegen;
+mod island;
 mod parser;
 mod validate;
 
 use proc_macro::TokenStream;
+
+/// Marks a component as an island: SSR emits an `<ayas-island>` wrapper with its props
+/// as JSON and hydration markers, and a wasm32 hydration entry is generated.
+#[proc_macro_attribute]
+pub fn island(attr: TokenStream, item: TokenStream) -> TokenStream {
+    island::expand(attr.into(), item.into())
+        .unwrap_or_else(|err| err.to_compile_error())
+        .into()
+}
 
 /// Expands JSX-like view syntax into an `ayas_core::Node` tree.
 ///

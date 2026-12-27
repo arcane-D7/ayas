@@ -12,8 +12,11 @@
 
 extern crate self as ayas;
 
-pub use ayas_core::{Attr, AttrValue, Event, Key, Listener, Node, NodeData};
-pub use ayas_macros::{rsx, rsx_file};
+pub use ayas_core::{
+    Attr, AttrValue, Event, IntoAttr, IntoNode, IntoOptionalAttrText, Key, Listener, Node,
+    NodeData, PropDecode, PropValue, Props, decode_prop, island, parse_props,
+};
+pub use ayas_macros::{island, rsx, rsx_file};
 pub use ayas_reactive::{Effect, Memo, Owner, Signal, batch, effect, memo, signal, untrack};
 pub use ayas_render_ssr::{render, render_document, write_node};
 pub use ayas_server::http;
@@ -22,7 +25,7 @@ pub use ayas_server::{Body, BodyError, RequestContext, Router, Server, ServerErr
 /// The common imports for Ayas application code.
 pub mod prelude {
     pub use ayas_core::Node;
-    pub use ayas_macros::{rsx, rsx_file};
+    pub use ayas_macros::{island, rsx, rsx_file};
     pub use ayas_reactive::{Effect, Memo, Owner, Signal, batch, effect, memo, signal, untrack};
     pub use ayas_server::{Body, RequestContext, Router, Server, ServerError};
 }

@@ -53,3 +53,7 @@ this project uses [Semantic Versioning](https://semver.org/).
 - `ayas-server`: `Router::static_dir(prefix, dir)` (sanitized static files, MIME types,
   immutable cache for `/assets/`), `Body::from_bytes`; CSS moves to `.ayas/public/style.css`
   and the hello template serves everything through `static_dir`.
+- Islands (M1): `ayas_core::{Props, island::wrap}` (flat JSON props, `<ayas-island>`
+  wrapper), SSR emits `<ayas-slot data-ay="N">` markers inside islands, `#[island]`
+  attribute macro (SSR wrapper + wasm32 `__ayas_hydrate_<name>` entry), facade re-exports
+  `island`, `Props` and the `Into*` conversion traits.

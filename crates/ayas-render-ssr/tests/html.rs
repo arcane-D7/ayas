@@ -135,3 +135,39 @@ fn renders_text_only_and_empty_fragments() {
     assert_eq!(render(&Node::text("plain & simple")), "plain &amp; simple");
     assert_eq!(render(&Node::fragment(Vec::new())), "");
 }
+
+#[test]
+fn island_markers_number_dynamic_slots() {
+    use ayas_core::{Props, island};
+    let first = island::wrap(
+        "counter",
+        "Counter",
+        &Props::new().with("start", 3u32),
+        Node::fragment(vec![
+            Node::dynamic(|| Node::text("3")),
+            Node::dynamic(|| Node::dynamic(|| Node::text("nested"))),
+            Node::dynamic(|| Node::element("span").child("done").build()),
+        ]),
+    );
+    let second = island::wrap(
+        "other",
+        "Other",
+        &Props::new(),
+        Node::dynamic(|| Node::text("x")),
+    );
+    let html = render(&Node::fragment(vec![first, second]));
+    assert_eq!(
+        html,
+        concat!(
+            "<ayas-island data-ay-island=\"counter\" data-ay-name=\"Counter\" ",
+            "data-ay-props=\"{&quot;start&quot;:3}\" style=\"display:contents\">",
+            "<ayas-slot data-ay=\"0\" style=\"display:contents\">3</ayas-slot>",
+            "<ayas-slot data-ay=\"1\" style=\"display:contents\">nested</ayas-slot>",
+            "<ayas-slot data-ay=\"2\" style=\"display:contents\"><span>done</span></ayas-slot>",
+            "</ayas-island>",
+            "<ayas-island data-ay-island=\"other\" data-ay-name=\"Other\" ",
+            "data-ay-props=\"{}\" style=\"display:contents\">",
+            "<ayas-slot data-ay=\"0\" style=\"display:contents\">x</ayas-slot></ayas-island>",
+        )
+    );
+}

@@ -25,7 +25,7 @@ pub fn expand(root: &RsxRoot) -> syn::Result<TokenStream> {
     Ok(quote!(#runtime::Node::fragment(::std::vec![ #(#nodes),* ])))
 }
 
-fn runtime_path() -> TokenStream {
+pub(crate) fn runtime_path() -> TokenStream {
     for name in ["ayas", "ayas-core"] {
         if let Ok(found) = proc_macro_crate::crate_name(name) {
             return match found {
