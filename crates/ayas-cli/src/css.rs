@@ -54,7 +54,7 @@ pub fn compile(root: &Path, config: &Config) -> Result<CssOutput> {
 /// Compiles the CSS, writes `.ayas/style.css` and prints unknown-class warnings.
 pub fn generate(root: &Path, config: &Config) -> Result<CssOutput> {
     let output = compile(root, config)?;
-    let dir = root.join(".ayas");
+    let dir = root.join(".ayas/public");
     fs::create_dir_all(&dir).with_context(|| format!("failed to create {}", dir.display()))?;
     let path = dir.join("style.css");
     fs::write(&path, &output.css).with_context(|| format!("failed to write {}", path.display()))?;
@@ -169,7 +169,7 @@ mod tests {
         let project = TempProject::new("generate");
         project.write("app/page.rs", r#"<div class="mx-auto"></div>"#);
         generate(&project.root, &config()).expect("generate");
-        let css = fs::read_to_string(project.root.join(".ayas/style.css")).expect("css");
+        let css = fs::read_to_string(project.root.join(".ayas/public/style.css")).expect("css");
         assert!(css.contains(".mx-auto"));
         assert!(css.contains("margin-inline: auto;"));
     }

@@ -1,5 +1,6 @@
 //! Route registration builder.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use ayas_core::Node;
@@ -32,6 +33,7 @@ pub(crate) struct Entry {
 pub struct Router {
     pub(crate) entries: Vec<Entry>,
     pub(crate) not_found: Option<PageHandler>,
+    pub(crate) static_dirs: Vec<(String, PathBuf)>,
 }
 
 impl Router {
@@ -77,6 +79,13 @@ impl Router {
         self.not_found = Some(Arc::new(handler));
         self
     }
+
+    /// Serves files under `dir` at `prefix` (for example `/` or `/assets`) when no
+    /// route matches. Paths are sanitized; missing files fall through to the 404 page.
+    pub fn static_dir(mut self, prefix: &str, dir: impl Into<PathBuf>) -> Self {
+        self.static_dirs.push((prefix.to_owned(), dir.into()));
+        self
+    }
 }
 
 impl std::fmt::Debug for Router {
@@ -84,6 +93,7 @@ impl std::fmt::Debug for Router {
         f.debug_struct("Router")
             .field("entries", &self.entries.len())
             .field("not_found", &self.not_found.is_some())
+            .field("static_dirs", &self.static_dirs.len())
             .finish()
     }
 }

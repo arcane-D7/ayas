@@ -3,12 +3,14 @@
 use std::cmp::Ordering;
 use std::convert::Infallible;
 use std::future::Future;
+use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{Context, Poll};
 use std::time::Duration;
 
 use axum::body::Body as AxumBody;
+use ayas_assets::content_type_for;
 use ayas_router::RoutePattern;
 use http::{Method, Request, Response, StatusCode};
 use tower::Service;
@@ -18,6 +20,9 @@ use crate::context::RequestContext;
 use crate::error::ServerError;
 use crate::router::{Handler, PageHandler, Router};
 
+const IMMUTABLE: &str = "public, max-age=31536000, immutable";
+const NO_CACHE: &str = "no-cache";
+
 #[derive(Clone)]
 struct CompiledEntry {
     method: Method,
@@ -26,9 +31,16 @@ struct CompiledEntry {
 }
 
 #[derive(Clone)]
+struct StaticDir {
+    prefix: String,
+    root: PathBuf,
+}
+
+#[derive(Clone)]
 struct ServerInner {
     entries: Arc<Vec<CompiledEntry>>,
     not_found: Option<PageHandler>,
+    static_dirs: Arc<Vec<StaticDir>>,
     timeout: Option<Duration>,
     body_limit: Option<usize>,
 }
@@ -54,10 +66,21 @@ impl Server {
             });
         }
         entries.sort_by(compare_entries);
+        let mut static_dirs = Vec::with_capacity(router.static_dirs.len());
+        for (prefix, root) in router.static_dirs {
+            let normalized = normalize_prefix(&prefix).ok_or_else(|| {
+                ServerError::internal(format!("invalid static prefix `{prefix}`"))
+            })?;
+            static_dirs.push(StaticDir {
+                prefix: normalized,
+                root,
+            });
+        }
         Ok(Self {
             inner: Arc::new(ServerInner {
                 entries: Arc::new(entries),
                 not_found: router.not_found,
+                static_dirs: Arc::new(static_dirs),
                 timeout: None,
                 body_limit: None,
             }),
@@ -193,6 +216,9 @@ async fn dispatch(
     if matched_path {
         return method_not_allowed(&allowed);
     }
+    if let Some(response) = serve_static(inner, &path) {
+        return response;
+    }
     let context = RequestContext::new(
         method,
         path,
@@ -312,4 +338,76 @@ fn method_not_allowed(allowed: &[Method]) -> axum::response::Response {
         response.headers_mut().insert(http::header::ALLOW, value);
     }
     response
+}
+
+fn normalize_prefix(prefix: &str) -> Option<String> {
+    if !prefix.starts_with('/') || prefix.contains("..") {
+        return None;
+    }
+    let trimmed = prefix.trim_end_matches('/');
+    if trimmed.is_empty() {
+        Some("/".to_owned())
+    } else {
+        Some(trimmed.to_owned())
+    }
+}
+
+fn static_relative<'a>(prefix: &str, path: &'a str) -> Option<&'a str> {
+    if prefix == "/" {
+        return Some(path.trim_start_matches('/'));
+    }
+    if path == prefix {
+        return Some("");
+    }
+    path.strip_prefix(prefix)?.strip_prefix('/')
+}
+
+fn serve_static(inner: &ServerInner, path: &str) -> Option<axum::response::Response> {
+    for dir in inner.static_dirs.iter() {
+        let Some(relative) = static_relative(&dir.prefix, path) else {
+            continue;
+        };
+        if relative.is_empty() {
+            continue;
+        }
+        if relative.split('/').any(|part| {
+            part.is_empty()
+                || part == "."
+                || part == ".."
+                || part.contains('\\')
+                || part.contains('%')
+        }) {
+            continue;
+        }
+        let candidate = dir.root.join(relative);
+        let Ok(resolved) = std::fs::canonicalize(&candidate) else {
+            continue;
+        };
+        let Ok(root) = std::fs::canonicalize(&dir.root) else {
+            continue;
+        };
+        if !resolved.starts_with(&root) || !resolved.is_file() {
+            continue;
+        }
+        let Ok(bytes) = std::fs::read(&resolved) else {
+            continue;
+        };
+        let mut response = axum::response::Response::new(AxumBody::from(bytes));
+        if let Ok(value) = http::HeaderValue::from_str(content_type_for(relative)) {
+            response
+                .headers_mut()
+                .insert(http::header::CONTENT_TYPE, value);
+        }
+        let cache = if relative.starts_with("assets/") {
+            IMMUTABLE
+        } else {
+            NO_CACHE
+        };
+        response.headers_mut().insert(
+            http::header::CACHE_CONTROL,
+            http::HeaderValue::from_static(cache),
+        );
+        return Some(response);
+    }
+    None
 }

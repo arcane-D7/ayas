@@ -12,6 +12,7 @@ workspace = true
 
 [dependencies]
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+ayas-assets = { path = "../ayas-assets" }
 ayas-core = { path = "../ayas-core" }
 ayas-render-ssr = { path = "../ayas-render-ssr" }
 ayas-router = { path = "../ayas-router" }

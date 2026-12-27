@@ -125,26 +125,14 @@ pub fn page(_ctx: &RequestContext) -> Node {
 }
 "#;
 
-const MAIN_RS: &str = r#"use ayas::http::{HeaderValue, Method, Response};
-use ayas::prelude::*;
+const MAIN_RS: &str = r#"use ayas::prelude::*;
 
 mod generated {
     include!(concat!(env!("CARGO_MANIFEST_DIR"), "/.ayas/gen/routes.rs"));
 }
 
 fn main() -> Result<(), ServerError> {
-    let css = std::fs::read_to_string(".ayas/style.css").unwrap_or_default();
-    let router = generated::register(Router::new()).route(
-        Method::GET,
-        "/style.css",
-        move |_ctx| {
-            let mut response = Response::new(Body::from(css.clone()));
-            response
-                .headers_mut()
-                .insert("content-type", HeaderValue::from_static("text/css; charset=utf-8"));
-            Ok(response)
-        },
-    );
+    let router = generated::register(Router::new()).static_dir("/", ".ayas/public");
     let addr = std::env::var("AYAS_ADDR").unwrap_or_else(|_| "127.0.0.1:3000".to_owned());
     Server::new(router)?.serve_blocking(&addr)
 }
@@ -160,7 +148,7 @@ An Ayas project created by `ayas new`.
 
 - `app/page.rs`: the home page (`rsx!`).
 - `theme.css`: `@theme` design tokens.
-- `src/main.rs`: server entry (page route plus `/style.css`).
+- `src/main.rs`: server entry (generated routes plus `.ayas/public` static files).
 
 Run `ayas dev` and open http://127.0.0.1:3000.
 "#;
@@ -216,6 +204,7 @@ mod tests {
         assert!(page.contains("Hello, Ayas"));
         let main = fs::read_to_string(dir.join("src/main.rs")).expect("main");
         assert!(main.contains("generated::register"));
+        assert!(main.contains("static_dir"));
         let routes = fs::read_to_string(dir.join(".ayas/gen/routes.rs")).expect("routes");
         assert!(routes.contains(".page(\"/\""));
         let _ = fs::remove_dir_all(parent);

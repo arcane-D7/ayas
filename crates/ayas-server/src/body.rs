@@ -47,6 +47,13 @@ impl Body {
         }
     }
 
+    /// Body from raw bytes (file contents, wasm, images).
+    pub fn from_bytes(bytes: impl Into<Vec<u8>>) -> Self {
+        Self {
+            inner: AxumBody::from(bytes.into()),
+        }
+    }
+
     /// Reads the whole body into a string.
     pub async fn into_string(self) -> Result<String, BodyError> {
         let bytes = axum::body::to_bytes(self.inner, usize::MAX)

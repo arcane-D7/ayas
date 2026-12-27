@@ -48,3 +48,8 @@ this project uses [Semantic Versioning](https://semver.org/).
   `.ayas/gen/routes.rs` (modules, nested layouts, not-found page); `route.rs` rejected
   until M2. `ayas new`, `ayas dev` and `ayas build` regenerate the file; the hello
   template uses `generated::register`
+- `ayas-assets` (M1): SHA-256 manifest of `public/` with hashed `/assets/<name>.<hash>.<ext>`
+  URLs, `manifest.json` and `copy_public` into `.ayas/public`.
+- `ayas-server`: `Router::static_dir(prefix, dir)` (sanitized static files, MIME types,
+  immutable cache for `/assets/`), `Body::from_bytes`; CSS moves to `.ayas/public/style.css`
+  and the hello template serves everything through `static_dir`.

@@ -1,0 +1,15 @@
+[package]
+name = "ayas-assets"
+description = "Asset manifest for Ayas: content hashing, hashed URLs and public directory copy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+sha2 = "0.10"
+thiserror = "2"

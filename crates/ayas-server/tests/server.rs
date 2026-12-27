@@ -264,3 +264,118 @@ fn request_context_exposes_headers_and_path() {
     let body = block_on(response.into_body().into_string()).expect("body");
     assert_eq!(body, "<!DOCTYPE html>GET /info value");
 }
+
+fn temp_static_dir(tag: &str) -> std::path::PathBuf {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_nanos())
+        .unwrap_or(0);
+    let dir = std::env::temp_dir().join(format!(
+        "ayas-server-static-{tag}-{}-{nanos}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(dir.join("assets")).expect("assets dir");
+    dir
+}
+
+#[test]
+fn static_dir_serves_files_with_headers() {
+    let dir = temp_static_dir("serve");
+    std::fs::write(dir.join("style.css"), "body { color: red; }").expect("css");
+    let server = Server::new(
+        Router::new()
+            .page("/", |_ctx| Ok(Node::text("home")))
+            .static_dir("/", &dir),
+    )
+    .expect("server");
+    let css = Request::builder()
+        .uri("/style.css")
+        .body(Body::empty())
+        .expect("req");
+    let response = block_on(server.handle(css));
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        response
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok()),
+        Some("text/css; charset=utf-8")
+    );
+    assert_eq!(
+        response
+            .headers()
+            .get("cache-control")
+            .and_then(|v| v.to_str().ok()),
+        Some("no-cache")
+    );
+    let home = Request::builder()
+        .uri("/")
+        .body(Body::empty())
+        .expect("req");
+    let response = block_on(server.handle(home));
+    assert_eq!(
+        block_on(response.into_body().into_string()).expect("body"),
+        "<!DOCTYPE html>home"
+    );
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn static_dir_hashed_assets_are_immutable() {
+    let dir = temp_static_dir("hashed");
+    std::fs::write(dir.join("assets/logo.abc123.png"), "png-bytes").expect("png");
+    let server = Server::new(Router::new().static_dir("/", &dir)).expect("server");
+    let png = Request::builder()
+        .uri("/assets/logo.abc123.png")
+        .body(Body::empty())
+        .expect("req");
+    let response = block_on(server.handle(png));
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        response
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok()),
+        Some("image/png")
+    );
+    assert_eq!(
+        response
+            .headers()
+            .get("cache-control")
+            .and_then(|v| v.to_str().ok()),
+        Some("public, max-age=31536000, immutable")
+    );
+    assert_eq!(
+        block_on(response.into_body().into_string()).expect("body"),
+        "png-bytes"
+    );
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn static_dir_rejects_traversal_and_missing_files() {
+    let dir = temp_static_dir("guard");
+    std::fs::write(dir.join("ok.txt"), "ok").expect("txt");
+    let server = Server::new(Router::new().static_dir("/", &dir)).expect("server");
+    for uri in ["/missing.txt", "/%2e%2e/secret", "/../secret"] {
+        let request = Request::builder()
+            .uri(uri)
+            .body(Body::empty())
+            .expect("req");
+        let response = block_on(server.handle(request));
+        assert_eq!(response.status(), StatusCode::NOT_FOUND, "{uri}");
+    }
+    let request = Request::builder()
+        .uri("/ok.txt")
+        .body(Body::empty())
+        .expect("req");
+    let response = block_on(server.handle(request));
+    assert_eq!(response.status(), StatusCode::OK);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn invalid_static_prefix_fails_server_construction() {
+    let error = Server::new(Router::new().static_dir("assets", "/tmp")).expect_err("prefix");
+    assert!(format!("{error}").contains("invalid static prefix"));
+}

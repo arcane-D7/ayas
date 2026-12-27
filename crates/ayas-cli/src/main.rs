@@ -1,5 +1,6 @@
 //! The `ayas` command line: `new`, `dev` and `build`.
 
+mod assets;
 mod build;
 mod config;
 mod css;
