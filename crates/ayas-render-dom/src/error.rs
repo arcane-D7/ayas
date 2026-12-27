@@ -23,6 +23,16 @@ impl ServerError {
         Self::new(500, message)
     }
 
+    /// A 400 error.
+    pub fn bad_request(message: impl Into<String>) -> Self {
+        Self::new(400, message)
+    }
+
+    /// A 404 error.
+    pub fn not_found(message: impl Into<String>) -> Self {
+        Self::new(404, message)
+    }
+
     /// Numeric HTTP status.
     pub fn status(&self) -> u16 {
         self.status

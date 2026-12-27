@@ -5,6 +5,28 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 
+/// Built-in project template.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Template {
+    /// Single styled page (M0 hello).
+    Hello,
+    /// Blog with static home/about, a post page with an island and server functions.
+    Blog,
+}
+
+impl Template {
+    /// Parses `--template <name>`.
+    pub fn parse(value: &str) -> Result<Self, String> {
+        match value {
+            "hello" => Ok(Self::Hello),
+            "blog" => Ok(Self::Blog),
+            other => Err(format!(
+                "unknown template `{other}` (expected `hello` or `blog`)"
+            )),
+        }
+    }
+}
+
 /// Validates a project name: lowercase letter first, then lowercase letters, digits,
 /// `-` or `_`; at most 64 characters.
 pub fn validate_name(name: &str) -> Result<(), String> {
@@ -29,7 +51,12 @@ pub fn validate_name(name: &str) -> Result<(), String> {
 
 /// Creates `parent/<name>` with the template files; the facade path is written into
 /// the generated `Cargo.toml`.
-pub fn create_project(parent: &Path, name: &str, facade: &Path) -> Result<PathBuf> {
+pub fn create_project(
+    parent: &Path,
+    name: &str,
+    facade: &Path,
+    template: Template,
+) -> Result<PathBuf> {
     validate_name(name).map_err(|message| anyhow::anyhow!(message))?;
     let dir = parent.join(name);
     if dir.exists() {
@@ -43,16 +70,32 @@ pub fn create_project(parent: &Path, name: &str, facade: &Path) -> Result<PathBu
     write_file(&dir, "Cargo.toml", &cargo_toml(name, &facade))?;
     write_file(&dir, "ayas.toml", &manifest(name))?;
     write_file(&dir, "theme.css", THEME_CSS)?;
-    write_file(&dir, "app/page.rs", PAGE_RS)?;
     write_file(&dir, "src/main.rs", MAIN_RS)?;
     write_file(&dir, ".gitignore", GITIGNORE)?;
-    write_file(&dir, "README.md", &readme(name))?;
+    write_file(&dir, "README.md", &readme(name, template))?;
+    match template {
+        Template::Hello => write_file(&dir, "app/page.rs", PAGE_RS)?,
+        Template::Blog => write_blog_pages(&dir)?,
+    }
     ayas_build::write_routes(&dir, "app").context("failed to generate the initial routes")?;
     Ok(dir)
 }
 
+fn write_blog_pages(dir: &Path) -> Result<()> {
+    write_file(dir, "app/layout.rs", BLOG_LAYOUT_RS)?;
+    write_file(dir, "app/page.rs", BLOG_HOME_RS)?;
+    write_file(dir, "app/about/page.rs", BLOG_ABOUT_RS)?;
+    write_file(dir, "app/posts/[slug]/page.rs", BLOG_POST_RS)?;
+    write_file(dir, "app/_components/post_view.rs", BLOG_POST_VIEW_RS)?;
+    Ok(())
+}
+
 fn write_file(dir: &Path, relative: &str, content: &str) -> Result<()> {
     let path = dir.join(relative);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)
+            .with_context(|| format!("failed to create {}", parent.display()))?;
+    }
     fs::write(&path, content).with_context(|| format!("failed to write {}", path.display()))
 }
 
@@ -66,8 +109,11 @@ fn manifest(name: &str) -> String {
     MANIFEST.replace("__NAME__", name)
 }
 
-fn readme(name: &str) -> String {
-    README.replace("__NAME__", name)
+fn readme(name: &str, template: Template) -> String {
+    match template {
+        Template::Hello => README.replace("__NAME__", name),
+        Template::Blog => BLOG_README.replace("__NAME__", name),
+    }
 }
 
 const CARGO_TOML: &str = r#"[package]
@@ -163,6 +209,185 @@ An Ayas project created by `ayas new`.
 Run `ayas dev` and open http://127.0.0.1:3000.
 "#;
 
+const BLOG_README: &str = r#"# __NAME__
+
+An Ayas blog project created by `ayas new --template blog`.
+
+- `/`: static home page (exported by `ayas build`).
+- `/about`: static about page.
+- `/posts/[slug]`: server-rendered post with an island and server functions.
+- `app/_components/post_view.rs`: `#[server]` functions (`load_post`, `ping`) and the
+  `#[island]` post widget.
+
+Run `ayas dev` and open http://127.0.0.1:3000. `ayas build` writes the static export to
+`.ayas/static`.
+"#;
+
+const BLOG_LAYOUT_RS: &str = r#"use ayas::prelude::*;
+
+/// Root layout: html shell shared by every page.
+pub fn layout(children: Node) -> Node {
+    rsx! {
+        <html lang="en">
+            <head>
+                <meta charset="utf-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1">
+                <title>"Ayas Blog"</title>
+                <link rel="stylesheet" href="/style.css">
+                <script type="module" src="/islands-init.js"></script>
+            </head>
+            <body class="bg-background text-foreground">
+                {children}
+            </body>
+        </html>
+    }
+}
+"#;
+
+const BLOG_HOME_RS: &str = r#"use ayas::prelude::*;
+
+/// Rendered at build time by `ayas build`.
+pub const STATIC: bool = true;
+
+/// The home page.
+pub fn page(_ctx: &RequestContext) -> Node {
+    rsx! {
+        <main class="mx-auto max-w-3xl p-6">
+            <h1 class="text-3xl font-semibold text-primary">"Ayas Blog"</h1>
+            <p class="mt-4 text-muted">
+                "A static home page with an island and a server function one click away."
+            </p>
+            <nav class="mt-6 flex gap-4">
+                <a class="rounded-xl bg-primary px-4 py-2 text-white" href="/posts/hello-ayas">
+                    "Read the post"
+                </a>
+                <a class="rounded-xl border px-4 py-2" href="/about">"About"</a>
+            </nav>
+        </main>
+    }
+}
+"#;
+
+const BLOG_ABOUT_RS: &str = r#"use ayas::prelude::*;
+
+/// Rendered at build time by `ayas build`.
+pub const STATIC: bool = true;
+
+/// The about page.
+pub fn page(_ctx: &RequestContext) -> Node {
+    rsx! {
+        <main class="mx-auto max-w-3xl p-6">
+            <a class="text-primary" href="/">"Home"</a>
+            <h1 class="mt-4 text-3xl font-semibold">"About this blog"</h1>
+            <p class="mt-4 text-muted">
+                "Built with Ayas: static pages, an island and server functions in one project."
+            </p>
+        </main>
+    }
+}
+"#;
+
+const BLOG_POST_RS: &str = r#"use ayas::prelude::*;
+
+#[path = "../../_components/post_view.rs"]
+mod post_view;
+
+/// Rendered on the server for every slug.
+pub fn page(ctx: &RequestContext) -> Node {
+    let slug = ctx.param("slug").unwrap_or("hello-ayas").to_owned();
+    let post = match post_view::load_post(slug) {
+        Ok(post) => post,
+        Err(_) => {
+            return rsx! {
+                <main class="mx-auto max-w-3xl p-6">
+                    <a class="text-primary" href="/">"Home"</a>
+                    <h1 class="mt-4 text-3xl font-semibold">"Post not found"</h1>
+                </main>
+            };
+        }
+    };
+    rsx! {
+        <main class="mx-auto max-w-3xl p-6">
+            <a class="text-primary" href="/">"Home"</a>
+            <h1 class="mt-4 text-3xl font-semibold text-primary">{post.title.clone()}</h1>
+            <p class="mt-4 text-muted">{post.body.clone()}</p>
+            {post_view::post_island(post.slug.clone(), post.title.clone())}
+        </main>
+    }
+}
+"#;
+
+const BLOG_POST_VIEW_RS: &str = r#"use ayas::prelude::*;
+use serde::{Deserialize, Serialize};
+
+/// One blog post loaded by a server function.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Post {
+    pub slug: String,
+    pub title: String,
+    pub body: String,
+}
+
+/// Loads a post by slug (server function, called from the page).
+#[server]
+pub fn load_post(slug: String) -> Result<Post, ServerError> {
+    let (title, body) = match slug.as_str() {
+        "hello-ayas" => (
+            "Hello, Ayas",
+            "The first post written for the Ayas blog template.",
+        ),
+        _ => return Err(ServerError::not_found(format!("post `{slug}` was not found"))),
+    };
+    Ok(Post {
+        slug,
+        title: title.to_owned(),
+        body: body.to_owned(),
+    })
+}
+
+/// Greets a name (server function, called from the island).
+#[server]
+pub fn ping(name: String) -> Result<String, ServerError> {
+    Ok(format!("Hello, {name}! (from the server)"))
+}
+
+#[cfg(target_arch = "wasm32")]
+fn ask(target: String, reply: Signal<String>) {
+    spawn(async move {
+        match ping(target).await {
+            Ok(text) => reply.set(text),
+            Err(err) => reply.set(format!("error: {}", err.message())),
+        }
+    });
+}
+
+/// Client island: renames the headline and calls the `ping` server function.
+#[island]
+pub fn post_island(slug: String, title: String) -> Node {
+    let message = signal(title);
+    let reply = signal(String::new());
+    rsx! {
+        <section class="mt-6 rounded-xl border p-4">
+            <p id="island-title">"Island: " {move || message.get()}</p>
+            <p class="mt-2 text-muted">"Slug: " {slug}</p>
+            <button id="rename" class="mt-2 rounded-xl bg-primary px-4 py-2 text-white" onclick={move |_| {
+                message.update(|value| *value = format!("{value} (hydrated)"));
+            }}>
+                "Hydrate me"
+            </button>
+            <button id="ping" class="mt-2 rounded-xl border px-4 py-2" onclick={move |_| {
+                let target = message.get();
+                #[cfg(target_arch = "wasm32")]
+                ask(target, reply);
+            }}>
+                "Call server"
+            </button>
+            <p id="reply">{move || reply.get()}</p>
+        </section>
+    }
+}
+"#;
+
 #[cfg(test)]
 #[allow(clippy::expect_used, clippy::unwrap_used)]
 mod tests {
@@ -197,8 +422,13 @@ mod tests {
     #[allow(clippy::cognitive_complexity)]
     fn creates_the_template_files() {
         let parent = temp_parent("create");
-        let dir =
-            create_project(&parent, "hello", Path::new("/opt/ayas/crates/ayas")).expect("create");
+        let dir = create_project(
+            &parent,
+            "hello",
+            Path::new("/opt/ayas/crates/ayas"),
+            Template::Hello,
+        )
+        .expect("create");
         assert!(dir.join("Cargo.toml").exists());
         assert!(dir.join("ayas.toml").exists());
         assert!(dir.join("theme.css").exists());
@@ -223,10 +453,45 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::cognitive_complexity)]
+    fn creates_the_blog_template() {
+        let parent = temp_parent("blog");
+        let dir = create_project(
+            &parent,
+            "blog",
+            Path::new("/opt/ayas/crates/ayas"),
+            Template::Blog,
+        )
+        .expect("create");
+        for relative in [
+            "app/layout.rs",
+            "app/page.rs",
+            "app/about/page.rs",
+            "app/posts/[slug]/page.rs",
+            "app/_components/post_view.rs",
+        ] {
+            assert!(dir.join(relative).exists(), "{relative}");
+        }
+        let routes = fs::read_to_string(dir.join(".ayas/gen/routes.rs")).expect("routes");
+        assert!(routes.contains("pub fn static_routes()"), "{routes}");
+        assert!(routes.contains("&[\"/\", \"/about\"]"), "{routes}");
+        assert!(routes.contains("/__ayas/fn/load_post"), "{routes}");
+        assert!(routes.contains("/__ayas/fn/ping"), "{routes}");
+        assert!(routes.contains("::layout("), "{routes}");
+        let page = fs::read_to_string(dir.join("app/page.rs")).expect("page");
+        assert!(page.contains("STATIC: bool = true"));
+        let view = fs::read_to_string(dir.join("app/_components/post_view.rs")).expect("view");
+        assert!(view.contains("#[island]"));
+        assert!(view.contains("#[server]"));
+        let _ = fs::remove_dir_all(parent);
+    }
+
+    #[test]
     fn refuses_an_existing_directory() {
         let parent = temp_parent("exists");
         fs::create_dir_all(parent.join("taken")).expect("dir");
-        let error = create_project(&parent, "taken", Path::new("/tmp/ayas")).expect_err("exists");
+        let error = create_project(&parent, "taken", Path::new("/tmp/ayas"), Template::Hello)
+            .expect_err("exists");
         assert!(format!("{error}").contains("already exists"));
         let _ = fs::remove_dir_all(parent);
     }

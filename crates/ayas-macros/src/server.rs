@@ -64,6 +64,7 @@ fn expand_impl(parts: &Parts) -> TokenStream {
     let block = &parts.block;
     quote! {
         #attrs
+        #[cfg(not(target_arch = "wasm32"))]
         #[allow(dead_code)]
         fn #impl_name(#inputs) #output #block
     }

@@ -73,3 +73,7 @@ this project uses [Semantic Versioning](https://semver.org/).
 - Static export (M1): `pub const STATIC: bool = true;` marks a page, generated
   `static_routes()`, `ayas_server::export_static` (writes `.ayas/static/**/index.html`),
   `ayas build` runs `<binary> --ssg=.ayas/static`; dynamic static pages are a build error.
+- CLI templates (M1): `ayas new <name> --template blog` creates a 3-page blog
+  (`/` and `/about` static, `/posts/[slug]` with `#[island] post_island` and
+  `#[server] load_post`/`ping`); the CLI gate builds the blog, checks the static
+  export and island bundle, serves it and POSTs the server functions.
