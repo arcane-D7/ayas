@@ -98,3 +98,6 @@ this project uses [Semantic Versioning](https://semver.org/).
   deterministic), `#[openapi(body = T, query = Q, response = R, summary = "..")]` on
   controller methods with `schemars` schemas, generated `GET /openapi.json` when
   controllers exist; `schemars = "1"` added to templates and facade dev-dependencies.
+- Primitives v0 (M2): new `ayas-primitives` crate re-exported as `ayas::primitives`;
+  unstyled `dialog::Dialog` and `menu::Menu` (signal state, ARIA/data-state, click listeners,
+  `handle_key`), a11y-tree insta snapshots, facade same-layer edge for `ayas-macros`.

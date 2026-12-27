@@ -7,6 +7,7 @@ uses directly:
 - `rsx!` and `rsx_file!` (`ayas-macros`)
 - `signal`, `Signal`, `memo`, `Memo`, `effect`, `Effect`, `Owner`, `batch`, `untrack`
   (`ayas-reactive`)
+- `primitives::dialog::Dialog` and `primitives::menu::Menu` (`ayas-primitives`)
 - `render`, `render_document`, `write_node` (`ayas-render-ssr`)
 - `Router`, `Server`, `RequestContext`, `Body`, `ServerError`, the `http` vocabulary, and
   `openapi::{RouteDoc, document, response}` (`ayas-server`)

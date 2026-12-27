@@ -31,6 +31,8 @@ pub const ALLOWED_SAME_LAYER: &[(&str, &str)] = &[
     ("ayas-core", "ayas-reactive"),
     // The facade re-exports the server alongside the core crates (review 4.1).
     ("ayas", "ayas-server"),
+    // The L1 primitives crate intentionally includes the peer macro dependency.
+    ("ayas-primitives", "ayas-macros"),
     // The CLI calls into the build crate (review 4.1: CLI depends on build).
     ("ayas-cli", "ayas-build"),
 ];

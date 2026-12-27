@@ -70,6 +70,7 @@ dependencies = [
  "ayas-cache",
  "ayas-core",
  "ayas-macros",
+ "ayas-primitives",
  "ayas-reactive",
  "ayas-render-dom",
  "ayas-render-ssr",
@@ -137,6 +138,17 @@ dependencies = [
  "quote",
  "syn 2.0.119",
  "trybuild",
+]
+
+[[package]]
+name = "ayas-primitives"
+version = "0.1.0-dev"
+dependencies = [
+ "ayas-core",
+ "ayas-elements",
+ "ayas-macros",
+ "ayas-reactive",
+ "insta",
 ]
 
 [[package]]

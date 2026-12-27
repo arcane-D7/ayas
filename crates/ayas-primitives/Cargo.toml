@@ -1,0 +1,21 @@
+[package]
+name = "ayas-primitives"
+description = "Unstyled, accessible Ayas UI primitives"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[ lints ]
+workspace = true
+
+[dependencies]
+ayas-core = { path = "../ayas-core" }
+ayas-elements = { path = "../ayas-elements" }
+ayas-reactive = { path = "../ayas-reactive" }
+ayas-macros = { path = "../ayas-macros" }
+
+[dev-dependencies]
+insta = { version = "1.49", default-features = false }
+

@@ -21,6 +21,7 @@ workspace = true
 ayas-core = { path = "../ayas-core" }
 ayas-cache = { path = "../ayas-cache" }
 ayas-macros = { path = "../ayas-macros" }
+ayas-primitives = { path = "../ayas-primitives" }
 ayas-reactive = { path = "../ayas-reactive" }
 ayas-render-dom = { path = "../ayas-render-dom", optional = true }
 ayas-render-ssr = { path = "../ayas-render-ssr", optional = true }

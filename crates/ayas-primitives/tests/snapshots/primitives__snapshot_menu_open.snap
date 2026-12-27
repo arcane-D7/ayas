@@ -1,0 +1,102 @@
+---
+source: crates/ayas-primitives/tests/primitives.rs
+expression: menu_tree(true)
+---
+A11yNode {
+    id: None,
+    role: None,
+    name: None,
+    value: None,
+    state: A11yState {
+        disabled: false,
+        required: false,
+        checked: None,
+        expanded: None,
+        selected: None,
+        pressed: None,
+        level: None,
+    },
+    children: [
+        A11yNode {
+            id: None,
+            role: Some(
+                "button",
+            ),
+            name: Some(
+                "Actions",
+            ),
+            value: None,
+            state: A11yState {
+                disabled: false,
+                required: false,
+                checked: None,
+                expanded: Some(
+                    true,
+                ),
+                selected: None,
+                pressed: None,
+                level: None,
+            },
+            children: [],
+        },
+        A11yNode {
+            id: None,
+            role: Some(
+                "menu",
+            ),
+            name: None,
+            value: None,
+            state: A11yState {
+                disabled: false,
+                required: false,
+                checked: None,
+                expanded: None,
+                selected: None,
+                pressed: None,
+                level: None,
+            },
+            children: [
+                A11yNode {
+                    id: None,
+                    role: Some(
+                        "menuitem",
+                    ),
+                    name: Some(
+                        "Edit",
+                    ),
+                    value: None,
+                    state: A11yState {
+                        disabled: false,
+                        required: false,
+                        checked: None,
+                        expanded: None,
+                        selected: None,
+                        pressed: None,
+                        level: None,
+                    },
+                    children: [],
+                },
+                A11yNode {
+                    id: None,
+                    role: Some(
+                        "menuitem",
+                    ),
+                    name: Some(
+                        "Delete",
+                    ),
+                    value: None,
+                    state: A11yState {
+                        disabled: false,
+                        required: false,
+                        checked: None,
+                        expanded: None,
+                        selected: None,
+                        pressed: None,
+                        level: None,
+                    },
+                    children: [],
+                },
+            ],
+        },
+    ],
+}

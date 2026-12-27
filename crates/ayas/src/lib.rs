@@ -19,6 +19,7 @@ pub use ayas_core::{
     NodeData, PropDecode, PropValue, Props, decode_prop, island, parse_props,
 };
 pub use ayas_macros::{cache, controller, island, rsx, rsx_file, server};
+pub use ayas_primitives as primitives;
 pub use ayas_reactive::{Effect, Memo, Owner, Signal, batch, effect, memo, signal, untrack};
 #[cfg(feature = "dom")]
 pub use ayas_render_dom as dom;

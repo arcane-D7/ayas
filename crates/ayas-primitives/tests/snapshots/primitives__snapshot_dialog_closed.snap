@@ -1,0 +1,26 @@
+---
+source: crates/ayas-primitives/tests/primitives.rs
+expression: dialog_tree(false)
+---
+A11yNode {
+    id: None,
+    role: Some(
+        "button",
+    ),
+    name: Some(
+        "Open dialog",
+    ),
+    value: None,
+    state: A11yState {
+        disabled: false,
+        required: false,
+        checked: None,
+        expanded: Some(
+            false,
+        ),
+        selected: None,
+        pressed: None,
+        level: None,
+    },
+    children: [],
+}
