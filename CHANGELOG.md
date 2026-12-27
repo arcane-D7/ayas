@@ -14,3 +14,11 @@ this project uses [Semantic Versioning](https://semver.org/).
   and `check-size`.
 - Repository meta files (`CONTRIBUTING.md`, `SECURITY.md`) and the CI workflow
   (`.github/workflows/ci.yml`).
+- `ayas-elements`: generated HTML and ARIA schema (`114` elements, `127` roles) with
+  lookups, ARIA validation and nearest-name suggestions; `cargo xtask gen-schema`
+  and the `SCHEMA` gate.
+- `ayas-reactive`: `Copy` signals, lazy memos, effects, owner scopes, `batch` and
+  `untrack`.
+- `ayas-core`: `Node` IR (elements, text, fragments, static subtrees, dynamic slots,
+  attributes, listeners, keys); `a11y` tree builder with insta snapshots and the
+  `SNAP` gate.

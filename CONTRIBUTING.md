@@ -7,6 +7,7 @@
 
       cargo install cargo-nextest --version 0.9.154 --locked
       cargo install cargo-deny --version 0.20.2 --locked
+      cargo install cargo-insta --version 1.49.0 --locked
 
 ## Gate
 

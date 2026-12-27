@@ -8,7 +8,7 @@
 //! assert_eq!(button.implicit_role(&|_| None), Some("button"));
 //!
 //! let input = ayas_elements::element("input").expect("input is in the schema");
-//! let role = input.implicit_role(&|name| (name == "type").then_some("checkbox"));
+//! let role = input.implicit_role(&|name| (name == "type").then(|| "checkbox".to_owned()));
 //! assert_eq!(role, Some("checkbox"));
 //!
 //! assert!(ayas_elements::aria_attribute_allowed("button", "aria-pressed"));

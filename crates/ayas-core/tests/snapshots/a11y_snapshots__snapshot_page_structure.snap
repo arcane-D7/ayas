@@ -1,0 +1,13 @@
+---
+source: crates/ayas-core/tests/a11y_snapshots.rs
+expression: render(&tree)
+---
+none
+  banner
+    navigation name="Primary"
+      link name="Home"
+  main
+    heading name="Ayas" level=1
+    paragraph name="Server rendered HTML"
+    img name="Ayas logo"
+    button name="Increment" disabled

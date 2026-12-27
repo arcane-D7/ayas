@@ -1,0 +1,20 @@
+//! The `Node` IR and accessibility model shared by every Ayas renderer.
+//!
+//! ```
+//! use ayas_core::{Node, a11y};
+//!
+//! let page = Node::element("button")
+//!     .attr_text("aria-label", "Increment")
+//!     .child("Clicks: 0")
+//!     .build();
+//! let tree = a11y::build_a11y_tree(&page).expect("button is visible");
+//! assert_eq!(tree.role, Some("button"));
+//! assert_eq!(tree.name.as_deref(), Some("Increment"));
+//! ```
+
+#![forbid(unsafe_code)]
+
+pub mod a11y;
+mod node;
+
+pub use node::{Attr, AttrValue, Element, Event, Key, Listener, Node, NodeData};

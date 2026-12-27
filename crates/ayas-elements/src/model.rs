@@ -33,7 +33,7 @@ impl RoleRule {
     ///
     /// Attribute names are matched case-sensitively; attribute values are matched ASCII
     /// case-insensitively (HTML keywords).
-    pub fn resolve(&self, attr: &dyn Fn(&str) -> Option<&str>) -> Option<&'static str> {
+    pub fn resolve(&self, attr: &dyn Fn(&str) -> Option<String>) -> Option<&'static str> {
         match self {
             Self::None => None,
             Self::Fixed(role) => Some(role),
@@ -55,7 +55,7 @@ impl RoleRule {
             } => match attr(name) {
                 Some(value) => map
                     .iter()
-                    .find(|(key, _)| key.eq_ignore_ascii_case(value))
+                    .find(|(key, _)| key.eq_ignore_ascii_case(&value))
                     .map_or(*default, |(_, role)| *role),
                 None => *default,
             },
@@ -83,7 +83,7 @@ impl ElementDef {
     }
 
     /// Resolves the implicit role given an attribute lookup.
-    pub fn implicit_role(&self, attr: &dyn Fn(&str) -> Option<&str>) -> Option<&'static str> {
+    pub fn implicit_role(&self, attr: &dyn Fn(&str) -> Option<String>) -> Option<&'static str> {
         self.role.resolve(attr)
     }
 }

@@ -43,7 +43,7 @@ fn resolves_fixed_implicit_roles() {
 fn resolves_conditional_implicit_roles() {
     let anchor = element("a").expect("a");
     assert_eq!(
-        anchor.implicit_role(&|name| (name == "href").then_some("#")),
+        anchor.implicit_role(&|name| (name == "href").then_some("#".to_owned())),
         Some("link")
     );
     assert_eq!(anchor.implicit_role(&|_| None), Some("generic"));
@@ -53,16 +53,16 @@ fn resolves_conditional_implicit_roles() {
 fn resolves_role_maps_by_attribute_value() {
     let input = element("input").expect("input");
     assert_eq!(
-        input.implicit_role(&|name| (name == "type").then_some("CHECKBOX")),
+        input.implicit_role(&|name| (name == "type").then_some("CHECKBOX".to_owned())),
         Some("checkbox")
     );
     assert_eq!(
-        input.implicit_role(&|name| (name == "type").then_some("range")),
+        input.implicit_role(&|name| (name == "type").then_some("range".to_owned())),
         Some("slider")
     );
     assert_eq!(input.implicit_role(&|_| None), Some("textbox"));
     assert_eq!(
-        input.implicit_role(&|name| (name == "type").then_some("hidden")),
+        input.implicit_role(&|name| (name == "type").then_some("hidden".to_owned())),
         None
     );
 }
@@ -71,11 +71,11 @@ fn resolves_role_maps_by_attribute_value() {
 fn resolves_alt_role_for_images() {
     let img = element("img").expect("img");
     assert_eq!(
-        img.implicit_role(&|name| (name == "alt").then_some("")),
+        img.implicit_role(&|name| (name == "alt").then_some(String::new())),
         Some("presentation")
     );
     assert_eq!(
-        img.implicit_role(&|name| (name == "alt").then_some("Logo")),
+        img.implicit_role(&|name| (name == "alt").then_some("Logo".to_owned())),
         Some("img")
     );
     assert_eq!(img.implicit_role(&|_| None), Some("img"));

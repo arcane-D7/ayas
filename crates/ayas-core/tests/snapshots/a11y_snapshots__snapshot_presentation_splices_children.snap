@@ -1,0 +1,7 @@
+---
+source: crates/ayas-core/tests/a11y_snapshots.rs
+expression: render(&tree)
+---
+none
+  button name="One"
+  link name="Link"

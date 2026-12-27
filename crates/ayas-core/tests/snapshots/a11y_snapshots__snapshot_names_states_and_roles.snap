@@ -1,0 +1,13 @@
+---
+source: crates/ayas-core/tests/a11y_snapshots.rs
+expression: render(&tree)
+---
+form
+  button name="Close dialog"
+  button name="Title only"
+  textbox name="Email" required
+  checkbox name="Remember me" checked=True
+  switch name="Notifications" checked=Mixed
+  button name="Bold" pressed=True
+  heading name="Subsection" level=3
+  textbox name="Notes" value="Some notes"

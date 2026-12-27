@@ -1,0 +1,18 @@
+[package]
+name = "ayas-core"
+description = "Ayas node IR, attributes, events and the accessibility tree model"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ayas-elements = { path = "../ayas-elements" }
+ayas-reactive = { path = "../ayas-reactive" }
+
+[dev-dependencies]
+insta = { version = "1.49", default-features = false }

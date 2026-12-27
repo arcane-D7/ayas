@@ -63,6 +63,12 @@ const DOC: Step<'_> = Step {
     envs: &[("RUSTDOCFLAGS", "-D warnings")],
 };
 
+const INSTA: Step<'_> = Step {
+    program: "cargo",
+    args: &["insta", "test", "--check", "--workspace"],
+    envs: &[],
+};
+
 pub fn run_cli(args: &[String]) -> Result<bool> {
     let mut quick = false;
     let mut report = None;
@@ -104,6 +110,8 @@ fn run(options: &Options) -> Result<bool> {
         gates.push(run_external("DOC", &[DOC]));
         // Charter gate 10: generated schema tables are up to date.
         gates.push(run_internal("SCHEMA", schema::check(&root)?));
+        // Charter gate 9: insta snapshots match the checked-in files.
+        gates.push(run_external("SNAP", &[INSTA]));
     }
     let report = Report::new(gates);
     if let Some(path) = &options.report {
