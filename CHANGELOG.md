@@ -124,3 +124,7 @@ this project uses [Semantic Versioning](https://semver.org/).
   build and dev loop moved from `ayas-cli`); `notify` watcher with debounce + polling
   fallback; `.ayas/dev/lock` JSON; slim dev profile (`CARGO_PROFILE_DEV_DEBUG=0`);
   `deny.toml` allows CC0-1.0 for `notify 8.2.2`.
+- HMR (M3): `ayas-dev::hmr` loopback WebSocket server + browser client (`/__ayas/hmr.js`),
+  `AYAS_DEV_HMR_URL` HTML injection in `ayas-server`, CSS-only change fast path
+  (regenerate `style.css` + broadcast `css`, measured 86 ms round trip in the CLI gate),
+  reload broadcast after rebuilds, `hmr_port` in `.ayas/dev/lock`.

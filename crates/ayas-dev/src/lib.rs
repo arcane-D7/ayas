@@ -13,5 +13,6 @@ pub mod config;
 pub mod css;
 pub mod dev;
 pub mod generate;
+pub mod hmr;
 pub mod paths;
 pub mod watcher;

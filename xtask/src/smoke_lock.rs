@@ -16,6 +16,13 @@ pub fn verify(project: &Path, expected_port: u16) -> Result<()> {
         .get("port")
         .and_then(serde_json::Value::as_u64)
         .context("dev lock has no numeric port")?;
+    let hmr_port = lock
+        .get("hmr_port")
+        .and_then(serde_json::Value::as_u64)
+        .context("dev lock has no numeric hmr_port")?;
+    if hmr_port == 0 {
+        bail!("dev lock hmr_port must be greater than zero");
+    }
     let pid = lock
         .get("pid")
         .and_then(serde_json::Value::as_u64)

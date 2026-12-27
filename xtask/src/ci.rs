@@ -194,6 +194,11 @@ fn run_internal(name: &'static str, outcome: Outcome) -> GateReport {
     };
     if outcome.ok {
         println!("PASS {name}");
+        if name == "CLI" {
+            for line in &outcome.lines {
+                println!("    {line}");
+            }
+        }
     } else {
         println!("FAIL {name}");
         for line in &report.lines {
@@ -218,6 +223,11 @@ fn print_gate(report: &GateReport) {
 pub fn print_outcome(name: &str, outcome: &Outcome) {
     if outcome.ok {
         println!("PASS {name}");
+        if name == "CLI" {
+            for line in &outcome.lines {
+                println!("    {line}");
+            }
+        }
     } else {
         println!("FAIL {name}");
     }

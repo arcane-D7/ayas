@@ -18,6 +18,7 @@
 
 mod body;
 mod context;
+mod dev_hmr;
 mod error;
 mod extract;
 mod middleware;

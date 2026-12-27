@@ -17,6 +17,7 @@ struct DevLock {
     pid: u32,
     host: String,
     port: u16,
+    hmr_port: u16,
     started_at: u64,
 }
 
@@ -31,32 +32,55 @@ impl Drop for LockGuard {
 pub fn run(root: &Path, port_override: Option<u16>, host_override: Option<String>) -> Result<()> {
     let config = Config::load(root)?;
     let host = host_override.unwrap_or_else(|| config.dev_host.clone());
+    let hmr = crate::hmr::HmrHandle::start()?;
     let port = port_override.unwrap_or(config.dev_port);
     let addr = format!("{host}:{port}");
     generate::prepare(root, &config)?;
-    let lock_path = write_lock(root, &host, port)?;
+    let lock_path = write_lock(root, &host, port, hmr.port())?;
     let _lock_guard = LockGuard(lock_path.clone());
     let child_slot: Arc<Mutex<Option<Child>>> = Arc::new(Mutex::new(None));
     install_signal_handler(Arc::clone(&child_slot), lock_path);
     println!("Ayas dev server: http://{addr}");
-    if let Err(err) = restart_app(root, &config, &addr, &child_slot) {
+    if let Err(err) = restart_app(root, &config, &addr, &child_slot, hmr.port()) {
         eprintln!("build failed: {err:#}");
     }
     let (_watcher, events) = Watcher::start(root, &config)?;
     while let Ok(event) = events.recv() {
+        if is_css_change(root, &config, &event.paths) {
+            match crate::css::generate(root, &config) {
+                Ok(_) => {
+                    hmr.broadcast_css();
+                    println!("css change; hot-swapped");
+                }
+                Err(err) => eprintln!("build failed: {err:#}"),
+            }
+            continue;
+        }
         reap_child(&child_slot);
         println!("change detected: {} path(s); rebuilding", event.paths.len());
         match generate::prepare(root, &config)
-            .and_then(|()| restart_app(root, &config, &addr, &child_slot))
+            .and_then(|()| restart_app(root, &config, &addr, &child_slot, hmr.port()))
         {
-            Ok(()) => {}
+            Ok(()) => hmr.broadcast_reload(),
             Err(err) => eprintln!("build failed: {err:#}"),
         }
     }
     Ok(())
 }
 
-fn write_lock(root: &Path, host: &str, port: u16) -> Result<PathBuf> {
+pub(crate) fn is_css_change(root: &Path, config: &Config, paths: &[PathBuf]) -> bool {
+    if paths.is_empty() {
+        return false;
+    }
+    let css = root.join(&config.css);
+    let parent = css.parent().unwrap_or(root);
+    paths.iter().all(|path| {
+        path == &css
+            || (path.starts_with(parent) && path.extension().is_some_and(|ext| ext == "css"))
+    })
+}
+
+fn write_lock(root: &Path, host: &str, port: u16, hmr_port: u16) -> Result<PathBuf> {
     let dir = root.join(".ayas/dev");
     fs::create_dir_all(&dir).with_context(|| format!("failed to create {}", dir.display()))?;
     let path = dir.join("lock");
@@ -68,6 +92,7 @@ fn write_lock(root: &Path, host: &str, port: u16) -> Result<PathBuf> {
         pid: std::process::id(),
         host: host.to_owned(),
         port,
+        hmr_port,
         started_at,
     };
     let json = serde_json::to_vec(&lock).context("failed to encode dev lock")?;
@@ -125,6 +150,7 @@ fn restart_app(
     config: &Config,
     addr: &str,
     slot: &Mutex<Option<Child>>,
+    hmr_port: u16,
 ) -> Result<()> {
     stop_child(slot);
     build_app(root)?;
@@ -138,6 +164,7 @@ fn restart_app(
     let child = Command::new(&binary)
         .current_dir(root)
         .env("AYAS_ADDR", addr)
+        .env("AYAS_DEV_HMR_URL", format!("http://127.0.0.1:{hmr_port}"))
         .stdin(Stdio::null())
         .spawn()
         .with_context(|| format!("failed to run {}", binary.display()))?;
@@ -158,4 +185,44 @@ fn build_app(root: &Path) -> Result<()> {
         bail!("cargo build failed");
     }
     Ok(())
+}
+
+#[cfg(test)]
+#[allow(clippy::expect_used, clippy::unwrap_used)]
+mod tests {
+    use super::is_css_change;
+    use crate::config::Config;
+    use std::path::PathBuf;
+
+    fn config() -> Config {
+        Config {
+            name: "test".into(),
+            app_dir: "app".into(),
+            css: "theme.css".into(),
+            dev_host: "127.0.0.1".into(),
+            dev_port: 3000,
+            debounce_ms: 80,
+        }
+    }
+
+    #[test]
+    fn classifies_css_only_events_but_not_mixed_changes() {
+        let root = PathBuf::from("/project");
+        assert!(is_css_change(&root, &config(), &[root.join("theme.css")]));
+        assert!(is_css_change(
+            &root,
+            &config(),
+            &[root.join("assets/extra.css")]
+        ));
+        assert!(!is_css_change(
+            &root,
+            &config(),
+            &[root.join("app/page.rs")]
+        ));
+        assert!(!is_css_change(
+            &root,
+            &config(),
+            &[root.join("theme.css"), root.join("app/page.rs")]
+        ));
+    }
 }

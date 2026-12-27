@@ -53,6 +53,7 @@ pub(crate) struct ServerInner {
     middlewares: Arc<Vec<CompiledMiddleware>>,
     timeout: Option<Duration>,
     body_limit: Option<usize>,
+    hmr_url: Option<String>,
 }
 
 /// The Ayas HTTP server: compiled routes plus response options.
@@ -64,6 +65,14 @@ pub struct Server {
 impl Server {
     /// Compiles the router patterns and builds the server.
     pub fn new(router: Router) -> Result<Self, ServerError> {
+        let hmr_url = std::env::var("AYAS_DEV_HMR_URL")
+            .ok()
+            .filter(|url| !url.is_empty());
+        Self::with_hmr_url(router, hmr_url)
+    }
+
+    /// Compiles routes and injects a development HMR client when `url` is provided.
+    pub fn with_hmr_url(router: Router, url: Option<String>) -> Result<Self, ServerError> {
         let mut entries = Vec::with_capacity(router.entries.len());
         for entry in router.entries {
             let pattern = RoutePattern::parse(&entry.pattern).map_err(|err| {
@@ -110,6 +119,7 @@ impl Server {
                 middlewares: Arc::new(middlewares),
                 timeout: None,
                 body_limit: None,
+                hmr_url: url.filter(|value| !value.is_empty()),
             }),
         })
     }
@@ -326,7 +336,7 @@ fn dispatch_ready(
     });
     let terminal_inner = inner.clone();
     let terminal = Next::new(move |ctx| match &selected {
-        Some(entry) => terminal_entry(entry, &ctx),
+        Some(entry) => terminal_entry(&terminal_inner, entry, &ctx),
         None => terminal_missing(&terminal_inner, &ctx, &path),
     });
     apply_middlewares(inner, &context, terminal)
@@ -399,6 +409,7 @@ fn apply_middlewares(
 }
 
 fn terminal_entry(
+    inner: &ServerInner,
     entry: &CompiledEntry,
     context: &RequestContext,
 ) -> Result<Response<Body>, ServerError> {
@@ -408,7 +419,7 @@ fn terminal_entry(
             let mut response = Response::new(if context.method() == Method::HEAD {
                 Body::empty()
             } else {
-                Body::from_text(ayas_render_ssr::render_document(&node))
+                Body::from_text(inject_html(inner, ayas_render_ssr::render_document(&node)))
             });
             *response.status_mut() = StatusCode::OK;
             response.headers_mut().insert(
@@ -417,7 +428,9 @@ fn terminal_entry(
             );
             Ok(response)
         }
-        Handler::PprPage(handler) => crate::ppr::ppr_response(handler, context),
+        Handler::PprPage(handler) => {
+            crate::ppr::ppr_response(handler, context, inner.hmr_url.as_deref())
+        }
         Handler::PageCached(handler, ttl) => crate::page_cache::cached_page(handler, *ttl, context),
         Handler::Api(handler) => handler(context),
         Handler::Ws(_) => Ok(plain_response(
@@ -425,6 +438,12 @@ fn terminal_entry(
             "websocket upgrade required",
         )),
     }
+}
+
+fn inject_html(inner: &ServerInner, html: String) -> String {
+    inner.hmr_url.as_deref().map_or(html.clone(), |url| {
+        crate::dev_hmr::inject_hmr_script(&html, url)
+    })
 }
 
 fn terminal_missing(
@@ -438,8 +457,10 @@ fn terminal_missing(
     match &inner.not_found {
         Some(handler) => {
             let node = handler(context)?;
-            let mut response =
-                Response::new(Body::from_text(ayas_render_ssr::render_document(&node)));
+            let mut response = Response::new(Body::from_text(inject_html(
+                inner,
+                ayas_render_ssr::render_document(&node),
+            )));
             *response.status_mut() = StatusCode::NOT_FOUND;
             response.headers_mut().insert(
                 http::header::CONTENT_TYPE,

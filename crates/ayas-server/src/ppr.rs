@@ -15,13 +15,17 @@ use crate::server::Server;
 pub(crate) fn ppr_response(
     handler: &PageHandler,
     context: &RequestContext,
+    hmr_url: Option<&str>,
 ) -> Result<Response<Body>, ServerError> {
     let node = handler(context)?;
     let output = ayas_render_ssr::render_document_stream(&node);
     let mut response = if context.method() == Method::HEAD {
         Response::new(Body::empty())
     } else {
-        let chunks = std::iter::once(output.shell)
+        let shell = hmr_url.map_or(output.shell.clone(), |url| {
+            crate::dev_hmr::inject_hmr_script(&output.shell, url)
+        });
+        let chunks = std::iter::once(shell)
             .chain(
                 output
                     .holes

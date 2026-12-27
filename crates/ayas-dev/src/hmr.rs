@@ -1,0 +1,139 @@
+//! Loopback WebSocket transport for development-time hot module updates.
+
+use std::io;
+use std::net::TcpListener as StdListener;
+use std::sync::{Arc, Mutex};
+use std::thread::{self, JoinHandle};
+
+use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
+use axum::response::IntoResponse;
+use axum::routing::get;
+use tokio::sync::{broadcast, oneshot};
+
+const HMR_CLIENT_JS: &str = r#"(()=>{const origin=new URL(document.currentScript.src);function connect(){const ws=new WebSocket(`ws://${origin.host}/__ayas/hmr`);ws.onmessage=event=>{let data;try{data=JSON.parse(event.data)}catch{return}if(data.type==='css'){document.querySelectorAll('link[rel="stylesheet"]').forEach(link=>{const url=new URL(link.href);url.searchParams.set('hmr',Date.now());link.href=url.href})}else if(data.type==='reload'){location.reload()}else if(data.type==='error'){let overlay=document.getElementById('ayas-overlay');if(!overlay){overlay=document.createElement('div');overlay.id='ayas-overlay';overlay.style.cssText='position:fixed;top:0;left:0;width:100%;padding:16px;box-sizing:border-box;font-family:monospace;background:#300;color:#fff;white-space:pre-wrap;z-index:99999';document.body.appendChild(overlay)}overlay.textContent=data.message}else if(data.type==='ok'){document.getElementById('ayas-overlay')?.remove()}};ws.onclose=()=>setTimeout(connect,500)}connect()})();"#;
+
+/// A running loopback HMR server and its broadcast channel.
+#[derive(Clone)]
+pub struct HmrHandle {
+    port: u16,
+    tx: broadcast::Sender<String>,
+    shutdown: Arc<Mutex<Option<oneshot::Sender<()>>>>,
+    thread: Arc<Mutex<Option<JoinHandle<()>>>>,
+}
+
+impl HmrHandle {
+    /// Starts a WebSocket and JavaScript server on an available loopback port.
+    pub fn start() -> io::Result<Self> {
+        let listener = StdListener::bind("127.0.0.1:0")?;
+        listener.set_nonblocking(true)?;
+        let port = listener.local_addr()?.port();
+        let (tx, _) = broadcast::channel(32);
+        let (shutdown_tx, shutdown_rx) = oneshot::channel();
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(io::Error::other)?;
+        let server_tx = tx.clone();
+        let thread = thread::Builder::new()
+            .name("ayas-hmr".to_owned())
+            .spawn(move || {
+                runtime.block_on(async move {
+                    let Ok(listener) = tokio::net::TcpListener::from_std(listener) else {
+                        return;
+                    };
+                    let app =
+                        axum::Router::new()
+                            .route("/__ayas/hmr.js", get(client_js))
+                            .route(
+                                "/__ayas/hmr",
+                                get(move |upgrade: WebSocketUpgrade| {
+                                    let rx = server_tx.subscribe();
+                                    async move {
+                                        upgrade.on_upgrade(move |socket| websocket(socket, rx))
+                                    }
+                                }),
+                            );
+                    let _ = axum::serve(listener, app)
+                        .with_graceful_shutdown(async {
+                            let _ = shutdown_rx.await;
+                        })
+                        .await;
+                });
+            })?;
+        Ok(Self {
+            port,
+            tx,
+            shutdown: Arc::new(Mutex::new(Some(shutdown_tx))),
+            thread: Arc::new(Mutex::new(Some(thread))),
+        })
+    }
+
+    /// Returns the selected loopback port.
+    pub fn port(&self) -> u16 {
+        self.port
+    }
+    /// Broadcasts a stylesheet cache-bust event.
+    pub fn broadcast_css(&self) {
+        let _ = self.tx.send(r#"{"type":"css"}"#.to_owned());
+    }
+    /// Broadcasts a full-page reload event.
+    pub fn broadcast_reload(&self) {
+        let _ = self.tx.send(r#"{"type":"reload"}"#.to_owned());
+    }
+    /// Broadcasts a build error for display in the browser overlay.
+    pub fn broadcast_error(&self, message: &str) {
+        let _ = self
+            .tx
+            .send(serde_json::json!({"type":"error", "message":message}).to_string());
+    }
+    /// Broadcasts a successful build event to clear the browser overlay.
+    pub fn broadcast_ok(&self) {
+        let _ = self.tx.send(r#"{"type":"ok"}"#.to_owned());
+    }
+}
+
+impl Drop for HmrHandle {
+    fn drop(&mut self) {
+        if Arc::strong_count(&self.thread) != 1 {
+            return;
+        }
+        if let Ok(mut shutdown) = self.shutdown.lock()
+            && let Some(sender) = shutdown.take()
+        {
+            let _ = sender.send(());
+        }
+        if let Ok(mut thread) = self.thread.lock()
+            && let Some(handle) = thread.take()
+        {
+            let _ = handle.join();
+        }
+    }
+}
+
+async fn client_js() -> impl IntoResponse {
+    (
+        [(axum::http::header::CONTENT_TYPE, "application/javascript")],
+        HMR_CLIENT_JS,
+    )
+}
+
+async fn websocket(mut socket: WebSocket, mut rx: broadcast::Receiver<String>) {
+    if socket
+        .send(Message::Text(r#"{"type":"connected"}"#.into()))
+        .await
+        .is_err()
+    {
+        return;
+    }
+    loop {
+        match rx.recv().await {
+            Ok(message) => {
+                if socket.send(Message::Text(message.into())).await.is_err() {
+                    break;
+                }
+            }
+            Err(broadcast::error::RecvError::Lagged(_)) => continue,
+            Err(broadcast::error::RecvError::Closed) => break,
+        }
+    }
+}
