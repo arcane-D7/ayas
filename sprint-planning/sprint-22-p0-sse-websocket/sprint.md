@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | `docs/PRD.md` 6 FR-S5, 7.2 (streaming); `sprint-planning/PLAN-M2.md` |
 | **Depends On** | Sprint 21 (dispatch refactor) |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 86f2a88 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
