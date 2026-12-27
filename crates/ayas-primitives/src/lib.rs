@@ -18,5 +18,11 @@
 
 /// Dialog primitive with reactive open state.
 pub mod dialog;
+/// Disclosure primitive with reactive open state.
+pub mod disclosure;
 /// Menu primitive with reactive open state.
 pub mod menu;
+/// Tabs primitive with reactive selected state.
+pub mod tabs;
+/// Tooltip primitive with reactive open state.
+pub mod tooltip;

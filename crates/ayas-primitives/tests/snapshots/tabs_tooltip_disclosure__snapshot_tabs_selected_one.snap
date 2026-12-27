@@ -1,0 +1,89 @@
+---
+source: crates/ayas-primitives/tests/tabs_tooltip_disclosure.rs
+expression: tab_list_tree()
+---
+A11yNode {
+    id: None,
+    role: Some(
+        "tablist",
+    ),
+    name: None,
+    value: None,
+    state: A11yState {
+        disabled: false,
+        required: false,
+        checked: None,
+        expanded: None,
+        selected: None,
+        pressed: None,
+        level: None,
+    },
+    children: [
+        A11yNode {
+            id: None,
+            role: Some(
+                "tab",
+            ),
+            name: Some(
+                "First",
+            ),
+            value: None,
+            state: A11yState {
+                disabled: false,
+                required: false,
+                checked: None,
+                expanded: None,
+                selected: Some(
+                    false,
+                ),
+                pressed: None,
+                level: None,
+            },
+            children: [],
+        },
+        A11yNode {
+            id: None,
+            role: Some(
+                "tab",
+            ),
+            name: Some(
+                "Second",
+            ),
+            value: None,
+            state: A11yState {
+                disabled: false,
+                required: false,
+                checked: None,
+                expanded: None,
+                selected: Some(
+                    true,
+                ),
+                pressed: None,
+                level: None,
+            },
+            children: [],
+        },
+        A11yNode {
+            id: None,
+            role: Some(
+                "tab",
+            ),
+            name: Some(
+                "Third",
+            ),
+            value: None,
+            state: A11yState {
+                disabled: false,
+                required: false,
+                checked: None,
+                expanded: None,
+                selected: Some(
+                    false,
+                ),
+                pressed: None,
+                level: None,
+            },
+            children: [],
+        },
+    ],
+}

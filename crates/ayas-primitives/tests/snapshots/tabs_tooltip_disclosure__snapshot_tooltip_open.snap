@@ -1,0 +1,61 @@
+---
+source: crates/ayas-primitives/tests/tabs_tooltip_disclosure.rs
+expression: tooltip_tree(true)
+---
+A11yNode {
+    id: None,
+    role: None,
+    name: None,
+    value: None,
+    state: A11yState {
+        disabled: false,
+        required: false,
+        checked: None,
+        expanded: None,
+        selected: None,
+        pressed: None,
+        level: None,
+    },
+    children: [
+        A11yNode {
+            id: None,
+            role: Some(
+                "button",
+            ),
+            name: Some(
+                "Help",
+            ),
+            value: None,
+            state: A11yState {
+                disabled: false,
+                required: false,
+                checked: None,
+                expanded: None,
+                selected: None,
+                pressed: None,
+                level: None,
+            },
+            children: [],
+        },
+        A11yNode {
+            id: None,
+            role: Some(
+                "tooltip",
+            ),
+            name: Some(
+                "More information",
+            ),
+            value: None,
+            state: A11yState {
+                disabled: false,
+                required: false,
+                checked: None,
+                expanded: None,
+                selected: None,
+                pressed: None,
+                level: None,
+            },
+            children: [],
+        },
+    ],
+}

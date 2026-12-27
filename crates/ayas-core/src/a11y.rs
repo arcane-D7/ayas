@@ -127,7 +127,15 @@ fn collect_element(node: &Node, out: &mut Vec<A11yNode>) {
 }
 
 fn is_hidden(attrs: &[Attr]) -> bool {
-    attr_equals(attrs, "aria-hidden", "true") || has_attr(attrs, "hidden")
+    attr_equals(attrs, "aria-hidden", "true") || attr_is_present(attrs, "hidden")
+}
+
+fn attr_is_present(attrs: &[Attr], name: &str) -> bool {
+    attrs
+        .iter()
+        .rev()
+        .find(|attr| attr.name == name)
+        .is_some_and(|attr| attr.value.resolve_text().is_some())
 }
 
 fn is_skipped_tag(tag: &str) -> bool {

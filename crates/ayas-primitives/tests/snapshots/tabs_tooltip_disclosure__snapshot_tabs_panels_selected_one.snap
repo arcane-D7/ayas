@@ -1,0 +1,24 @@
+---
+source: crates/ayas-primitives/tests/tabs_tooltip_disclosure.rs
+expression: tab_panels_tree()
+---
+A11yNode {
+    id: None,
+    role: Some(
+        "tabpanel",
+    ),
+    name: Some(
+        "Second panel",
+    ),
+    value: None,
+    state: A11yState {
+        disabled: false,
+        required: false,
+        checked: None,
+        expanded: None,
+        selected: None,
+        pressed: None,
+        level: None,
+    },
+    children: [],
+}
