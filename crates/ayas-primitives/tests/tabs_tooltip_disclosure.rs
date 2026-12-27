@@ -34,6 +34,7 @@ fn listener(node: &Node, event_name: &str, kind: &'static str) -> bool {
             .any(|child| listener(child, event_name, kind)),
         NodeData::Static(inner) => listener(inner, event_name, kind),
         NodeData::Dynamic(compute) => listener(&compute(), event_name, kind),
+        NodeData::Suspense { content, .. } => listener(&content(), event_name, kind),
         NodeData::Text(_) => false,
     }
 }

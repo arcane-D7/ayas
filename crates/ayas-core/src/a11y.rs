@@ -88,6 +88,7 @@ fn collect(node: &Node, out: &mut Vec<A11yNode>) {
             let child = compute();
             collect(&child, out);
         }
+        NodeData::Suspense { content, .. } => collect(&content(), out),
         NodeData::Element { .. } => collect_element(node, out),
     }
 }
@@ -275,6 +276,7 @@ fn text_of_node(node: &Node, out: &mut String) {
             let child = compute();
             text_of_node(&child, out);
         }
+        NodeData::Suspense { content, .. } => text_of_node(&content(), out),
         NodeData::Element { tag, children, .. } => {
             if !matches!(*tag, "script" | "style") {
                 for child in children {

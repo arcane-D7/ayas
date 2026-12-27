@@ -2,7 +2,7 @@
 
 The `Node` IR shared by every Ayas renderer, plus the accessibility tree model.
 
-- `Node` and `NodeData`: element, text, fragment, static subtree and dynamic slot.
+- `Node` and `NodeData`: element, text, fragment, static subtree, dynamic slot and suspense boundary.
 - `Element` builder: attributes, listeners, children and keys.
 - `Attr`, `AttrValue`, `Listener`, `Event` and `Key`.
 - `a11y`: `A11yNode`, `A11yState` and `build_a11y_tree`, derived from the

@@ -51,6 +51,16 @@ where
                 }
                 bind_slot(dom, dom_node, compute.clone());
             }
+            NodeData::Suspense { content, .. } => {
+                let child = content();
+                if !hydrate_children(
+                    dom,
+                    std::slice::from_ref(dom_node),
+                    std::slice::from_ref(&child),
+                ) {
+                    return false;
+                }
+            }
             NodeData::Element {
                 tag,
                 attrs,
@@ -163,6 +173,7 @@ where
         }
         NodeData::Static(inner) => append_created(dom, parent, inner),
         NodeData::Dynamic(compute) => append_created(dom, parent, &compute()),
+        NodeData::Suspense { content, .. } => append_created(dom, parent, &content()),
         NodeData::Element {
             tag,
             attrs,

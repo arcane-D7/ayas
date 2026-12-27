@@ -6,7 +6,14 @@ HTML renderer for `ayas-core` nodes, with escaping on by default.
 - `render_document(&Node) -> String`: same, prefixed with `<!DOCTYPE html>`.
 - `write_node(&Node, &mut impl fmt::Write)`: streaming write into any `fmt::Write`
   sink (the server streams with this).
-- `escape_text`, `escape_attribute`, `write_escaped_text`, `write_escaped_attribute`.
+- `render_stream` and `render_shell`: render suspense fallbacks into a shell and
+  resolve deferred holes; shell-only rendering never calls suspense content closures.
+- `hole_swap_chunk`: emits the template-and-script chunk that replaces one shell hole.
+  The chunk is exactly `<template data-ayas-ppr="ID">HTML</template><script>(function(){var t=document.currentScript&&document.currentScript.previousElementSibling;var h=document.querySelector('ayas-suspense[data-ayas-hole="ID"]');if(h&&t){h.replaceWith(t.content);}if(t){t.remove();}})()</script>`.
+  The supplied HTML must already be renderer-produced content.
+- `render_shell` and `render_document_shell` never evaluate suspense content closures.
+  `render_stream` and `render_document_stream` resolve each outside-island hole
+  after building the shell; suspense boundaries inside islands resolve in place.
 
 ## Escaping
 

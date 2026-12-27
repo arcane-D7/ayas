@@ -76,6 +76,7 @@ fn click(node: &Node) -> bool {
         NodeData::Fragment(children) => children.iter().any(click),
         NodeData::Static(inner) => click(inner),
         NodeData::Dynamic(compute) => click(&compute()),
+        NodeData::Suspense { content, .. } => click(&content()),
         NodeData::Text(_) => false,
     }
 }

@@ -20,4 +20,7 @@ mod escape;
 mod render;
 
 pub use escape::{escape_attribute, escape_text, write_escaped_attribute, write_escaped_text};
-pub use render::{render, render_document, write_node};
+pub use render::{
+    StreamOutput, hole_swap_chunk, render, render_document, render_document_shell,
+    render_document_stream, render_shell, render_stream, write_node,
+};

@@ -110,3 +110,8 @@ this project uses [Semantic Versioning](https://semver.org/).
   `/api/todos/events` (`event: todo`), generated `/openapi.json`, a static shell page and
   `todo_board` wasm island using the new `ayas::dom::fetch` helper; CLI gate covers CRUD,
   cache headers, SSE and OpenAPI.
+- PPR core (M3): `NodeData::Suspense` + `Node::suspense(fallback, content)`, rsx!
+  `<Suspense fallback={expr}>` tag, and `ayas-render-ssr::{render_stream,
+  render_document_stream, render_shell, render_document_shell, hole_swap_chunk,
+  StreamOutput}` (shell placeholders `<ayas-suspense data-ayas-hole="N">`, swap chunks
+  with `<template data-ayas-ppr>` + inline script).

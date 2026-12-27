@@ -26,7 +26,10 @@ pub use ayas_render_dom as dom;
 #[cfg(all(feature = "dom", not(feature = "ssr")))]
 pub use ayas_render_dom::ServerError;
 #[cfg(feature = "ssr")]
-pub use ayas_render_ssr::{render, render_document, write_node};
+pub use ayas_render_ssr::{
+    StreamOutput, hole_swap_chunk, render, render_document, render_document_shell,
+    render_document_stream, render_shell, render_stream, write_node,
+};
 #[cfg(feature = "ssr")]
 pub use ayas_server::http;
 #[cfg(feature = "ssr")]
@@ -37,6 +40,11 @@ pub use ayas_server::{
     SseEvent, SseSender, WsError, WsFuture, WsMessage, WsSocket, export_static, json_response,
     json_with_status, sse_channel,
 };
+
+/// Creates a suspense boundary with fallback and deferred content.
+pub fn suspense(fallback: Node, content: impl Fn() -> Node + 'static) -> Node {
+    Node::suspense(fallback, content)
+}
 
 /// Spawns a client task on wasm32; a no-op on the server build.
 pub fn spawn<F>(future: F)
@@ -55,7 +63,7 @@ where
 
 /// The common imports for Ayas application code.
 pub mod prelude {
-    pub use crate::spawn;
+    pub use crate::{spawn, suspense};
     pub use ayas_cache::{revalidate_path, revalidate_tag};
     pub use ayas_core::Node;
     pub use ayas_macros::{cache, controller, island, rsx, rsx_file, server};

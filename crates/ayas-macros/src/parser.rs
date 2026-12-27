@@ -67,6 +67,44 @@ impl Parse for RsxRoot {
     }
 }
 
+fn validate_suspense_attrs(attrs: &[RsxAttr]) -> syn::Result<()> {
+    let mut fallback = false;
+    for attr in attrs {
+        let RsxAttr::Named { name, span, value } = attr else {
+            return Err(syn::Error::new(
+                Span::call_site(),
+                "`Suspense` does not accept spread attributes",
+            ));
+        };
+        if name != "fallback" {
+            return Err(syn::Error::new(
+                *span,
+                "`Suspense` only accepts the `fallback` attribute",
+            ));
+        }
+        if fallback {
+            return Err(syn::Error::new(
+                *span,
+                "duplicate `fallback` attribute on `<Suspense>`",
+            ));
+        }
+        if !matches!(value, RsxAttrValue::Expr(_)) {
+            return Err(syn::Error::new(
+                *span,
+                "`Suspense` requires `fallback={expression}`",
+            ));
+        }
+        fallback = true;
+    }
+    if !fallback {
+        return Err(syn::Error::new(
+            Span::call_site(),
+            "`Suspense` requires a `fallback={expression}` attribute",
+        ));
+    }
+    Ok(())
+}
+
 /// Parses a full `rsx!` token stream.
 pub fn parse_root(tokens: proc_macro2::TokenStream) -> syn::Result<RsxRoot> {
     syn::parse2::<RsxRoot>(tokens)
@@ -116,15 +154,24 @@ fn parse_element(input: ParseStream) -> syn::Result<RsxNode> {
     let tag_ident: Ident = input.call(IdentExt::parse_any)?;
     let tag = tag_ident.to_string();
     let tag_span = tag_ident.span();
-    let def = validate::validate_element(&tag, tag_span)?;
+    let is_suspense = tag == "Suspense";
+    let def = if is_suspense {
+        None
+    } else {
+        Some(validate::validate_element(&tag, tag_span)?)
+    };
 
     let (attrs, self_closing) = parse_attributes(input)?;
-    validate::validate_attrs(def, &attrs)?;
+    if is_suspense {
+        validate_suspense_attrs(&attrs)?;
+    } else if let Some(def) = def {
+        validate::validate_attrs(def, &attrs)?;
+    }
 
     let children = if self_closing {
         Vec::new()
-    } else if def.void {
-        reject_void_closing_tag(input, &tag, def.name)?;
+    } else if let Some(definition) = def.filter(|definition| definition.void) {
+        reject_void_closing_tag(input, &tag, definition.name)?;
         Vec::new()
     } else {
         parse_children(input, &tag, tag_span)?

@@ -1,12 +1,14 @@
 //! Node to HTML writing.
 
 use std::fmt;
+use std::rc::Rc;
 
 use ayas_core::{Attr, AttrValue, Node, NodeData};
 
 use crate::escape::{write_escaped_attribute, write_escaped_text};
 
 const DOCTYPE: &str = "<!DOCTYPE html>";
+type PendingHole = (usize, Rc<dyn Fn() -> Node>);
 
 /// Rendering state: inside an island every dynamic node becomes a `<ayas-slot>`
 /// marker numbered in document order (depth-first, slot content is not numbered).
@@ -30,6 +32,58 @@ pub fn render_document(node: &Node) -> String {
     out
 }
 
+/// The shell HTML and resolved content for each deferred suspense hole.
+#[derive(Debug, Clone, Default)]
+pub struct StreamOutput {
+    /// HTML rendered without resolving suspense content outside islands.
+    pub shell: String,
+    /// Hole ids and their fully rendered content, in depth-first order.
+    pub holes: Vec<(usize, String)>,
+}
+
+/// Renders a static shell and resolves each suspense hole with fresh render state.
+pub fn render_stream(node: &Node) -> StreamOutput {
+    let mut shell = String::new();
+    let mut state = RenderState::default();
+    let mut pending = Vec::new();
+    let _ = write_plan(node, &mut shell, &mut state, &mut pending);
+    let holes = pending
+        .into_iter()
+        .map(|(id, content)| (id, render(&content())))
+        .collect();
+    StreamOutput { shell, holes }
+}
+
+/// Renders a shell without evaluating suspense content closures.
+pub fn render_shell(node: &Node) -> String {
+    let mut shell = String::new();
+    let mut state = RenderState::default();
+    let mut pending = Vec::new();
+    let _ = write_plan(node, &mut shell, &mut state, &mut pending);
+    shell
+}
+
+/// Renders a stream output and prefixes its shell with a document type declaration.
+pub fn render_document_stream(node: &Node) -> StreamOutput {
+    let mut output = render_stream(node);
+    output.shell.insert_str(0, DOCTYPE);
+    output
+}
+
+/// Renders a shell and prefixes it with a document type declaration.
+pub fn render_document_shell(node: &Node) -> String {
+    let mut shell = render_shell(node);
+    shell.insert_str(0, DOCTYPE);
+    shell
+}
+
+/// Builds the exact template-and-script chunk that replaces one shell hole.
+pub fn hole_swap_chunk(id: usize, content_html: &str) -> String {
+    format!(
+        "<template data-ayas-ppr=\"{id}\">{content_html}</template><script>(function(){{var t=document.currentScript&&document.currentScript.previousElementSibling;var h=document.querySelector('ayas-suspense[data-ayas-hole=\"{id}\"]');if(h&&t){{h.replaceWith(t.content);}}if(t){{t.remove();}}}})()</script>"
+    )
+}
+
 /// Writes a node tree as HTML into any [`fmt::Write`] sink.
 ///
 /// Text and attribute values are escaped; void elements render without a closing
@@ -39,6 +93,68 @@ pub fn render_document(node: &Node) -> String {
 pub fn write_node(node: &Node, out: &mut impl fmt::Write) -> fmt::Result {
     let mut state = RenderState::default();
     write_node_inner(node, out, &mut state)
+}
+
+fn write_plan(
+    node: &Node,
+    out: &mut impl fmt::Write,
+    state: &mut RenderState,
+    pending: &mut Vec<PendingHole>,
+) -> fmt::Result {
+    match node.data() {
+        NodeData::Suspense { fallback, content } if state.island_slot.is_none() => {
+            let id = pending.len();
+            pending.push((id, content.clone()));
+            write!(out, "<ayas-suspense data-ayas-hole=\"{id}\">")?;
+            write_plan(fallback, out, state, pending)?;
+            out.write_str("</ayas-suspense>")
+        }
+        NodeData::Suspense { content, .. } => write_plan(&content(), out, state, pending),
+        NodeData::Fragment(children) => {
+            for child in children {
+                write_plan(child, out, state, pending)?;
+            }
+            Ok(())
+        }
+        NodeData::Static(inner) => write_plan(inner, out, state, pending),
+        NodeData::Dynamic(compute) => write_plan(&compute(), out, state, pending),
+        NodeData::Element {
+            tag,
+            attrs,
+            children,
+            ..
+        } => {
+            out.write_char('<')?;
+            out.write_str(tag)?;
+            for attr in attrs {
+                write_attr(attr, out)?;
+            }
+            out.write_char('>')?;
+            if is_void(tag) {
+                return Ok(());
+            }
+            let is_island = *tag == "ayas-island"
+                || attrs
+                    .iter()
+                    .any(|attr| attr.name == ayas_core::island::ISLAND_ATTR);
+            let previous = (state.island_slot, state.slots_enabled);
+            if is_island {
+                state.island_slot = Some(0);
+                state.slots_enabled = true;
+            }
+            for child in children {
+                write_plan(child, out, state, pending)?;
+            }
+            if is_island {
+                state.island_slot = previous.0;
+                state.slots_enabled = previous.1;
+            }
+            out.write_str("</")?;
+            out.write_str(tag)?;
+            out.write_char('>')
+        }
+        _ => write_node_inner(node, out, state),
+    }
 }
 
 fn write_node_inner(
@@ -78,6 +194,7 @@ fn write_node_inner(
                 write_node_inner(&child, out, state)
             }
         }
+        NodeData::Suspense { content, .. } => write_node_inner(&content(), out, state),
         NodeData::Element {
             tag,
             attrs,

@@ -189,6 +189,13 @@ pub enum NodeData {
     Static(Node),
     /// A reactive slot: evaluated and re-subscribed by the renderer.
     Dynamic(Rc<dyn Fn() -> Node>),
+    /// A server-rendered boundary with fallback content and deferred content.
+    Suspense {
+        /// Content rendered in a shell until deferred content is available.
+        fallback: Node,
+        /// Content produced when the boundary is resolved.
+        content: Rc<dyn Fn() -> Node>,
+    },
     /// A list of nodes without a wrapper element.
     Fragment(Vec<Node>),
 }
@@ -218,6 +225,14 @@ impl Node {
     /// Creates a dynamic slot backed by a closure.
     pub fn dynamic(compute: impl Fn() -> Node + 'static) -> Self {
         Self(Rc::new(NodeData::Dynamic(Rc::new(compute))))
+    }
+
+    /// Creates a suspense boundary with fallback and deferred content.
+    pub fn suspense(fallback: Node, content: impl Fn() -> Node + 'static) -> Self {
+        Self(Rc::new(NodeData::Suspense {
+            fallback,
+            content: Rc::new(content),
+        }))
     }
 
     /// Marks an existing node as an immutable subtree.
@@ -372,5 +387,6 @@ fn write_node(f: &mut fmt::Formatter<'_>, node: &NodeData, depth: usize) -> fmt:
         }
         NodeData::Static(inner) => write_node(f, inner.data(), depth),
         NodeData::Dynamic(_) => writeln!(f, "{pad}dynamic(..)"),
+        NodeData::Suspense { .. } => writeln!(f, "{pad}suspense(..)"),
     }
 }

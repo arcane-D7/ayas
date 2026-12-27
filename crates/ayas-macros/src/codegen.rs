@@ -70,6 +70,9 @@ fn expr_tokens(expr: &Expr, runtime: &TokenStream) -> TokenStream {
 }
 
 fn element_tokens(element: &RsxElement, runtime: &TokenStream) -> syn::Result<TokenStream> {
+    if element.tag == "Suspense" {
+        return suspense_tokens(element, runtime);
+    }
     let tag = &element.tag;
     let mut chain = quote!(#runtime::Node::element(#tag));
     let mut class_done = false;
@@ -106,6 +109,36 @@ fn element_tokens(element: &RsxElement, runtime: &TokenStream) -> syn::Result<To
         chain = quote!(#chain.child(#child));
     }
     Ok(quote!(#chain.build()))
+}
+
+fn suspense_tokens(element: &RsxElement, runtime: &TokenStream) -> syn::Result<TokenStream> {
+    let fallback = element
+        .attrs
+        .iter()
+        .find_map(|attr| match attr {
+            RsxAttr::Named {
+                name,
+                value: RsxAttrValue::Expr(expr),
+                ..
+            } if name == "fallback" => Some(expr),
+            _ => None,
+        })
+        .ok_or_else(|| {
+            syn::Error::new(
+                proc_macro2::Span::call_site(),
+                "`Suspense` requires `fallback={expression}`",
+            )
+        })?;
+    let children = element
+        .children
+        .iter()
+        .map(|child| node_tokens(child, runtime))
+        .collect::<syn::Result<Vec<_>>>()?;
+    let child_node = match children.as_slice() {
+        [child] => quote!(#child),
+        _ => quote!(#runtime::Node::fragment(::std::vec![ #(#children),* ])),
+    };
+    Ok(quote!(#runtime::Node::suspense(#fallback, move || #child_node)))
 }
 
 fn attr_tokens(

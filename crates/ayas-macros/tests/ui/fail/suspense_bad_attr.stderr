@@ -1,0 +1,5 @@
+error: `Suspense` only accepts the `fallback` attribute
+ --> tests/ui/fail/suspense_bad_attr.rs:4:74
+  |
+4 |     let _ = rsx! { <Suspense fallback={ayas_core::Node::text("loading")} extra="no"><p>"ready"</p></Suspense> };
+  |                                                                          ^^^^^

@@ -1,0 +1,7 @@
+error: `Suspense` requires a `fallback={expression}` attribute
+ --> tests/ui/fail/suspense_missing_fallback.rs:4:13
+  |
+4 |     let _ = rsx! { <Suspense><p>"ready"</p></Suspense> };
+  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: this error originates in the macro `rsx` (in Nightly builds, run with -Z macro-backtrace for more info)
