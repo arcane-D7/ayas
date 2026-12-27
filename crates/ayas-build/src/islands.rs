@@ -65,10 +65,16 @@ pub fn scan_islands(root: &Path, app_dir: &str) -> Result<Vec<Island>, BuildErro
 
 /// Finds the function names annotated with `#[island]` in Rust source text.
 pub fn scan_source(source: &str) -> Vec<String> {
+    scan_attribute_fns(source, "island")
+}
+
+/// Finds the function names annotated with `#[<attribute>]` in Rust source text.
+pub(crate) fn scan_attribute_fns(source: &str, attribute: &str) -> Vec<String> {
+    let needle = format!("#[{attribute}]");
     let mut names = Vec::new();
     let mut rest = source;
-    while let Some(position) = rest.find("#[island]") {
-        rest = &rest[position + "#[island]".len()..];
+    while let Some(position) = rest.find(&needle) {
+        rest = &rest[position + needle.len()..];
         if let Some(name) = next_fn_name(rest) {
             names.push(name);
         }
@@ -175,6 +181,8 @@ crate-type = ["cdylib"]
 
 [dependencies]
 ayas = {{ path = "{facade}", default-features = false, features = ["dom"] }}
+serde = {{ version = "1", features = ["derive"] }}
+serde_json = "1"
 wasm-bindgen = "0.2.131"
 web-sys = {{ version = "0.3.108", features = ["Document", "Element", "Node", "NodeList", "Window"] }}
 "#

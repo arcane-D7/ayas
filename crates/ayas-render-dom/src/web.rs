@@ -6,9 +6,11 @@ use std::rc::Rc;
 use ayas_core::Node;
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast, JsValue};
-use web_sys::{Document, Element, EventTarget, Node as WebNode};
+use wasm_bindgen_futures::JsFuture;
+use web_sys::{Document, Element, EventTarget, Node as WebNode, Request, RequestInit, Response};
 
 use crate::dom::{Dom, NodeKind};
+use crate::error::ServerError;
 use crate::hydrate::hydrate_root;
 
 /// Hydrates one island root element against the component's rebuilt node tree.
@@ -122,4 +124,41 @@ impl Dom for WebDom {
         let _ = target.add_event_listener_with_callback(event, closure.as_ref().unchecked_ref());
         self.keep.borrow_mut().push(closure);
     }
+}
+
+/// POSTs a JSON body to a server function endpoint and returns the response text.
+pub async fn fetch_text(path: &str, body: &str) -> Result<String, ServerError> {
+    let window = web_sys::window().ok_or_else(|| ServerError::internal("no window"))?;
+    let options = RequestInit::new();
+    options.set_method("POST");
+    options.set_body(&JsValue::from_str(body));
+    let request = Request::new_with_str_and_init(path, &options)
+        .map_err(|err| ServerError::internal(format!("fetch failed: {}", js_error(&err))))?;
+    let promise = window.fetch_with_request(&request);
+    let value = JsFuture::from(promise)
+        .await
+        .map_err(|err| ServerError::internal(format!("fetch failed: {}", js_error(&err))))?;
+    let response: Response = value
+        .dyn_into()
+        .map_err(|_| ServerError::internal("fetch did not return a response"))?;
+    let status = response.status();
+    let text = JsFuture::from(response.text().map_err(|err| {
+        ServerError::internal(format!("failed to read response: {}", js_error(&err)))
+    })?)
+    .await
+    .map_err(|err| ServerError::internal(format!("failed to read response: {}", js_error(&err))))?;
+    let text = text.as_string().unwrap_or_default();
+    if !response.ok() {
+        return Err(ServerError::new(status, text));
+    }
+    Ok(text)
+}
+
+fn js_error(value: &JsValue) -> String {
+    value.as_string().unwrap_or_else(|| format!("{value:?}"))
+}
+
+/// Spawns a detached async task on the browser event loop.
+pub fn spawn(future: impl std::future::Future<Output = ()> + 'static) {
+    wasm_bindgen_futures::spawn_local(future);
 }

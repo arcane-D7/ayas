@@ -16,10 +16,12 @@ pub use ayas_core::{
     Attr, AttrValue, Event, IntoAttr, IntoNode, IntoOptionalAttrText, Key, Listener, Node,
     NodeData, PropDecode, PropValue, Props, decode_prop, island, parse_props,
 };
-pub use ayas_macros::{island, rsx, rsx_file};
+pub use ayas_macros::{island, rsx, rsx_file, server};
 pub use ayas_reactive::{Effect, Memo, Owner, Signal, batch, effect, memo, signal, untrack};
 #[cfg(feature = "dom")]
 pub use ayas_render_dom as dom;
+#[cfg(all(feature = "dom", not(feature = "ssr")))]
+pub use ayas_render_dom::ServerError;
 #[cfg(feature = "ssr")]
 pub use ayas_render_ssr::{render, render_document, write_node};
 #[cfg(feature = "ssr")]
@@ -27,11 +29,29 @@ pub use ayas_server::http;
 #[cfg(feature = "ssr")]
 pub use ayas_server::{Body, BodyError, RequestContext, Router, Server, ServerError};
 
+/// Spawns a client task on wasm32; a no-op on the server build.
+pub fn spawn<F>(future: F)
+where
+    F: std::future::Future<Output = ()> + 'static,
+{
+    #[cfg(all(feature = "dom", target_arch = "wasm32"))]
+    {
+        ayas_render_dom::spawn(future);
+    }
+    #[cfg(not(all(feature = "dom", target_arch = "wasm32")))]
+    {
+        drop(future);
+    }
+}
+
 /// The common imports for Ayas application code.
 pub mod prelude {
+    pub use crate::spawn;
     pub use ayas_core::Node;
-    pub use ayas_macros::{island, rsx, rsx_file};
+    pub use ayas_macros::{island, rsx, rsx_file, server};
     pub use ayas_reactive::{Effect, Memo, Owner, Signal, batch, effect, memo, signal, untrack};
+    #[cfg(all(feature = "dom", not(feature = "ssr")))]
+    pub use ayas_render_dom::ServerError;
     #[cfg(feature = "dom")]
     pub use ayas_render_dom::{Dom, hydrate_root};
     #[cfg(feature = "ssr")]

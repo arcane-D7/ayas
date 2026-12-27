@@ -80,6 +80,8 @@ publish = false
 
 [dependencies]
 ayas = { path = "__FACADE__" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 "#;
 
 const MANIFEST: &str = r#"name = "__NAME__"

@@ -16,7 +16,7 @@ use http::{Method, Request, Response, StatusCode};
 use tower::Service;
 
 use crate::body::Body;
-use crate::context::RequestContext;
+use crate::context::{RequestContext, RequestParts};
 use crate::error::ServerError;
 use crate::router::{Handler, PageHandler, Router};
 
@@ -193,7 +193,14 @@ async fn dispatch(
     inner: &ServerInner,
     request: axum::extract::Request,
 ) -> axum::response::Response {
-    let (parts, _body) = request.into_parts();
+    let (parts, axum_body) = request.into_parts();
+    let limit = inner.body_limit.unwrap_or(1 << 20);
+    let mut body = match axum::body::to_bytes(axum_body, limit).await {
+        Ok(bytes) => bytes.to_vec(),
+        Err(_) => {
+            return text_response(StatusCode::PAYLOAD_TOO_LARGE, "Request body too large");
+        }
+    };
     let method = parts.method.clone();
     let path = parts.uri.path().to_owned();
     let query = parts.uri.query().map(str::to_owned);
@@ -208,7 +215,14 @@ async fn dispatch(
         let method_matches = entry.method == method
             || (method == Method::HEAD && entry.method == Method::GET && is_page);
         if method_matches {
-            let context = RequestContext::new(method, path, params, query, parts.headers.clone());
+            let context = RequestContext::new(RequestParts {
+                method,
+                path,
+                params,
+                query,
+                headers: parts.headers.clone(),
+                body: std::mem::take(&mut body),
+            });
             return run_entry(inner, entry, &context).await;
         }
         collect_allowed(&mut allowed, entry, is_page);
@@ -219,13 +233,14 @@ async fn dispatch(
     if let Some(response) = serve_static(inner, &path) {
         return response;
     }
-    let context = RequestContext::new(
+    let context = RequestContext::new(RequestParts {
         method,
         path,
-        Default::default(),
+        params: Default::default(),
         query,
-        parts.headers.clone(),
-    );
+        headers: parts.headers.clone(),
+        body,
+    });
     match &inner.not_found {
         Some(handler) => {
             page_response(handler, &context, StatusCode::NOT_FOUND, inner.timeout).await

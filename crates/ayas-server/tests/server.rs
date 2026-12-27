@@ -379,3 +379,38 @@ fn invalid_static_prefix_fails_server_construction() {
     let error = Server::new(Router::new().static_dir("assets", "/tmp")).expect_err("prefix");
     assert!(format!("{error}").contains("invalid static prefix"));
 }
+
+#[test]
+fn request_context_reads_the_body_and_memoizes() {
+    let router = Router::new()
+        .route(Method::POST, "/api/echo", |ctx| {
+            let body = ctx.body_str().unwrap_or("<invalid>");
+            Ok(text_response(StatusCode::OK, &format!("echo:{body}")))
+        })
+        .page("/counted", |ctx| {
+            let first: u32 = ctx.memoize("n", || 41);
+            let second: u32 = ctx.memoize("n", || 99);
+            Ok(Node::text(format!("{first} {second}")))
+        });
+    let server = Server::new(router).expect("server");
+    let request = Request::builder()
+        .method(Method::POST)
+        .uri("/api/echo")
+        .body(Body::from_text("hello body"))
+        .expect("req");
+    let response = block_on(server.handle(request));
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        block_on(response.into_body().into_string()).expect("body"),
+        "echo:hello body"
+    );
+    let request = Request::builder()
+        .uri("/counted")
+        .body(Body::empty())
+        .expect("req");
+    let response = block_on(server.handle(request));
+    assert_eq!(
+        block_on(response.into_body().into_string()).expect("body"),
+        "<!DOCTYPE html>41 41"
+    );
+}

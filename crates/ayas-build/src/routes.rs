@@ -6,6 +6,8 @@ use std::path::{Path, PathBuf};
 
 use ayas_router::{RouteKind, RouteTable, scan_dir};
 
+use crate::fns::scan_server_fns;
+
 use crate::error::BuildError;
 
 /// Path of the generated routes module, relative to the project root.
@@ -71,6 +73,14 @@ fn render_table(app_root: &Path, table: &RouteTable) -> Result<String, BuildErro
         let module = modules.module(app_root, file);
         registrations.push(format!(
             "        .not_found_page(|ctx| ::std::result::Result::Ok({module}::not_found(ctx)))"
+        ));
+    }
+    for server_fn in scan_server_fns(app_root)? {
+        let module = modules.module(app_root, &server_fn.relative);
+        registrations.push(format!(
+            "        .route(::ayas::http::Method::POST, \"/__ayas/fn/{id}\", |ctx| {module}::__ayas_server_handler_{name}(ctx))",
+            id = server_fn.id,
+            name = server_fn.fn_name,
         ));
     }
     let mut out = String::from(
@@ -219,6 +229,24 @@ mod tests {
         assert!(code.contains("pub fn register(router: ::ayas::Router) -> ::ayas::Router"));
         assert!(!code.contains(".page("));
         assert!(!code.contains(".not_found_page("));
+    }
+
+    #[test]
+    fn registers_server_functions_as_post_routes() {
+        let app = AppDir::new("fns");
+        app.file(
+            "_components/comments.rs",
+            "use ayas::prelude::*;\n#[server]\npub fn latest(limit: u32) -> Result<u32, ServerError> { Ok(limit) }",
+        );
+        let code = generate_routes(&app.root, "app").expect("routes");
+        assert!(
+            code.contains(".route(::ayas::http::Method::POST, \"/__ayas/fn/latest\", |ctx|"),
+            "{code}"
+        );
+        assert!(
+            code.contains("::__ayas_server_handler_latest(ctx)"),
+            "{code}"
+        );
     }
 
     #[test]

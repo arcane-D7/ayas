@@ -65,3 +65,8 @@ this project uses [Semantic Versioning](https://semver.org/).
   `islands-init.js`); `#[island]` keeps function visibility.
 - `xtask`: `ISLANDS` gate (fixture island to wasm + wasm-bindgen); CI/CONTRIBUTING
   install wasm-bindgen 0.2.131.
+- Server functions (M1): `#[server]` macro (JSON `POST /__ayas/fn/<name>` handler, host
+  wrapper, wasm32 fetch client stub), `RequestContext::{body_bytes, body_str, memoize}`,
+  body collection with a 1 MB default limit, `ayas_render_dom::{fetch_text, spawn,
+  ServerError}`, `ayas::spawn`; generated routes register server functions; template and
+  islands crates depend on serde/serde_json.

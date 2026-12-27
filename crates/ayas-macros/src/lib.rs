@@ -14,6 +14,7 @@
 mod codegen;
 mod island;
 mod parser;
+mod server;
 mod validate;
 
 use proc_macro::TokenStream;
@@ -23,6 +24,15 @@ use proc_macro::TokenStream;
 #[proc_macro_attribute]
 pub fn island(attr: TokenStream, item: TokenStream) -> TokenStream {
     island::expand(attr.into(), item.into())
+        .unwrap_or_else(|err| err.to_compile_error())
+        .into()
+}
+
+/// Marks a function as a server function: generates the `POST /__ayas/fn/<name>` handler
+/// on the server and a JSON fetch client stub on wasm32.
+#[proc_macro_attribute]
+pub fn server(attr: TokenStream, item: TokenStream) -> TokenStream {
+    server::expand(attr.into(), item.into())
         .unwrap_or_else(|err| err.to_compile_error())
         .into()
 }

@@ -14,6 +14,9 @@ pub enum BuildError {
     /// Island scanning, wasm compilation or wasm-bindgen failure.
     #[error("islands build failed: {0}")]
     Islands(String),
+    /// Two `#[server]` functions share the same lowercase id.
+    #[error("duplicate server function id `{0}`")]
+    DuplicateServerFn(String),
     /// Filesystem failure while reading or writing build outputs.
     #[error("io error: {0}")]
     Io(#[from] io::Error),

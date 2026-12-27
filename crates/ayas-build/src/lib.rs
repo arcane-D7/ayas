@@ -3,10 +3,12 @@
 #![forbid(unsafe_code)]
 
 mod error;
+mod fns;
 mod islands;
 mod routes;
 
 pub use error::BuildError;
+pub use fns::{ServerFn, scan_server_fns};
 pub use islands::{
     Island, IslandsOutcome, build_islands, generate_islands_source, scan_islands, scan_source,
 };

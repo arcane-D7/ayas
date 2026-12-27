@@ -3,12 +3,14 @@
 #![forbid(unsafe_code)]
 
 pub mod dom;
+mod error;
 pub mod hydrate;
 #[cfg(target_arch = "wasm32")]
 mod web;
 
 pub use dom::{Dom, NodeKind};
+pub use error::ServerError;
 pub use hydrate::hydrate_root;
 
 #[cfg(target_arch = "wasm32")]
-pub use web::hydrate_component;
+pub use web::{fetch_text, hydrate_component, spawn};
