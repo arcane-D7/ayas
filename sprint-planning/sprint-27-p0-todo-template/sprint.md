@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | `docs/PRD.md` 12 (M2 exit), 5.6; `sprint-planning/PLAN-M2.md` |
 | **Depends On** | Sprints 19-26 |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 42c3310 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
