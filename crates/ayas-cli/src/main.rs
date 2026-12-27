@@ -4,6 +4,7 @@ mod build;
 mod config;
 mod css;
 mod dev;
+mod generate;
 mod scaffold;
 
 use std::path::PathBuf;

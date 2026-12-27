@@ -16,6 +16,7 @@ workspace = true
 
 [dependencies]
 anyhow = "1"
+ayas-build = { path = "../ayas-build" }
 ayas-style = { path = "../ayas-style" }
 ctrlc = "3"
 toml = "1"

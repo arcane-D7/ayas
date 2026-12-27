@@ -6,11 +6,12 @@ use std::process::Command;
 use anyhow::{Context, Result, bail};
 
 use crate::config::Config;
-use crate::css;
+use crate::{css, generate};
 
 /// Compiles CSS and builds the project (optionally with `--release`).
 pub fn run(root: &Path, release: bool) -> Result<()> {
     let config = Config::load(root)?;
+    generate::routes(root, &config)?;
     let output = css::generate(root, &config)?;
     println!(
         "compiled {} source files to .ayas/style.css ({} unknown classes)",

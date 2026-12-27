@@ -1,0 +1,15 @@
+[package]
+name = "ayas-build"
+description = "Build orchestration for Ayas: app graph scanning, route codegen and static export"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ayas-router = { path = "../ayas-router" }
+thiserror = "2"

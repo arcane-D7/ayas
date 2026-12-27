@@ -44,3 +44,7 @@ this project uses [Semantic Versioning](https://semver.org/).
 - `ayas-cli`: `ayas new`, `ayas dev` (CSS compile, build, run, restart on changes,
   Ctrl-C stops the app) and `ayas build`, plus the `ayas` binary.
 - `xtask`: `CLI` gate running the end-to-end `ayas new hello` + `ayas dev` smoke test.
+- `ayas-build` (M1): `generate_routes` / `write_routes` scan `app/` and generate
+  `.ayas/gen/routes.rs` (modules, nested layouts, not-found page); `route.rs` rejected
+  until M2. `ayas new`, `ayas dev` and `ayas build` regenerate the file; the hello
+  template uses `generated::register`

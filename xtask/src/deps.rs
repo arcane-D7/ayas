@@ -31,6 +31,8 @@ pub const ALLOWED_SAME_LAYER: &[(&str, &str)] = &[
     ("ayas-core", "ayas-reactive"),
     // The facade re-exports the server alongside the core crates (review 4.1).
     ("ayas", "ayas-server"),
+    // The CLI calls into the build crate (review 4.1: CLI depends on build).
+    ("ayas-cli", "ayas-build"),
 ];
 
 /// Crates that L0/L1 crates must not depend on: async and HTTP live in L2.

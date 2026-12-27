@@ -1,0 +1,17 @@
+//! Build errors.
+
+use std::io;
+
+/// Errors produced by the build crate.
+#[derive(Debug, thiserror::Error)]
+pub enum BuildError {
+    /// The route scanner rejected the app directory or a route conflict.
+    #[error("route error: {0}")]
+    Routes(#[from] ayas_router::RouteError),
+    /// `route.rs` API routes are not supported in M1.
+    #[error("API routes are not supported in M1 (found `{0}`)")]
+    UnsupportedApi(String),
+    /// Filesystem failure while reading or writing build outputs.
+    #[error("io error: {0}")]
+    Io(#[from] io::Error),
+}

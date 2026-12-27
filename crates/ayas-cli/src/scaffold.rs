@@ -47,6 +47,7 @@ pub fn create_project(parent: &Path, name: &str, facade: &Path) -> Result<PathBu
     write_file(&dir, "src/main.rs", MAIN_RS)?;
     write_file(&dir, ".gitignore", GITIGNORE)?;
     write_file(&dir, "README.md", &readme(name))?;
+    ayas_build::write_routes(&dir, "app").context("failed to generate the initial routes")?;
     Ok(dir)
 }
 
@@ -101,7 +102,7 @@ const THEME_CSS: &str = r#"@import "tailwindcss";
 const PAGE_RS: &str = r#"use ayas::prelude::*;
 
 /// The home page.
-pub fn page() -> Node {
+pub fn page(_ctx: &RequestContext) -> Node {
     rsx! {
         <html lang="en">
             <head>
@@ -127,20 +128,23 @@ pub fn page() -> Node {
 const MAIN_RS: &str = r#"use ayas::http::{HeaderValue, Method, Response};
 use ayas::prelude::*;
 
-#[path = "../app/page.rs"]
-mod page;
+mod generated {
+    include!(concat!(env!("CARGO_MANIFEST_DIR"), "/.ayas/gen/routes.rs"));
+}
 
 fn main() -> Result<(), ServerError> {
     let css = std::fs::read_to_string(".ayas/style.css").unwrap_or_default();
-    let router = Router::new()
-        .page("/", |_ctx| Ok(page::page()))
-        .route(Method::GET, "/style.css", move |_ctx| {
+    let router = generated::register(Router::new()).route(
+        Method::GET,
+        "/style.css",
+        move |_ctx| {
             let mut response = Response::new(Body::from(css.clone()));
             response
                 .headers_mut()
                 .insert("content-type", HeaderValue::from_static("text/css; charset=utf-8"));
             Ok(response)
-        });
+        },
+    );
     let addr = std::env::var("AYAS_ADDR").unwrap_or_else(|_| "127.0.0.1:3000".to_owned());
     Server::new(router)?.serve_blocking(&addr)
 }
@@ -211,7 +215,9 @@ mod tests {
         let page = fs::read_to_string(dir.join("app/page.rs")).expect("page");
         assert!(page.contains("Hello, Ayas"));
         let main = fs::read_to_string(dir.join("src/main.rs")).expect("main");
-        assert!(main.contains("serve_blocking"));
+        assert!(main.contains("generated::register"));
+        let routes = fs::read_to_string(dir.join(".ayas/gen/routes.rs")).expect("routes");
+        assert!(routes.contains(".page(\"/\""));
         let _ = fs::remove_dir_all(parent);
     }
 

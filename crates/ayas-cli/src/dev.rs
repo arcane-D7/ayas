@@ -11,7 +11,7 @@ use std::time::{Duration, SystemTime};
 use anyhow::{Context, Result, bail};
 
 use crate::config::Config;
-use crate::css;
+use crate::{css, generate};
 
 /// Runs the dev loop in `root` until Ctrl-C.
 pub fn run(root: &Path, port_override: Option<u16>, host_override: Option<String>) -> Result<()> {
@@ -21,6 +21,7 @@ pub fn run(root: &Path, port_override: Option<u16>, host_override: Option<String
     let addr = format!("{host}:{port}");
 
     css::generate(root, &config)?;
+    generate::routes(root, &config)?;
 
     let child_slot: Arc<Mutex<Option<Child>>> = Arc::new(Mutex::new(None));
     install_signal_handler(Arc::clone(&child_slot));
@@ -40,6 +41,10 @@ pub fn run(root: &Path, port_override: Option<u16>, host_override: Option<String
         }
         last_fingerprint = next;
         println!("change detected; rebuilding");
+        if let Err(err) = generate::routes(root, &config) {
+            eprintln!("route error: {err:#}");
+            continue;
+        }
         match css::generate(root, &config) {
             Ok(_) => {
                 if let Err(err) = restart_app(root, &config, &addr, &child_slot) {
