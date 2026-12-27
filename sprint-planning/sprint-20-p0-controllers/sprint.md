@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | `docs/PRD.md` 6 FR-S3; `sprint-planning/PLAN-M2.md` |
 | **Depends On** | Sprint 19 (API routes + extractors) |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit f6b6ccd |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
