@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator |
 | **Source** | `docs/PRD.md` 12 (M1), 5.6, FR-R1 to R3; `sprint-planning/PLAN-M1.md` |
 | **Depends On** | Sprint 10 (CLI, template) |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit a34710f |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
