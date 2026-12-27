@@ -18,6 +18,7 @@ Status: design phase complete, ready for M0. No code yet. Read the PRD first; th
 - [docs/architecture-review-01.md](docs/architecture-review-01.md): review after the owner decisions, architecture v1.1, M0 plan.
 - [docs/decisions.md](docs/decisions.md): decision log.
 - [docs/dev-charter.md](docs/dev-charter.md): development rules and CI gates.
+- [sprint-planning/PLAN.md](sprint-planning/PLAN.md): M0 program plan, sprint index and sprint docs.
 
 ## Licence
 

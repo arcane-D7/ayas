@@ -1,0 +1,47 @@
+# Ayas sprint overview
+
+Source: `docs/architecture-review-01.md` section 5 (M0 plan, 10 PRs). Program rules and
+the checkpoint definition: `sprint-planning/PLAN.md`.
+
+## Sprint summary
+
+| # | Priority | Focus | Tickets | Effort | Status | Doc |
+|---|---|---|---|---|---|---|
+| 01 | P0 | Workspace bootstrap, xtask, CI | 6 | M | 🔄 Planned | `sprint-01-p0-workspace-bootstrap/sprint.md` |
+| 02 | P0 | HTML + ARIA schema generator | tbd | M | ⏳ Planned | at kickoff |
+| 03 | P0 | Signals, scopes, memos | tbd | M | ⏳ Planned | at kickoff |
+| 04 | P0 | Node IR, attrs, events, a11y node | tbd | M | ⏳ Planned | at kickoff |
+| 05 | P0 | `rsx!` parser + schema errors | tbd | M | ⏳ Planned | at kickoff |
+| 06 | P0 | SSR renderer + escaping | tbd | M | ⏳ Planned | at kickoff |
+| 07 | P0 | File routes + typed paths | tbd | M | ⏳ Planned | at kickoff |
+| 08 | P0 | Theme + utility grammar v0 | tbd | M | ⏳ Planned | at kickoff |
+| 09 | P0 | Axum facade + SSR dispatch | tbd | M | ⏳ Planned | at kickoff |
+| 10 | P0 | `ayas new` / `dev` / `build` + hello template | tbd | M | ⏳ Planned | at kickoff |
+
+Status legend: ⏳ Planned, 🔄 Active, ✅ Complete, commit `<hash>`, ⏹️ Archived.
+
+## Coverage of the M0 review plan
+
+| Review PR | Sprint | Title |
+|---|---|---|
+| 1 | 01 | workspace bootstrap + xtask + ci |
+| 2 | 02 | elements: html + aria schema generator |
+| 3 | 03 | reactive: signals, scopes, memos |
+| 4 | 04 | core: Node IR, attrs, events, a11y node |
+| 5 | 05 | macros: rsx! parser + schema errors |
+| 6 | 06 | render-ssr: Html renderer + escaping |
+| 7 | 07 | router: file routes + typed paths |
+| 8 | 08 | style: theme + utility grammar v0 |
+| 9 | 09 | server: axum facade + SSR dispatch |
+| 10 | 10 | cli: ayas new / dev / build |
+
+## Execution order
+
+01 -> 02 -> 03 -> 04 -> 05 -> 06 -> 07 -> 08 -> 09 -> 10. Each sprint depends on the
+previous one only; no sprint is skipped.
+
+## Expected outcome (M0 exit)
+
+- `cargo xtask ci` green with the ten gates of the dev charter.
+- `ayas new hello && ayas dev` serves styled HTML.
+- Checkpoint artifacts `artifacts/m0/sprint-01.json` to `sprint-10.json`.
