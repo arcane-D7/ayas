@@ -11,6 +11,10 @@ use crate::context::RequestContext;
 use crate::error::ServerError;
 use crate::middleware::Next;
 
+use crate::ws::{WsFuture, WsSocket};
+
+pub(crate) type WsHandler = Arc<dyn Fn(&RequestContext, WsSocket) -> WsFuture + Send + Sync>;
+
 pub(crate) type MiddlewareHandler =
     Arc<dyn Fn(RequestContext, Next) -> Result<Response<Body>, ServerError> + Send + Sync>;
 
@@ -23,6 +27,7 @@ pub(crate) type ApiHandler =
 pub(crate) enum Handler {
     Page(PageHandler),
     Api(ApiHandler),
+    Ws(WsHandler),
 }
 
 #[derive(Clone)]
@@ -72,6 +77,20 @@ impl Router {
             method,
             pattern: pattern.to_owned(),
             handler: Handler::Api(Arc::new(handler)),
+        });
+        self
+    }
+
+    /// Registers a WebSocket route for GET requests. These routes bypass middleware.
+    pub fn ws(
+        mut self,
+        pattern: &str,
+        handler: impl Fn(&RequestContext, WsSocket) -> WsFuture + Send + Sync + 'static,
+    ) -> Self {
+        self.entries.push(Entry {
+            method: Method::GET,
+            pattern: pattern.to_owned(),
+            handler: Handler::Ws(Arc::new(handler)),
         });
         self
     }

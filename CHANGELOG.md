@@ -87,3 +87,6 @@ this project uses [Semantic Versioning](https://semver.org/).
 - Middleware (M2): `Router::middleware(prefix, handler)` with `Next::run(ctx)` in onion order
   (shortest prefix first, stable ties), `app/**/middleware.rs` discovery with route-group
   skipping and `DynamicMiddleware` build error, middleware wraps pages/API/static/404/405.
+- Streaming (M2): `ayas_server::{SseEvent, SseSender, Sse, sse_channel}` streaming
+  `text/event-stream` bodies; `Router::ws(pattern, handler)` with `WsSocket`/`WsMessage`/
+  `WsError` (axum upgrade hidden, non-upgrade GET -> 400, middleware not applied to WS in M2).

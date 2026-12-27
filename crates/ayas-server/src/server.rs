@@ -10,6 +10,7 @@ use std::task::{Context, Poll};
 use std::time::Duration;
 
 use axum::body::Body as AxumBody;
+use axum::extract::FromRequestParts;
 use ayas_assets::content_type_for;
 use ayas_router::RoutePattern;
 use http::{Method, Request, Response, StatusCode};
@@ -239,7 +240,42 @@ async fn dispatch(
     inner: &ServerInner,
     request: axum::extract::Request,
 ) -> axum::response::Response {
-    let (parts, axum_body) = request.into_parts();
+    let (mut parts, axum_body) = request.into_parts();
+    if parts.method == Method::GET
+        && let Some(entry) = inner.entries.iter().find(|entry| {
+            entry.method == Method::GET
+                && matches!(entry.handler, Handler::Ws(_))
+                && entry.pattern.match_path(parts.uri.path()).is_some()
+        })
+    {
+        let handler = match &entry.handler {
+            Handler::Ws(handler) => Arc::clone(handler),
+            _ => {
+                return text_response(StatusCode::INTERNAL_SERVER_ERROR, "invalid websocket route");
+            }
+        };
+        let context = RequestContext::new(RequestParts {
+            method: parts.method.clone(),
+            path: parts.uri.path().to_owned(),
+            params: entry
+                .pattern
+                .match_path(parts.uri.path())
+                .unwrap_or_default(),
+            query: parts.uri.query().map(str::to_owned),
+            headers: parts.headers.clone(),
+            body: Vec::new(),
+        });
+        match axum::extract::ws::WebSocketUpgrade::from_request_parts(&mut parts, &()).await {
+            Ok(upgrade) => {
+                return upgrade.on_upgrade(move |socket| async move {
+                    handler(&context, crate::ws::WsSocket::new(socket)).await;
+                });
+            }
+            Err(_) => {
+                return text_response(StatusCode::BAD_REQUEST, "websocket upgrade required");
+            }
+        }
+    }
     let limit = inner.body_limit.unwrap_or(1 << 20);
     let body = match axum::body::to_bytes(axum_body, limit).await {
         Ok(bytes) => bytes.to_vec(),
@@ -376,6 +412,10 @@ fn terminal_entry(
             Ok(response)
         }
         Handler::Api(handler) => handler(context),
+        Handler::Ws(_) => Ok(plain_response(
+            StatusCode::BAD_REQUEST,
+            "websocket upgrade required",
+        )),
     }
 }
 

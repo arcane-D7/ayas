@@ -28,8 +28,9 @@ pub use ayas_render_ssr::{render, render_document, write_node};
 pub use ayas_server::http;
 #[cfg(feature = "ssr")]
 pub use ayas_server::{
-    Body, BodyError, Json, Next, Path, Query, RequestContext, Router, Server, ServerError,
-    export_static, json_response, json_with_status,
+    Body, BodyError, Json, Next, Path, Query, RequestContext, Router, Server, ServerError, Sse,
+    SseEvent, SseSender, WsError, WsFuture, WsMessage, WsSocket, export_static, json_response,
+    json_with_status, sse_channel,
 };
 
 /// Spawns a client task on wasm32; a no-op on the server build.
@@ -58,5 +59,7 @@ pub mod prelude {
     #[cfg(feature = "dom")]
     pub use ayas_render_dom::{Dom, hydrate_root};
     #[cfg(feature = "ssr")]
-    pub use ayas_server::{Body, Next, RequestContext, Router, Server, ServerError};
+    pub use ayas_server::{
+        Body, Next, RequestContext, Router, Server, ServerError, SseEvent, WsMessage, sse_channel,
+    };
 }

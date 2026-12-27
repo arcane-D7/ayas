@@ -55,9 +55,13 @@ server.serve("127.0.0.1:3000").await?;
 - `timeout` and `body_limit` are stored and applied where the synchronous dispatch
   allows; streaming bodies and async handlers will enforce the timeout fully.
 
+- `Router::ws(pattern, handler)` registers a GET-only WebSocket route. It upgrades RFC 6455 requests and runs the async handler; a plain GET returns 400. WebSocket routes bypass the synchronous middleware chain.
+- `sse_channel(capacity)` creates a bounded non-blocking sender and stream. `Sse::into_response()` sets `text/event-stream` and `no-cache`; the body ends after all senders are dropped.
+- `WsSocket` exposes text/binary send, receive and close methods without exposing axum types. SSE and WebSocket types are re-exported by the `ayas` SSR facade.
+
 ## Public surface
 
-- `Router::{new, page, route, not_found_page}`
+- `Router::{new, page, route, ws, not_found_page}`
 - `Server::{new, timeout, body_limit, serve, handle}`; implements
   `tower::Service<http::Request<Body>>`
 - `RequestContext::{method, path, params, param, query, header, headers}`

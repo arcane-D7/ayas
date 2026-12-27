@@ -23,7 +23,9 @@ mod extract;
 mod middleware;
 mod router;
 mod server;
+mod sse;
 mod ssg;
+mod ws;
 
 /// Vocabulary types re-exported from the `http` crate.
 pub mod http {
@@ -39,4 +41,6 @@ pub use extract::{Json, Path, Query, json_response, json_with_status};
 pub use middleware::Next;
 pub use router::Router;
 pub use server::Server;
+pub use sse::{Sse, SseEvent, SseSender, sse_channel};
 pub use ssg::export_static;
+pub use ws::{WsError, WsFuture, WsMessage, WsSocket};
