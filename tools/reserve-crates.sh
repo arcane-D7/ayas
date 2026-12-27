@@ -34,7 +34,7 @@ version = "0.0.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/arcane-D7/ayas"
-description = "Ayas — Rust full-stack, multi-target UI framework (name placeholder; see repo)"
+description = "Ayas: Rust full-stack, multi-target UI framework (name placeholder; see repo)"
 publish = true
 EOF
   cat > "$dir/src/lib.rs" <<'EOF'
