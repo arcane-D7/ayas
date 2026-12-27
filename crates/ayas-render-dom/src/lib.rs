@@ -13,4 +13,4 @@ pub use error::ServerError;
 pub use hydrate::hydrate_root;
 
 #[cfg(target_arch = "wasm32")]
-pub use web::{fetch_text, hydrate_component, spawn};
+pub use web::{fetch, fetch_text, hydrate_component, spawn};

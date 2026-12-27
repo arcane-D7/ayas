@@ -8,6 +8,7 @@ mod dev;
 mod generate;
 mod paths;
 mod scaffold;
+mod todo_template;
 
 use std::process::ExitCode;
 
@@ -17,7 +18,7 @@ const USAGE: &str = "\
 usage: ayas <command> [options]
 
 commands:
-  new <name> [--template hello|blog]  scaffold a new project in ./<name>
+  new <name> [--template hello|blog|todo]  scaffold a new project in ./<name>
   dev [--port N] [--host H]  compile CSS, build and run the app, restart on changes
   build [--release]        compile CSS and cargo build the project
 

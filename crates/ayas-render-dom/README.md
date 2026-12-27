@@ -8,6 +8,8 @@ DOM hydration for Ayas islands (M1).
   on every reactive update (the initial slot content is rebuilt once, then patched).
 - wasm32 backend (`web` module): implements `Dom` with `web-sys`; exports
   `hydrate_component(root, node)` used by `#[island]` hydration entries.
+- `fetch(method, path, body)` sends a browser request and returns `(status, text)`;
+  `fetch_text(path, body)` is the JSON POST helper for server functions.
 
 M1 hydration keeps the static SSR DOM and re-renders only dynamic slots; mismatch falls
 back to rebuilding the parent's children. Fine-grained keyed diffing is M2+.

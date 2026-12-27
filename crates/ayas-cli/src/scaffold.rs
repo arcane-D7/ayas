@@ -12,6 +12,8 @@ pub enum Template {
     Hello,
     /// Blog with static home/about, a post page with an island and server functions.
     Blog,
+    /// Todo list with CRUD, cache, SSE, OpenAPI and an island.
+    Todo,
 }
 
 impl Template {
@@ -20,8 +22,9 @@ impl Template {
         match value {
             "hello" => Ok(Self::Hello),
             "blog" => Ok(Self::Blog),
+            "todo" => Ok(Self::Todo),
             other => Err(format!(
-                "unknown template `{other}` (expected `hello` or `blog`)"
+                "unknown template `{other}` (expected `hello`, `blog` or `todo`)"
             )),
         }
     }
@@ -76,6 +79,7 @@ pub fn create_project(
     match template {
         Template::Hello => write_file(&dir, "app/page.rs", PAGE_RS)?,
         Template::Blog => write_blog_pages(&dir)?,
+        Template::Todo => crate::todo_template::write_todo_pages(&dir)?,
     }
     ayas_build::write_routes(&dir, "app").context("failed to generate the initial routes")?;
     Ok(dir)
@@ -90,7 +94,7 @@ fn write_blog_pages(dir: &Path) -> Result<()> {
     Ok(())
 }
 
-fn write_file(dir: &Path, relative: &str, content: &str) -> Result<()> {
+pub(super) fn write_file(dir: &Path, relative: &str, content: &str) -> Result<()> {
     let path = dir.join(relative);
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)
@@ -113,6 +117,7 @@ fn readme(name: &str, template: Template) -> String {
     match template {
         Template::Hello => README.replace("__NAME__", name),
         Template::Blog => BLOG_README.replace("__NAME__", name),
+        Template::Todo => crate::todo_template::TODO_README.replace("__NAME__", name),
     }
 }
 
@@ -484,6 +489,42 @@ mod tests {
         let view = fs::read_to_string(dir.join("app/_components/post_view.rs")).expect("view");
         assert!(view.contains("#[island]"));
         assert!(view.contains("#[server]"));
+        let _ = fs::remove_dir_all(parent);
+    }
+
+    #[test]
+    #[allow(clippy::cognitive_complexity)]
+    fn creates_the_todo_template() {
+        assert_eq!(
+            Template::parse("todo").expect("todo template"),
+            Template::Todo
+        );
+        let parent = temp_parent("todo");
+        let dir = create_project(
+            &parent,
+            "todo",
+            Path::new("/opt/ayas/crates/ayas"),
+            Template::Todo,
+        )
+        .expect("create todo template");
+        for relative in [
+            "app/layout.rs",
+            "app/page.rs",
+            "app/_controllers/todos.rs",
+            "app/_components/todo_board.rs",
+        ] {
+            assert!(dir.join(relative).exists(), "{relative}");
+        }
+        let page = fs::read_to_string(dir.join("app/page.rs")).expect("page");
+        assert!(page.contains("STATIC: bool = true"));
+        let controller =
+            fs::read_to_string(dir.join("app/_controllers/todos.rs")).expect("controller");
+        assert!(controller.contains("#[controller(\"/api/todos\")]"));
+        assert!(controller.contains("#[openapi(body = NewTodo"));
+        let island = fs::read_to_string(dir.join("app/_components/todo_board.rs")).expect("island");
+        assert!(island.contains("#[island]"));
+        let readme = fs::read_to_string(dir.join("README.md")).expect("readme");
+        assert!(readme.contains("Ayas todo project"));
         let _ = fs::remove_dir_all(parent);
     }
 

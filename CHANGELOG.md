@@ -105,3 +105,8 @@ this project uses [Semantic Versioning](https://semver.org/).
   `tooltip::Tooltip` (hover/focus listeners, Escape) and `disclosure::Disclosure`
   (aria-expanded toggle) with a11y-tree snapshots; a11y tree treats dynamic `hidden`
   resolving to none as absent.
+- Todo template (M2): `ayas new todo --template todo` with `#[controller("/api/todos")]`
+  CRUD, `ayas-cache` list caching (`x-ayas-cache: HIT|MISS`) and tag revalidation, SSE
+  `/api/todos/events` (`event: todo`), generated `/openapi.json`, a static shell page and
+  `todo_board` wasm island using the new `ayas::dom::fetch` helper; CLI gate covers CRUD,
+  cache headers, SSE and OpenAPI.

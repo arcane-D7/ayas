@@ -2,8 +2,7 @@
 
 The `ayas` command line (M0).
 
-- `ayas new <name>`: scaffolds a project (`ayas.toml`, `theme.css`, `app/page.rs`,
-  `src/main.rs`, `Cargo.toml` pointing at the local `ayas` facade).
+`ayas new <name> [--template hello|blog|todo]`: scaffolds a project. The todo template includes a CRUD API, cache headers, SSE, OpenAPI and a click-controlled island.
 - `ayas dev [--port N] [--host H]`: compiles the project CSS from `theme.css` and the
   scanned class attributes into `.ayas/style.css`, builds the app with `cargo build`,
   runs it with `AYAS_ADDR`, and restarts it when files change. Ctrl-C stops the app.

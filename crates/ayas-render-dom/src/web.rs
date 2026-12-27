@@ -126,16 +126,30 @@ impl Dom for WebDom {
     }
 }
 
-/// POSTs a JSON body to a server function endpoint and returns the response text.
-pub async fn fetch_text(path: &str, body: &str) -> Result<String, ServerError> {
+/// Fetches a URL and returns its HTTP status and response text.
+pub async fn fetch(
+    method: &str,
+    path: &str,
+    body: Option<&str>,
+) -> Result<(u16, String), ServerError> {
     let window = web_sys::window().ok_or_else(|| ServerError::internal("no window"))?;
     let options = RequestInit::new();
-    options.set_method("POST");
-    options.set_body(&JsValue::from_str(body));
+    options.set_method(method);
+    if let Some(body) = body {
+        options.set_body(&JsValue::from_str(body));
+        let headers = web_sys::Headers::new().map_err(|err| {
+            ServerError::internal(format!("request headers failed: {}", js_error(&err)))
+        })?;
+        headers
+            .set("content-type", "application/json")
+            .map_err(|err| {
+                ServerError::internal(format!("request headers failed: {}", js_error(&err)))
+            })?;
+        options.set_headers(&headers.into());
+    }
     let request = Request::new_with_str_and_init(path, &options)
         .map_err(|err| ServerError::internal(format!("fetch failed: {}", js_error(&err))))?;
-    let promise = window.fetch_with_request(&request);
-    let value = JsFuture::from(promise)
+    let value = JsFuture::from(window.fetch_with_request(&request))
         .await
         .map_err(|err| ServerError::internal(format!("fetch failed: {}", js_error(&err))))?;
     let response: Response = value
@@ -147,11 +161,17 @@ pub async fn fetch_text(path: &str, body: &str) -> Result<String, ServerError> {
     })?)
     .await
     .map_err(|err| ServerError::internal(format!("failed to read response: {}", js_error(&err))))?;
-    let text = text.as_string().unwrap_or_default();
-    if !response.ok() {
-        return Err(ServerError::new(status, text));
+    Ok((status, text.as_string().unwrap_or_default()))
+}
+
+/// POSTs a JSON body to a server function endpoint and returns successful response text.
+pub async fn fetch_text(path: &str, body: &str) -> Result<String, ServerError> {
+    let (status, text) = fetch("POST", path, Some(body)).await?;
+    if (200..=299).contains(&status) {
+        Ok(text)
+    } else {
+        Err(ServerError::new(status, text))
     }
-    Ok(text)
 }
 
 fn js_error(value: &JsValue) -> String {

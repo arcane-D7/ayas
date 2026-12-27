@@ -48,9 +48,12 @@ fn run(root: &Path) -> Result<Vec<String>> {
     let hello = run_in_temp(root, &temp);
     let blog_temp = temp.join("blog-project");
     let blog = run_blog(root, &blog_temp);
+    let todo_temp = temp.join("todo-project");
+    let todo = run_todo(root, &todo_temp);
     let _ = fs::remove_dir_all(&temp);
     let mut lines = hello?;
     lines.extend(blog?);
+    lines.extend(todo?);
     Ok(lines)
 }
 
@@ -203,6 +206,168 @@ fn wait_for_page(
     ))
 }
 
+fn run_todo(root: &Path, temp: &Path) -> Result<Vec<String>> {
+    fs::create_dir_all(temp).context("failed to create the todo smoke directory")?;
+    let ayas = root.join("target/debug/ayas");
+    let output = Command::new(&ayas)
+        .args(["new", "todo", "--template", "todo"])
+        .current_dir(temp)
+        .output()
+        .context("failed to scaffold todo")?;
+    if !output.status.success() {
+        bail!(
+            "todo scaffold failed: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        );
+    }
+    let project = temp.join("todo");
+    for relative in [
+        "app/layout.rs",
+        "app/page.rs",
+        "app/_controllers/todos.rs",
+        "app/_components/todo_board.rs",
+    ] {
+        if !project.join(relative).exists() {
+            bail!("todo template is missing {relative}");
+        }
+    }
+    let smoke_target = root.join("target/cli-smoke-target");
+    let build = Command::new(&ayas)
+        .arg("build")
+        .current_dir(&project)
+        .env("CARGO_TARGET_DIR", &smoke_target)
+        .output()
+        .context("failed to build todo")?;
+    if !build.status.success() {
+        bail!(
+            "todo build failed: {}",
+            String::from_utf8_lossy(&build.stderr).trim()
+        );
+    }
+    let index = fs::read_to_string(project.join(".ayas/static/index.html"))
+        .context("missing todo static index")?;
+    if !index.contains("Ayas Todo") || !project.join(".ayas/public/islands_bg.wasm").exists() {
+        bail!("todo static page or island wasm is missing");
+    }
+    run_todo_dev(root, temp, &project, smoke_target, ayas)
+}
+
+fn run_todo_dev(
+    root: &Path,
+    temp: &Path,
+    project: &Path,
+    target: PathBuf,
+    ayas: PathBuf,
+) -> Result<Vec<String>> {
+    let port = free_port()?;
+    let addr: SocketAddr = format!("127.0.0.1:{port}").parse().context("addr")?;
+    let log_path = temp.join("todo-dev.log");
+    let log = File::create(&log_path).context("failed to create todo dev log")?;
+    let log_err = log.try_clone().context("failed to clone todo dev log")?;
+    let mut child = Command::new(ayas)
+        .args(["dev", "--port", &port.to_string()])
+        .current_dir(project)
+        .env("CARGO_TARGET_DIR", target)
+        .stdin(Stdio::null())
+        .stdout(Stdio::from(log))
+        .stderr(Stdio::from(log_err))
+        .spawn()
+        .context("failed to spawn todo dev")?;
+    let ready = wait_for_page(&mut child, addr, "/", "Ayas Todo", &log_path);
+    let checks = ready.and_then(|()| verify_todo(addr));
+    stop_dev(&mut child);
+    checks.map_err(|err| log_error(err, &log_path))?;
+    let _ = root;
+    Ok(vec![
+        "ayas new todo --template todo created the CRUD, page and island files".to_owned(),
+        "ayas build exported the Ayas Todo static shell and island wasm".to_owned(),
+        "todo dev verified CRUD, cache headers, SSE and OpenAPI".to_owned(),
+    ])
+}
+
+fn verify_todo(addr: SocketAddr) -> Result<(), String> {
+    let first = http_reply(addr, "GET", "/api/todos", None).map_err(|e| e.to_string())?;
+    if first.status != 200
+        || !first.body.contains('[')
+        || header(&first, "x-ayas-cache") != Some("MISS")
+    {
+        return Err(format!(
+            "initial todo list check failed: {} {:?}",
+            first.status, first.headers
+        ));
+    }
+    let second = http_reply(addr, "GET", "/api/todos", None).map_err(|e| e.to_string())?;
+    if header(&second, "x-ayas-cache") != Some("HIT") {
+        return Err("second todo list did not hit cache".to_owned());
+    }
+    let created = http_reply(addr, "POST", "/api/todos", Some(r#"{"title":"Gate task"}"#))
+        .map_err(|e| e.to_string())?;
+    if created.status != 201 || !created.body.contains("Gate task") {
+        return Err(format!(
+            "todo create failed: {} {}",
+            created.status, created.body
+        ));
+    }
+    let id = todo_id(&created.body)?;
+    verify_todo_item(addr, id)?;
+    verify_todo_openapi(addr)?;
+    verify_todo_sse(addr)?;
+    Ok(())
+}
+
+fn verify_todo_item(addr: SocketAddr, id: u64) -> Result<(), String> {
+    let list = http_get(addr, "/api/todos").map_err(|e| e.to_string())?;
+    if list.0 != 200 || !list.1.contains("Gate task") {
+        return Err("todo list did not reflect create".to_owned());
+    }
+    let path = format!("/api/todos/{id}");
+    if http_get(addr, &path).map_err(|e| e.to_string())?.0 != 200 {
+        return Err("todo GET failed".to_owned());
+    }
+    let update =
+        http_reply(addr, "PATCH", &path, Some(r#"{"done":true}"#)).map_err(|e| e.to_string())?;
+    if update.status != 200 || !update.body.contains("true") {
+        return Err("todo PATCH failed".to_owned());
+    }
+    if http_request(addr, "DELETE", &path, None)
+        .map_err(|e| e.to_string())?
+        .status
+        != 200
+    {
+        return Err("todo DELETE failed".to_owned());
+    }
+    if http_get(addr, &path).map_err(|e| e.to_string())?.0 != 404 {
+        return Err("deleted todo was not 404".to_owned());
+    }
+    Ok(())
+}
+
+fn verify_todo_openapi(addr: SocketAddr) -> Result<(), String> {
+    let (status, body) = http_get(addr, "/openapi.json").map_err(|e| e.to_string())?;
+    if status != 200 || !body.contains("/api/todos") || !body.contains("Todos.") {
+        return Err(format!("todo OpenAPI check failed: {status}"));
+    }
+    Ok(())
+}
+
+fn verify_todo_sse(addr: SocketAddr) -> Result<(), String> {
+    crate::todo_sse_smoke::verify(addr)
+}
+
+fn todo_id(body: &str) -> Result<u64, String> {
+    let value: serde_json::Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
+    value["id"]
+        .as_u64()
+        .ok_or_else(|| "created todo has no numeric id".to_owned())
+}
+
+fn header<'a>(reply: &'a HttpReply, name: &str) -> Option<&'a str> {
+    reply
+        .headers
+        .iter()
+        .find(|(key, _)| key == name)
+        .map(|(_, value)| value.as_str())
+}
 fn build_cli(root: &Path) -> Result<()> {
     let output = Command::new("cargo")
         .args(["build", "-p", "ayas-cli"])
@@ -356,11 +521,24 @@ fn free_port() -> Result<u16> {
 }
 
 fn http_get(addr: SocketAddr, path: &str) -> Result<(u16, String)> {
-    http_request(addr, "GET", path, None)
+    let reply = http_request(addr, "GET", path, None)?;
+    Ok((reply.status, reply.body))
 }
 
 fn http_post(addr: SocketAddr, path: &str, body: &str) -> Result<(u16, String)> {
-    http_request(addr, "POST", path, Some(body))
+    let reply = http_request(addr, "POST", path, Some(body))?;
+    Ok((reply.status, reply.body))
+}
+
+#[derive(Debug)]
+struct HttpReply {
+    status: u16,
+    headers: Vec<(String, String)>,
+    body: String,
+}
+
+fn http_reply(addr: SocketAddr, method: &str, path: &str, body: Option<&str>) -> Result<HttpReply> {
+    http_request(addr, method, path, body)
 }
 
 fn http_request(
@@ -368,7 +546,7 @@ fn http_request(
     method: &str,
     path: &str,
     body: Option<&str>,
-) -> Result<(u16, String)> {
+) -> Result<HttpReply> {
     let mut stream =
         TcpStream::connect_timeout(&addr, Duration::from_millis(500)).context("connect")?;
     stream.set_read_timeout(Some(Duration::from_secs(10)))?;
@@ -379,23 +557,26 @@ fn http_request(
     } else {
         ""
     };
-    write!(
-        stream,
-        "{method} {path} HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n{content_type}Content-Length: {}\r\n\r\n{payload}",
-        payload.len()
-    )
-    .context("write request")?;
+    write!(stream, "{method} {path} HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n{content_type}Content-Length: {}\r\n\r\n{payload}", payload.len()).context("write request")?;
     let mut raw = Vec::new();
     stream.read_to_end(&mut raw).context("read response")?;
     let text = String::from_utf8_lossy(&raw);
     let (head, body) = text.split_once("\r\n\r\n").unwrap_or((&text, ""));
-    let status = head
-        .lines()
+    let mut lines = head.lines();
+    let status = lines
         .next()
         .and_then(|line| line.split_whitespace().nth(1))
         .and_then(|code| code.parse::<u16>().ok())
         .unwrap_or(0);
-    Ok((status, body.to_owned()))
+    let headers = lines
+        .filter_map(|line| line.split_once(':'))
+        .map(|(key, value)| (key.to_ascii_lowercase(), value.trim().to_owned()))
+        .collect();
+    Ok(HttpReply {
+        status,
+        headers,
+        body: body.to_owned(),
+    })
 }
 
 fn log_error(message: String, log_path: &Path) -> anyhow::Error {

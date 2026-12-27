@@ -63,7 +63,7 @@ pub mod prelude {
     #[cfg(all(feature = "dom", not(feature = "ssr")))]
     pub use ayas_render_dom::ServerError;
     #[cfg(feature = "dom")]
-    pub use ayas_render_dom::{Dom, hydrate_root};
+    pub use ayas_render_dom::{Dom, fetch, hydrate_root};
     #[cfg(feature = "ssr")]
     pub use ayas_server::{
         Body, Next, RequestContext, Router, Server, ServerError, SseEvent, WsMessage, sse_channel,

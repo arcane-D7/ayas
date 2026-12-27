@@ -8,6 +8,7 @@ mod islands;
 mod report;
 mod schema;
 mod size;
+mod todo_sse_smoke;
 mod walk;
 mod workspace;
 
