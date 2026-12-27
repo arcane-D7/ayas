@@ -31,7 +31,8 @@ Status legend: **Accepted** (owner or architecture), **Proposed** (needs owner),
   `ayas-style`, `ayas-server`, `ayas-cache`, `ayas-assets`, `ayas-build`, `ayas-dev`,
   `ayas-platform`, `ayas-desktop`, `ayas-android`, `ayas-ios`, `ayas-test-support`).
   ⚠️ **Reservation is pending**: crates.io has no reservation API — a name is taken only by
-  publishing. Needs a crates.io API token (`cargo login`); then publish the placeholder crates.
+  publishing. Needs a crates.io API token (`cargo login`), then run
+  `tools/reserve-crates.sh` (publishes 0.0.1 placeholders for all `ayas-*` names).
 
 ## D-02 — View syntax: RSX
 
