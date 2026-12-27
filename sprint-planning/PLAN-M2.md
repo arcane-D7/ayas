@@ -26,7 +26,7 @@ CRUD, cache and SSE. `cargo xtask ci` stays green.
 | 20 | feat(macros): `#[controller]` + method attributes | ayas-macros, ayas-build | `#[controller("/api/..")] impl` registers methods through generated routes; tests | ✅ Complete, commit f6b6ccd |
 | 21 | feat(server): middleware | ayas-server, ayas-build | `Router::middleware(prefix, ..)` onion order from `app/middleware.rs`; header/401 tests | ✅ Complete, commit eafe8bf |
 | 22 | feat(server): SSE streaming + WebSocket helper | ayas-server | `Sse` channel streams `text/event-stream`; web socket upgrade path tested | ✅ Complete, commit 86f2a88 |
-| 23 | feat(cache): `ayas-cache`, `#[cache]`, revalidate, ISR page cache | ayas-cache, ayas-macros, ayas-server, ayas-build | cache hit/miss/stale headers, `revalidate_tag`/`revalidate_path`, page TTL cache | ✅ Complete |
+| 23 | feat(cache): `ayas-cache`, `#[cache]`, revalidate, ISR page cache | ayas-cache, ayas-macros, ayas-server, ayas-build | cache hit/miss/stale headers, `revalidate_tag`/`revalidate_path`, page TTL cache | ✅ Complete, commit 540d02f |
 | 24 | feat(server): OpenAPI document | ayas-macros, ayas-server, ayas-build | `/openapi.json` from controllers/routes with schemas; test validates shape | 🔄 Planned |
 | 25 | feat(primitives): Dialog + Menu | ayas-primitives | a11y-tree snapshots (open/closed) and keyboard behaviour tests | 🔄 Planned |
 | 26 | feat(primitives): Tabs + Tooltip + Disclosure | ayas-primitives | a11y-tree snapshots and behaviour tests | 🔄 Planned |
