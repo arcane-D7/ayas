@@ -50,5 +50,18 @@ let engine = StyleEngine::new(theme);
 let compiled = engine.compile(&["p-4".to_owned(), "bg-primary".to_owned()]);
 assert!(compiled.css.contains("--color-primary"));
 assert!(compiled.css.contains("padding: 1rem;"));
-assert!(compiled.unknown.is_empty());
 ```
+
+## Native style contract
+
+`StyleEngine::compile_native` lowers the utility declarations supported by the CSS
+engine into a typed `Style`. The native contract covers display and flex basics,
+spacing, sizing, colors, border width and radius, and text size, weight, line height,
+alignment and transform. Unsupported known declarations and variants are returned in
+`NativeCompiled::unsupported`; callers should surface `warnings()` as build warnings
+for native targets. Unknown utilities remain in `NativeCompiled::unknown`.
+
+CSS colors resolve `var(--token)` through `Theme::token`. Hex, rgb/rgba and oklch
+colors are converted to 8-bit sRGBA. Length parsing uses a fixed 16 px per rem
+baseline, independent of the theme spacing scale. Native values outside this subset,
+such as shadows and grid templates, are not lowered.

@@ -15,11 +15,17 @@
 
 mod engine;
 mod error;
+mod native;
 mod scanner;
 mod theme;
 mod utility;
 
 pub use engine::{Compiled, StyleEngine};
 pub use error::StyleError;
+pub use native::{
+    AlignItems, Color, Corners, Display, Edges, FlexDirection, FlexWrap, JustifyContent, Length,
+    NativeCompiled, Position, Style, TextAlign, TextTransform, UnsupportedClass, parse_color,
+    parse_length,
+};
 pub use scanner::scan_source;
 pub use theme::Theme;

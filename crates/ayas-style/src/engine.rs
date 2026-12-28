@@ -64,6 +64,46 @@ impl StyleEngine {
         }
     }
 
+    /// Compiles classes into the documented native style subset.
+    pub fn compile_native(&self, classes: &[String]) -> crate::native::NativeCompiled {
+        let mut result = crate::native::NativeCompiled::default();
+        let unique: BTreeSet<&str> = classes
+            .iter()
+            .map(String::as_str)
+            .filter(|class| !class.is_empty())
+            .collect();
+        for class in unique {
+            let (variants, base) = split_variants(class);
+            if !variants.is_empty() {
+                result.unsupported.push(crate::native::UnsupportedClass {
+                    class: class.to_owned(),
+                    reason: "variant".to_owned(),
+                });
+                continue;
+            }
+            let Some(declarations) = parse_utility(base, &self.theme) else {
+                result.unknown.push(class.to_owned());
+                continue;
+            };
+            let mut reason = None;
+            for (property, value) in declarations {
+                if let Err(why) =
+                    crate::native::lower::apply(&mut result.style, &property, &value, &self.theme)
+                {
+                    reason = Some(why);
+                    break;
+                }
+            }
+            if let Some(reason) = reason {
+                result.unsupported.push(crate::native::UnsupportedClass {
+                    class: class.to_owned(),
+                    reason,
+                });
+            }
+        }
+        result
+    }
+
     /// Compiles classes and fails when any class is unknown.
     pub fn compile_strict(&self, classes: &[String]) -> Result<String, StyleError> {
         let compiled = self.compile(classes);
@@ -109,7 +149,7 @@ fn build_rule(class: &str, theme: &Theme) -> Option<Rule> {
 }
 
 /// Splits `md:hover:bg-primary` into variants and the base utility.
-fn split_variants(class: &str) -> (Vec<&str>, &str) {
+pub(crate) fn split_variants(class: &str) -> (Vec<&str>, &str) {
     let mut variants = Vec::new();
     let mut depth = 0i32;
     let mut start = 0usize;
