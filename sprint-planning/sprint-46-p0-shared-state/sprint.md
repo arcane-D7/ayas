@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | `sprint-planning/PLAN-M3.6.md` |
 | **Depends On** | Sprint 45 (`ayas-fiber`) |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete, commit d8cada9 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
@@ -34,13 +34,13 @@
 | **Type** | Feature |
 | **Effective Effort** | M |
 | **Source Finding** | PLAN-M3.6 global state |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete, commit d8cada9 |
 
 #### Acceptance Criteria
 
-- [ ] New module `crates/ayas-fiber/src/global.rs` (keep `lib.rs` <= 600 lines: re-exports only in lib, implementation in global.rs) with `SharedSignal<T: Send + Sync + 'static>`: `SharedSignal::new(value)`, `get() -> T` (T: Clone), `with<R>(f)`, `set(value)`, `update(f)`, `version() -> u64`; `Send + Sync` static assertions in tests.
-- [ ] Values protected by `std::sync::RwLock` (poisoned lock handled without panics in lib; document strategy); writes bump a monotonic version; no `unsafe`; no thread-local state.
-- [ ] Tests: clone shared across 4 `std::thread`s doing concurrent `update` increments (final value equals sum, no lost updates), multiple threads `set` and read consistent values, version strictly increases per write, type is Send + Sync.
+- [x] New module `crates/ayas-fiber/src/global.rs` (keep `lib.rs` <= 600 lines: re-exports only in lib, implementation in global.rs) with `SharedSignal<T: Send + Sync + 'static>`: `SharedSignal::new(value)`, `get() -> T` (T: Clone), `with<R>(f)`, `set(value)`, `update(f)`, `version() -> u64`; `Send + Sync` static assertions in tests.
+- [x] Values protected by `std::sync::RwLock` (poisoned lock handled without panics in lib; document strategy); writes bump a monotonic version; no `unsafe`; no thread-local state.
+- [x] Tests: clone shared across 4 `std::thread`s doing concurrent `update` increments (final value equals sum, no lost updates), multiple threads `set` and read consistent values, version strictly increases per write, type is Send + Sync.
 
 ### S46-002: Bound signals, owner-thread effects and coalesced sync
 
@@ -52,15 +52,15 @@
 | **Type** | Feature |
 | **Effective Effort** | M |
 | **Source Finding** | PLAN-M3.6 local/global split |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete, commit d8cada9 |
 
 #### Acceptance Criteria
 
-- [ ] `Runtime::bind_shared<T: Send + Sync>(&self, &SharedSignal<T>) -> BoundSignal<T>` creates an `External` node owned by the current fiber; `BoundSignal::{get, with, id}` read through the shared cell and track the local node like a local signal (memos/effects depending on it re-run when synced); `BoundSignal` is Clone, local (`!Send` is fine), not Copy.
-- [ ] `Runtime::sync_external() -> bool` checks the versions of the runtime's external nodes, marks only changed ones dirty (memo propagation + effect queueing like a write), flushes once in an implicit batch, clears the runtime's pending flag, and returns whether anything was flushed. Multiple writes to one or several shared signals before a sync produce one effect run per affected effect.
-- [ ] `SharedSignal` writes notify registered runtime inboxes (`Weak<Inbox>` style, no leak after runtime drop): the runtime inbox holds an `AtomicBool` pending flag plus an optional waker callback set via `Runtime::set_waker(Box<dyn Fn() + Send + Sync>)`; the waker is called once when pending flips false to true and is not called again for further writes until the runtime syncs.
-- [ ] Fiber dispose removes the external node from the graph and unregisters watchers (no reruns after dispose; weak watchers pruned); dropping a runtime leaves shared cells alive and does not panic.
-- [ ] Tests: bind + effect reading shared; write from a spawned thread; owner waits on an mpsc channel signalled by the waker, calls `sync_external`, effect runs on the owner thread (assert captured thread id) with the new value exactly once; two runtimes bound to the same shared signal both wake; two signals written from a thread before one sync -> effect runs once; dead effect/fiber no leak/no rerun; no-waker polling path works.
+- [x] `Runtime::bind_shared<T: Send + Sync>(&self, &SharedSignal<T>) -> BoundSignal<T>` creates an `External` node owned by the current fiber; `BoundSignal::{get, with, id}` read through the shared cell and track the local node like a local signal (memos/effects depending on it re-run when synced); `BoundSignal` is Clone, local (`!Send` is fine), not Copy.
+- [x] `Runtime::sync_external() -> bool` checks the versions of the runtime's external nodes, marks only changed ones dirty (memo propagation + effect queueing like a write), flushes once in an implicit batch, clears the runtime's pending flag, and returns whether anything was flushed. Multiple writes to one or several shared signals before a sync produce one effect run per affected effect.
+- [x] `SharedSignal` writes notify registered runtime inboxes (`Weak<Inbox>` style, no leak after runtime drop): the runtime inbox holds an `AtomicBool` pending flag plus an optional waker callback set via `Runtime::set_waker(Box<dyn Fn() + Send + Sync>)`; the waker is called once when pending flips false to true and is not called again for further writes until the runtime syncs.
+- [x] Fiber dispose removes the external node from the graph and unregisters watchers (no reruns after dispose; weak watchers pruned); dropping a runtime leaves shared cells alive and does not panic.
+- [x] Tests: bind + effect reading shared; write from a spawned thread; owner waits on an mpsc channel signalled by the waker, calls `sync_external`, effect runs on the owner thread (assert captured thread id) with the new value exactly once; two runtimes bound to the same shared signal both wake; two signals written from a thread before one sync -> effect runs once; dead effect/fiber no leak/no rerun; no-waker polling path works.
 
 ### S46-003: Gate green, report committed, sprint status updated
 
@@ -72,13 +72,13 @@
 | **Type** | DevOps |
 | **Effective Effort** | XS |
 | **Source Finding** | Program rules (PLAN-M3.6.md) |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete, commit d8cada9 |
 
 #### Acceptance Criteria
 
-- [ ] `cargo xtask ci --report artifacts/m36/sprint-46.json` exits 0 on the VM (12 gates).
-- [ ] The report file is committed on `main`.
-- [ ] `PLAN-M3.6.md` and this file carry `✅ Complete, commit <hash>`.
+- [x] `cargo xtask ci --report artifacts/m36/sprint-46.json` exits 0 on the VM (12 gates).
+- [x] The report file is committed on `main`.
+- [x] `PLAN-M3.6.md` and this file carry `✅ Complete, commit <hash>`.
 
 ## Sprint Commit Message
 

@@ -44,7 +44,7 @@ can use worker threads only for pure computation when isolation allows it.
 | Sprint | Name | Type | Exit evidence | Status |
 | --- | --- | --- | --- | --- |
 | 45 | `ayas-fiber` core runtime and fiber tree | feat | independent `Runtime` instances, fibers as owner scopes with recursive dispose, local signals/memos/effects/batch parity, tests; `ayas-reactive` unchanged | ✅ Complete, commit e709995 |
-| 46 | Global shared state across threads | feat | `Send + Sync` shared signals/store, cross-thread writes with effects scheduled on the owner thread, batch coalescing, thread tests | 🔄 Planned |
+| 46 | Global shared state across threads | feat | `Send + Sync` shared signals/store, cross-thread writes with effects scheduled on the owner thread, batch coalescing, thread tests | ✅ Complete, commit d8cada9 |
 | 47 | Scheduler, executors and web adapter | feat | executor trait, current-thread + native pool executors, wasm microtask/frame executor in `ayas-render-dom`, phase-ordered commits, wakeups from shared state | 🔄 Planned |
 | 48 | Fine-grained DOM bindings on fibers | feat | text/attr/class bindings with equality guards, scoped block mount/dispose, listener cleanup, hydration adoption of existing nodes; operation counters in tests | 🔄 Planned |
 | 49 | Keyed lists, event batching and commit proof | feat | keyed list reconciliation moves existing nodes, automatic batch per event handler, DOM op counter tests prove minimal writes and gate template checks stay green | 🔄 Planned |
