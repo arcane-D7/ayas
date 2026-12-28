@@ -31,6 +31,7 @@ pub struct ProviderContext {
 /// Agent tool provider for one running Ayas development project.
 pub struct DevAgentProvider {
     root: PathBuf,
+    css_path: PathBuf,
     name: String,
     app_dir: String,
     host: String,
@@ -52,8 +53,10 @@ impl DevAgentProvider {
             logs,
             status,
         } = context;
+        let css_path = root.join(&config.css);
         Self {
             root,
+            css_path,
             name: config.name,
             app_dir: config.app_dir,
             host,
@@ -93,9 +96,9 @@ impl DevAgentProvider {
         routes
     }
 
+    /// Returns configured CSS design tokens, or an empty object when the file is missing.
     fn tokens(&self) -> Value {
-        let path = self.root.join("theme.css");
-        let Ok(text) = fs::read_to_string(path) else {
+        let Ok(text) = fs::read_to_string(&self.css_path) else {
             return json!({});
         };
         let mut result = serde_json::Map::new();

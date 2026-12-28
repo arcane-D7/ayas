@@ -61,9 +61,9 @@ impl Config {
             .and_then(toml::Value::as_str)
             .context("ayas.toml needs a `name` string")?
             .to_owned();
-        let app_dir = string_or(&value, "app_dir", "app");
-        let css = string_or(&value, "css", "theme.css");
-        let dev_host = string_or(&value, "dev_host", "127.0.0.1");
+        let app_dir = string_or(&value, "app_dir", "app")?;
+        let css = string_or(&value, "css", "theme.css")?;
+        let dev_host = string_or(&value, "dev_host", "127.0.0.1")?;
         let dev_port = match value.get("dev_port") {
             Some(port) => {
                 let port = port.as_integer().context("dev_port must be an integer")?;
@@ -80,12 +80,7 @@ impl Config {
             .context("debounce_ms must not be negative")?,
             None => 80,
         };
-        let budget = value
-            .get("budget")
-            .cloned()
-            .map(toml::Value::try_into)
-            .transpose()?
-            .unwrap_or_default();
+        let budget = parse_budget(value.get("budget"))?;
         Ok(Self {
             name,
             app_dir,
@@ -98,12 +93,49 @@ impl Config {
     }
 }
 
-fn string_or(value: &toml::Value, key: &str, default: &str) -> String {
-    value
-        .get(key)
-        .and_then(toml::Value::as_str)
-        .unwrap_or(default)
-        .to_owned()
+fn string_or(value: &toml::Value, key: &str, default: &str) -> Result<String> {
+    match value.get(key) {
+        None => Ok(default.to_owned()),
+        Some(value) => value
+            .as_str()
+            .map(str::to_owned)
+            .with_context(|| format!("ayas.toml: {key} must be a string")),
+    }
+}
+
+fn parse_budget(value: Option<&toml::Value>) -> Result<BudgetConfig> {
+    let Some(value) = value else {
+        return Ok(BudgetConfig::default());
+    };
+    let table = value
+        .as_table()
+        .context("ayas.toml: budget must be a table")?;
+    for key in table.keys() {
+        if key != "max_mb" && key != "warn_mb" {
+            anyhow::bail!("ayas.toml: unknown budget key `{key}`");
+        }
+    }
+    let defaults = BudgetConfig::default();
+    let max_mb = positive_budget_value(table.get("max_mb"), "max_mb", defaults.max_mb)?;
+    let warn_mb = positive_budget_value(table.get("warn_mb"), "warn_mb", defaults.warn_mb)?;
+    anyhow::ensure!(
+        warn_mb <= max_mb,
+        "ayas.toml: budget warn_mb ({warn_mb}) must be <= max_mb ({max_mb})"
+    );
+    Ok(BudgetConfig { max_mb, warn_mb })
+}
+
+fn positive_budget_value(value: Option<&toml::Value>, key: &str, default: u64) -> Result<u64> {
+    let Some(value) = value else {
+        return Ok(default);
+    };
+    let integer = value
+        .as_integer()
+        .with_context(|| format!("ayas.toml: budget {key} must be a positive integer"))?;
+    u64::try_from(integer)
+        .ok()
+        .filter(|number| *number >= 1)
+        .with_context(|| format!("ayas.toml: budget {key} must be a positive integer"))
 }
 
 #[cfg(test)]
@@ -160,5 +192,54 @@ mod tests {
     fn rejects_a_bad_port() {
         assert!(Config::parse("name = \"x\"\ndev_port = -1\n").is_err());
         assert!(Config::parse("name = \"x\"\ndev_port = 70000\n").is_err());
+    }
+
+    #[test]
+    fn rejects_non_string_path_fields_with_key_names() {
+        for (key, value) in [("app_dir", "7"), ("css", "false"), ("dev_host", "[]")] {
+            let error = Config::parse(&format!("name = \"x\"\n{key} = {value}\n"))
+                .expect_err("wrong type should fail");
+            assert!(
+                error
+                    .to_string()
+                    .contains(&format!("{key} must be a string"))
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_unknown_and_invalid_budget_values() {
+        for budget in [
+            "extra = 1",
+            "max_mb = 0",
+            "max_mb = -1",
+            "max_mb = \"large\"",
+            "warn_mb = 0",
+            "warn_mb = -2",
+            "warn_mb = \"small\"",
+        ] {
+            let error = Config::parse(&format!("name = \"x\"\n[budget]\n{budget}\n"))
+                .expect_err("invalid budget should fail");
+            assert!(error.to_string().contains("budget"), "{error}");
+        }
+    }
+
+    #[test]
+    fn rejects_warning_above_max_and_accepts_equal_boundary() {
+        let error = Config::parse("name = \"x\"\n[budget]\nmax_mb = 8\nwarn_mb = 9\n")
+            .expect_err("warn above max should fail");
+        assert!(error.to_string().contains("warn_mb (9)"));
+        assert!(error.to_string().contains("max_mb (8)"));
+        let config = Config::parse("name = \"x\"\n[budget]\nmax_mb = 8\nwarn_mb = 8\n")
+            .expect("equal values are valid");
+        assert_eq!(config.budget.max_mb, config.budget.warn_mb);
+    }
+
+    #[test]
+    fn ignores_unknown_top_level_keys_and_keeps_partial_budget_defaults() {
+        let config = Config::parse("name = \"x\"\ncustom = 1\n[budget]\nmax_mb = 2048\n")
+            .expect("unknown top-level key is ignored");
+        assert_eq!(config.budget.max_mb, 2048);
+        assert_eq!(config.budget.warn_mb, 1024);
     }
 }

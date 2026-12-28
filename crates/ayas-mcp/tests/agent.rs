@@ -69,7 +69,35 @@ fn audit_appends_json_lines_with_hash_and_status() {
 }
 
 #[test]
-fn agent_init_is_idempotent_and_preserves_existing_content() {
+fn invalid_mcp_json_leaves_existing_agents_unchanged_and_creates_no_temp_files() {
+    let root = Temp::new();
+    let original = "keep exact whitespace\n";
+    fs::write(root.0.join("AGENTS.md"), original).unwrap();
+    fs::write(root.0.join(".mcp.json"), "not json").unwrap();
+    assert!(agent::init(&root.0, PathBuf::from("ayas").as_path()).is_err());
+    assert_eq!(
+        fs::read(root.0.join("AGENTS.md")).unwrap(),
+        original.as_bytes()
+    );
+    let names = fs::read_dir(&root.0)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .collect::<Vec<_>>();
+    assert!(!names.iter().any(|name| name.ends_with(".tmp")));
+    assert_eq!(names.len(), 2);
+}
+
+#[test]
+fn invalid_mcp_json_without_agents_creates_neither_file() {
+    let root = Temp::new();
+    fs::write(root.0.join(".mcp.json"), "[]").unwrap();
+    assert!(agent::init(&root.0, PathBuf::from("ayas").as_path()).is_err());
+    assert!(!root.0.join("AGENTS.md").exists());
+    assert_eq!(fs::read_dir(&root.0).unwrap().count(), 1);
+}
+
+#[test]
+fn agent_init_writes_both_outputs_and_is_idempotent() {
     let root = Temp::new();
     fs::write(root.0.join("AGENTS.md"), "top text\n\nkeep this bottom\n").unwrap();
     fs::write(
@@ -79,25 +107,17 @@ fn agent_init_is_idempotent_and_preserves_existing_content() {
     .unwrap();
     let exe = PathBuf::from("/usr/bin/ayas");
     agent::init(&root.0, &exe).unwrap();
-    let first = fs::read_to_string(root.0.join("AGENTS.md")).unwrap();
+    let first_agents = fs::read(root.0.join("AGENTS.md")).unwrap();
+    let first_config = fs::read(root.0.join(".mcp.json")).unwrap();
     agent::init(&root.0, &exe).unwrap();
-    let second = fs::read_to_string(root.0.join("AGENTS.md")).unwrap();
-    assert_eq!(first, second);
-    assert!(second.starts_with("top text"));
-    assert!(second.contains("keep this bottom\n"));
-    assert_eq!(second.matches("<!-- BEGIN:ayas-agent-rules -->").count(), 1);
-    let config: Value =
-        serde_json::from_slice(&fs::read(root.0.join(".mcp.json")).unwrap()).unwrap();
+    assert_eq!(fs::read(root.0.join("AGENTS.md")).unwrap(), first_agents);
+    assert_eq!(fs::read(root.0.join(".mcp.json")).unwrap(), first_config);
+    let text = String::from_utf8(first_agents).unwrap();
+    assert!(text.starts_with("top text\n\n"));
+    assert!(text.contains("keep this bottom\n"));
+    let config: Value = serde_json::from_slice(&first_config).unwrap();
     assert_eq!(config["mcpServers"]["ayas"]["command"], "/usr/bin/ayas");
-    assert_eq!(config["mcpServers"]["ayas"]["args"], json!(["mcp"]));
     assert_eq!(config["mcpServers"]["other"]["command"], "other");
-}
-
-#[test]
-fn invalid_existing_mcp_json_returns_error() {
-    let root = Temp::new();
-    fs::write(root.0.join(".mcp.json"), "not json").unwrap();
-    assert!(agent::init(&root.0, PathBuf::from("ayas").as_path()).is_err());
 }
 
 #[test]

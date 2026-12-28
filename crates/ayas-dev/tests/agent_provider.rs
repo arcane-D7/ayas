@@ -45,20 +45,31 @@ fn config() -> Config {
         budget: BudgetConfig::default(),
     }
 }
-fn provider(
+fn provider_with_css(
     root: PathBuf,
+    css: &str,
     logs: Arc<Mutex<VecDeque<String>>>,
     status: Arc<Mutex<HmrStatus>>,
 ) -> DevAgentProvider {
+    let mut config = config();
+    config.css = css.into();
     DevAgentProvider::new(ProviderContext {
         root,
-        config: config(),
+        config,
         host: "127.0.0.1".into(),
         port: 3030,
         hmr_port: Arc::new(AtomicU16::new(4321)),
         logs,
         status,
     })
+}
+
+fn provider(
+    root: PathBuf,
+    logs: Arc<Mutex<VecDeque<String>>>,
+    status: Arc<Mutex<HmrStatus>>,
+) -> DevAgentProvider {
+    provider_with_css(root, "theme.css", logs, status)
 }
 fn call(provider: &DevAgentProvider, name: &str, args: Value) -> Value {
     provider.call(name, &args).unwrap()
@@ -130,6 +141,30 @@ fn provider_reads_routes_controller_tokens_logs_and_status() {
         call(&provider, "get_errors", json!({}))[0]["message"],
         "broken"
     );
+}
+
+#[test]
+fn configured_css_path_is_used_and_missing_file_returns_empty_object() {
+    let root = Temp::new();
+    std::fs::write(root.0.join("tokens.css"), ":root {\n --custom: teal;\n}").unwrap();
+    let logs = Arc::new(Mutex::new(VecDeque::new()));
+    let status = Arc::new(Mutex::new(HmrStatus {
+        state: "ok".into(),
+        errors: Vec::new(),
+        warnings: Vec::new(),
+    }));
+    let custom = provider_with_css(
+        root.0.clone(),
+        "tokens.css",
+        Arc::clone(&logs),
+        Arc::clone(&status),
+    );
+    assert_eq!(
+        call(&custom, "get_design_tokens", json!({}))["custom"],
+        "teal"
+    );
+    let missing = provider_with_css(root.0.clone(), "missing.css", logs, status);
+    assert_eq!(call(&missing, "get_design_tokens", json!({})), json!({}));
 }
 
 struct Stub;
