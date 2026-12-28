@@ -5,8 +5,8 @@ use std::rc::Rc;
 
 use ayas_core::{Attr, Node};
 use ayas_render_ssr::{
-    hole_swap_chunk, render, render_document_shell, render_document_stream, render_shell,
-    render_stream,
+    hole_swap_chunk, render, render_document_shell, render_document_shell_plan,
+    render_document_stream, render_fragment, render_shell, render_stream,
 };
 
 fn text(value: &'static str) -> Node {
@@ -37,6 +37,25 @@ fn stream_shell_has_fallbacks_and_holes_have_content_in_depth_first_order() {
         output.holes,
         vec![(0, "done-a".to_owned()), (1, "done-b".to_owned())]
     );
+}
+
+#[test]
+fn shell_plan_reports_nested_holes_depth_first_and_fragment_escapes_without_doctype() {
+    let nested = Node::suspense(text("inner wait"), || text("inner content"));
+    let node = Node::fragment(vec![
+        Node::suspense(Node::fragment(vec![text("outer wait"), nested]), || {
+            text("outer content")
+        }),
+        Node::suspense(text("last wait"), || text("last content")),
+    ]);
+    let plan = render_document_shell_plan(&node);
+    assert_eq!(plan.hole_ids, vec![0, 1, 2]);
+    assert_eq!(plan.html, render_document_shell(&node));
+    assert_eq!(
+        render_fragment(&Node::text("<hello> & \"world\"")),
+        "&lt;hello&gt; &amp; \"world\""
+    );
+    assert!(!render_fragment(&text("fragment")).contains("DOCTYPE"));
 }
 
 #[test]

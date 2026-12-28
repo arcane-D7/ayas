@@ -21,6 +21,7 @@ mod render;
 
 pub use escape::{escape_attribute, escape_text, write_escaped_attribute, write_escaped_text};
 pub use render::{
-    StreamOutput, hole_swap_chunk, render, render_document, render_document_shell,
-    render_document_stream, render_shell, render_stream, write_node,
+    ShellPlan, StreamOutput, hole_swap_chunk, render, render_document, render_document_shell,
+    render_document_shell_plan, render_document_stream, render_fragment, render_shell,
+    render_stream, write_node,
 };

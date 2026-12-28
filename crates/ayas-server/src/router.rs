@@ -1,7 +1,10 @@
 //! Route registration builder.
 
+use std::future::Future;
 use std::path::PathBuf;
+use std::pin::Pin;
 use std::sync::Arc;
+use std::time::Duration;
 
 use ayas_core::Node;
 use http::{Method, Response};
@@ -12,6 +15,66 @@ use crate::error::ServerError;
 use crate::middleware::Next;
 
 use crate::ws::{WsFuture, WsSocket};
+
+pub(crate) type PprAsyncHandler =
+    Arc<dyn Fn(&RequestContext) -> Result<PprPage, ServerError> + Send + Sync>;
+
+/// One server-side async hole that resolves to HTML or a descriptive error.
+pub struct AsyncHole {
+    pub(crate) future: Pin<Box<dyn Future<Output = Result<String, String>> + Send + 'static>>,
+}
+
+impl AsyncHole {
+    /// Wraps a Send future producing a hole's HTML fragment.
+    pub fn new(future: impl Future<Output = Result<String, String>> + Send + 'static) -> Self {
+        Self {
+            future: Box::pin(future),
+        }
+    }
+}
+
+/// A shell node and async hole futures corresponding to its suspense placeholders.
+pub struct PprPage {
+    pub(crate) shell: Node,
+    pub(crate) holes: Vec<AsyncHole>,
+    pub(crate) timeout: Duration,
+}
+
+/// Default timeout applied independently to each async PPR hole.
+pub const DEFAULT_PPR_HOLE_TIMEOUT: Duration = Duration::from_secs(10);
+
+impl PprPage {
+    /// Creates a PPR page with no holes and the default hole timeout.
+    pub fn new(shell: Node) -> Self {
+        Self {
+            shell,
+            holes: Vec::new(),
+            timeout: DEFAULT_PPR_HOLE_TIMEOUT,
+        }
+    }
+
+    /// Adds a Send future producing an HTML fragment. Await data first, then render
+    /// locally constructed nodes with `ayas_render_ssr::render_fragment` if needed.
+    pub fn hole(
+        mut self,
+        future: impl Future<Output = Result<String, String>> + Send + 'static,
+    ) -> Self {
+        self.holes.push(AsyncHole::new(future));
+        self
+    }
+
+    /// Adds a pre-boxed async hole and returns the page builder.
+    pub fn hole_boxed(mut self, hole: AsyncHole) -> Self {
+        self.holes.push(hole);
+        self
+    }
+
+    /// Sets the independent timeout for every hole.
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.timeout = timeout;
+        self
+    }
+}
 
 pub(crate) type WsHandler = Arc<dyn Fn(&RequestContext, WsSocket) -> WsFuture + Send + Sync>;
 
@@ -26,6 +89,7 @@ pub(crate) type ApiHandler =
 #[derive(Clone)]
 pub(crate) enum Handler {
     Page(PageHandler),
+    PprAsyncPage(PprAsyncHandler),
     PprPage(PageHandler),
     Api(ApiHandler),
     PageCached(PageHandler, std::time::Duration),
@@ -81,6 +145,21 @@ impl Router {
             method: Method::GET,
             pattern: pattern.to_owned(),
             handler: Handler::PprPage(Arc::new(handler)),
+        });
+        self
+    }
+
+    /// Registers an asynchronous PPR page. The shell streams first; Send HTML futures
+    /// resolve concurrently, with independent 10 second default timeouts and error chunks.
+    pub fn page_ppr_async(
+        mut self,
+        pattern: &str,
+        handler: impl Fn(&RequestContext) -> Result<PprPage, ServerError> + Send + Sync + 'static,
+    ) -> Self {
+        self.entries.push(Entry {
+            method: Method::GET,
+            pattern: pattern.to_owned(),
+            handler: Handler::PprAsyncPage(Arc::new(handler)),
         });
         self
     }

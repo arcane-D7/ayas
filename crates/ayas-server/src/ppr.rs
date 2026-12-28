@@ -1,5 +1,7 @@
 //! PPR response streaming and shell rendering helpers.
 
+pub use crate::router::{AsyncHole, DEFAULT_PPR_HOLE_TIMEOUT, PprPage};
+
 use std::convert::Infallible;
 
 use axum::body::{Body as AxumBody, Bytes};
@@ -14,8 +16,8 @@ use crate::server::Server;
 
 /// Runs the page handler synchronously, then renders the shell and eagerly evaluates
 /// all holes before creating the infallible response stream. Handler errors are returned
-/// to dispatch and become normal 500 responses without PPR stream headers. Async hole
-/// data is deferred to M4.
+/// to dispatch and become normal 500 responses without PPR stream headers. This sync
+/// contract is unchanged; use `Router::page_ppr_async` for deferred Send HTML futures.
 pub(crate) fn ppr_response(
     handler: &PageHandler,
     context: &RequestContext,

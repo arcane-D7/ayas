@@ -29,9 +29,16 @@ pub use ayas_render_dom::ServerError;
 pub use ayas_render_dom::persist::{clear_persisted, persisted_signal};
 #[cfg(feature = "ssr")]
 pub use ayas_render_ssr::{
-    StreamOutput, hole_swap_chunk, render, render_document, render_document_shell,
-    render_document_stream, render_shell, render_stream, write_node,
+    ShellPlan, StreamOutput, hole_swap_chunk, render, render_document, render_document_shell,
+    render_document_shell_plan, render_document_stream, render_fragment, render_shell,
+    render_stream, write_node,
 };
+#[cfg(feature = "ssr")]
+pub mod ppr {
+    //! Async PPR page builder types.
+    pub use ayas_server::ppr::{AsyncHole, DEFAULT_PPR_HOLE_TIMEOUT, PprPage};
+}
+
 #[cfg(feature = "ssr")]
 pub use ayas_server::http;
 #[cfg(feature = "ssr")]

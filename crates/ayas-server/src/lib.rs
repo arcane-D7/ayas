@@ -28,7 +28,9 @@ mod middleware;
 /// OpenAPI document generation for registered route descriptions.
 pub mod openapi;
 mod page_cache;
-mod ppr;
+/// PPR response helpers and async hole types.
+pub mod ppr;
+mod ppr_async;
 mod router;
 mod server;
 mod sse;

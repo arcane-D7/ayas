@@ -323,7 +323,10 @@ fn dispatch_ready(
     let matched = path_matches.iter().find_map(|(entry, params)| {
         let is_page = matches!(
             entry.handler,
-            Handler::Page(_) | Handler::PprPage(_) | Handler::PageCached(_, _)
+            Handler::Page(_)
+                | Handler::PprPage(_)
+                | Handler::PprAsyncPage(_)
+                | Handler::PageCached(_, _)
         );
         let method_matches = entry.method == method
             || (method == Method::HEAD && entry.method == Method::GET && is_page);
@@ -369,7 +372,10 @@ fn method_mismatch(
             entry,
             matches!(
                 entry.handler,
-                Handler::Page(_) | Handler::PprPage(_) | Handler::PageCached(_, _)
+                Handler::Page(_)
+                    | Handler::PprPage(_)
+                    | Handler::PprAsyncPage(_)
+                    | Handler::PageCached(_, _)
             ),
         );
     }
@@ -434,6 +440,9 @@ fn terminal_entry(
                 http::HeaderValue::from_static("text/html; charset=utf-8"),
             );
             Ok(response)
+        }
+        Handler::PprAsyncPage(handler) => {
+            crate::ppr_async::ppr_response_async(handler, context, inner.hmr_url.as_deref())
         }
         Handler::PprPage(handler) => {
             crate::ppr::ppr_response(handler, context, inner.hmr_url.as_deref())

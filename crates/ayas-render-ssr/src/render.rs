@@ -70,11 +70,35 @@ pub fn render_document_stream(node: &Node) -> StreamOutput {
     output
 }
 
-/// Renders a shell and prefixes it with a document type declaration.
+/// Renders a node tree as an HTML fragment without a document type declaration.
+pub fn render_fragment(node: &Node) -> String {
+    render(node)
+}
+
+/// The HTML shell and depth-first ids of its pending suspense placeholders.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ShellPlan {
+    /// Document shell HTML including its doctype.
+    pub html: String,
+    /// Hole ids in the order placeholders appear in the shell.
+    pub hole_ids: Vec<usize>,
+}
+
+/// Renders a document shell and returns its pending suspense ids in depth-first order.
+pub fn render_document_shell_plan(node: &Node) -> ShellPlan {
+    let mut html = String::from(DOCTYPE);
+    let mut state = RenderState::default();
+    let mut pending = Vec::new();
+    let _ = write_plan(node, &mut html, &mut state, &mut pending);
+    ShellPlan {
+        html,
+        hole_ids: pending.into_iter().map(|(id, _)| id).collect(),
+    }
+}
+
+/// Renders a document shell and prefixes it with a document type declaration.
 pub fn render_document_shell(node: &Node) -> String {
-    let mut shell = render_shell(node);
-    shell.insert_str(0, DOCTYPE);
-    shell
+    render_document_shell_plan(node).html
 }
 
 /// Builds the exact template-and-script chunk that replaces one shell hole.
