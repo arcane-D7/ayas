@@ -38,6 +38,8 @@ pub const ALLOWED_SAME_LAYER: &[(&str, &str)] = &[
     ("ayas-render-dom", "ayas-fiber"),
     // Scene operations consume native style values from the style peer crate.
     ("ayas-scene", "ayas-style"),
+    // The GPU renderer consumes ordered scene display lists.
+    ("ayas-gpu", "ayas-scene"),
     // The CLI calls into the build crate (review 4.1: CLI depends on build).
     ("ayas-cli", "ayas-build"),
     // CLI orchestration is housed separately from argument parsing and scaffolding.

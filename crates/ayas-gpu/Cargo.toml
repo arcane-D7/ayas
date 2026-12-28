@@ -1,0 +1,27 @@
+[package]
+name = "ayas-gpu"
+description = "Headless wgpu renderer for Ayas scenes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+gpu-tests = []
+
+[dependencies]
+ayas-scene = { path = "../ayas-scene" }
+ayas-platform = { path = "../ayas-platform" }
+wgpu = "31"
+pollster = "1"
+bytemuck = { version = "1", features = ["derive"] }
+
+[[test]]
+name = "headless"
+path = "tests/headless.rs"
+required-features = ["gpu-tests"]
