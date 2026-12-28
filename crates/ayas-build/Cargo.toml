@@ -13,3 +13,4 @@ workspace = true
 [dependencies]
 ayas-router = { path = "../ayas-router" }
 thiserror = "2"
+sha2 = { version = "0.10", default-features = false }

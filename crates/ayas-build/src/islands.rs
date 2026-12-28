@@ -38,6 +38,8 @@ pub struct IslandsOutcome {
     pub islands: usize,
     /// Generated public files (`islands.js`, `islands_bg.wasm`, `islands-init.js`).
     pub outputs: Vec<PathBuf>,
+    /// Whether outputs were restored from the content-addressed cache.
+    pub cached: bool,
 }
 
 /// Scans `app/` (including `_private` folders) and `components/` for `#[island]`.
@@ -189,6 +191,59 @@ web-sys = {{ version = "0.3.108", features = ["Document", "Element", "Node", "No
     )
 }
 
+/// Computes the islands bundle cache key from generated and framework inputs.
+pub fn islands_cache_key(
+    islands: &[Island],
+    generated_source: &str,
+    facade: &Path,
+    release: bool,
+) -> String {
+    let mut parts = vec![
+        env!("CARGO_PKG_VERSION").as_bytes().to_vec(),
+        vec![u8::from(release)],
+        facade.display().to_string().into_bytes(),
+    ];
+    let mut island_paths: Vec<_> = islands.iter().map(|island| island.path.clone()).collect();
+    island_paths.sort();
+    island_paths.dedup();
+    for path in island_paths {
+        parts.push(path.display().to_string().into_bytes());
+        parts.push(fs::read(path).unwrap_or_default());
+    }
+    parts.push(generated_source.as_bytes().to_vec());
+    if let Some(crates) = facade.parent() {
+        collect_framework_sources(crates, crates, &mut parts);
+    }
+    let refs: Vec<&[u8]> = parts.iter().map(Vec::as_slice).collect();
+    crate::cache::hash_bytes(&refs)
+}
+
+fn collect_framework_sources(root: &Path, dir: &Path, parts: &mut Vec<Vec<u8>>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            if !matches!(
+                path.file_name().and_then(|name| name.to_str()),
+                Some("target" | ".ayas" | ".git")
+            ) {
+                collect_framework_sources(root, &path, parts);
+            }
+        } else if matches!(
+            path.file_name().and_then(|name| name.to_str()),
+            Some("Cargo.toml")
+        ) || path.extension().and_then(|ext| ext.to_str()) == Some("rs")
+        {
+            if let Ok(relative) = path.strip_prefix(root) {
+                parts.push(relative.display().to_string().into_bytes());
+            }
+            parts.push(fs::read(path).unwrap_or_default());
+        }
+    }
+}
+
 /// Generates the islands wasm crate, builds it for `wasm32-unknown-unknown` and runs
 /// `wasm-bindgen --target web` into `.ayas/public`.
 pub fn build_islands(
@@ -204,7 +259,15 @@ pub fn build_islands(
             built: false,
             islands: 0,
             outputs: Vec::new(),
+            cached: false,
         });
+    }
+    let generated = generate_islands_source(&islands);
+    let key = islands_cache_key(&islands, &generated, facade, release);
+    let out_dir = root.join(".ayas/public");
+    let output_names = ["islands.js", "islands_bg.wasm", "islands-init.js"];
+    if let Some(outputs) = restore_cached_islands(&out_dir, &key, &output_names, islands.len())? {
+        return Ok(outputs);
     }
     let gen_dir = write_islands_crate(root, &islands, facade)?;
     run_cargo(&gen_dir, release, target_dir)?;
@@ -232,11 +295,58 @@ pub fn build_islands(
             )));
         }
     }
+    store_islands_outputs(&key, &output_names, &outputs);
     Ok(IslandsOutcome {
         built: true,
         islands: islands.len(),
         outputs,
+        cached: false,
     })
+}
+
+fn store_islands_outputs(key: &str, names: &[&str; 3], outputs: &[PathBuf]) {
+    for (name, path) in names.iter().zip(outputs) {
+        let result = fs::read(path).and_then(|bytes| {
+            crate::cache::store(
+                &crate::cache::hash_bytes(&[key.as_bytes(), name.as_bytes()]),
+                &bytes,
+            )
+        });
+        if let Err(error) = result {
+            eprintln!("warning: failed to cache islands output: {error}");
+        }
+    }
+}
+
+fn restore_cached_islands(
+    out_dir: &Path,
+    key: &str,
+    names: &[&str; 3],
+    islands: usize,
+) -> Result<Option<IslandsOutcome>, BuildError> {
+    let cached: Option<Vec<Vec<u8>>> = names
+        .iter()
+        .map(|name| {
+            crate::cache::load(&crate::cache::hash_bytes(&[
+                key.as_bytes(),
+                name.as_bytes(),
+            ]))
+        })
+        .collect();
+    let Some(blobs) = cached else {
+        return Ok(None);
+    };
+    fs::create_dir_all(out_dir)?;
+    let outputs: Vec<PathBuf> = names.iter().map(|name| out_dir.join(name)).collect();
+    for (path, bytes) in outputs.iter().zip(blobs) {
+        fs::write(path, bytes)?;
+    }
+    Ok(Some(IslandsOutcome {
+        built: true,
+        cached: true,
+        islands,
+        outputs,
+    }))
 }
 
 fn write_islands_crate(
@@ -347,6 +457,29 @@ fn tail(stderr: &[u8]) -> String {
 #[allow(clippy::expect_used, clippy::unwrap_used)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn islands_key_changes_with_generated_and_file_sources() {
+        let root = std::env::temp_dir().join(format!("ayas-island-key-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("crates/ayas/src")).unwrap();
+        let source = root.join("app.rs");
+        fs::write(&source, "first").unwrap();
+        let facade = root.join("crates/ayas");
+        let islands = vec![Island {
+            id: "x".to_owned(),
+            fn_name: "x".to_owned(),
+            path: source.clone(),
+        }];
+        let base = islands_cache_key(&islands, "generated", &facade, false);
+        assert_ne!(base, islands_cache_key(&islands, "changed", &facade, false));
+        fs::write(&source, "second").unwrap();
+        assert_ne!(
+            base,
+            islands_cache_key(&islands, "generated", &facade, false)
+        );
+        let _ = fs::remove_dir_all(root);
+    }
 
     #[test]
     fn scans_island_functions() {

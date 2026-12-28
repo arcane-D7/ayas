@@ -17,6 +17,8 @@ pub struct CssOutput {
     pub unknown: Vec<String>,
     /// Number of source files scanned.
     pub scanned_files: usize,
+    /// Whether this stylesheet was restored from the content cache.
+    pub cache_hit: bool,
 }
 
 /// Compiles `theme.css` and every scanned class attribute of the project.
@@ -48,20 +50,88 @@ pub fn compile(root: &Path, config: &Config) -> Result<CssOutput> {
         css: compiled.css,
         unknown: compiled.unknown,
         scanned_files,
+        cache_hit: false,
     })
 }
 
-/// Compiles the CSS, writes `.ayas/style.css` and prints unknown-class warnings.
+/// Compiles CSS, using the configured content-addressed cache.
 pub fn generate(root: &Path, config: &Config) -> Result<CssOutput> {
-    let output = compile(root, config)?;
-    let dir = root.join(".ayas/public");
-    fs::create_dir_all(&dir).with_context(|| format!("failed to create {}", dir.display()))?;
-    let path = dir.join("style.css");
-    fs::write(&path, &output.css).with_context(|| format!("failed to write {}", path.display()))?;
+    generate_with_cache(root, config, &ayas_build::cache::cache_root())
+}
+
+/// Compiles CSS using an injectable cache directory for deterministic tests.
+pub fn generate_with_cache(root: &Path, config: &Config, cache_dir: &Path) -> Result<CssOutput> {
+    let key = css_cache_key(root, config)?;
+    if let Some(bytes) = ayas_build::cache::load_in(cache_dir, &key) {
+        let output = CssOutput {
+            css: String::from_utf8_lossy(&bytes).into_owned(),
+            unknown: Vec::new(),
+            scanned_files: 0,
+            cache_hit: true,
+        };
+        write_css(root, &output.css)?;
+        return Ok(output);
+    }
+    let mut output = compile(root, config)?;
+    write_css(root, &output.css)?;
+    if let Err(error) = ayas_build::cache::store_in(cache_dir, &key, output.css.as_bytes()) {
+        eprintln!("warning: failed to store CSS cache entry: {error}");
+    }
+    output.cache_hit = false;
     for class in &output.unknown {
         eprintln!("warning: unknown class `{class}`");
     }
     Ok(output)
+}
+
+fn write_css(root: &Path, css: &str) -> Result<()> {
+    let dir = root.join(".ayas/public");
+    fs::create_dir_all(&dir).with_context(|| format!("failed to create {}", dir.display()))?;
+    let path = dir.join("style.css");
+    fs::write(&path, css).with_context(|| format!("failed to write {}", path.display()))
+}
+
+fn css_cache_key(root: &Path, config: &Config) -> Result<String> {
+    let theme = fs::read(root.join(&config.css)).unwrap_or_default();
+    let mut paths = Vec::new();
+    for dir in [config.app_dir.as_str(), "src", "components"] {
+        collect_cache_sources(&root.join(dir), &mut paths);
+    }
+    paths.sort();
+    let mut owned = vec![theme];
+    for path in paths {
+        let relative = path
+            .strip_prefix(root)
+            .unwrap_or(&path)
+            .to_string_lossy()
+            .into_owned();
+        owned.push(relative.into_bytes());
+        owned.push(fs::read(path)?);
+    }
+    let parts: Vec<&[u8]> = owned.iter().map(Vec::as_slice).collect();
+    Ok(ayas_build::cache::hash_bytes(&parts))
+}
+
+fn collect_cache_sources(dir: &Path, paths: &mut Vec<std::path::PathBuf>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            if !matches!(
+                path.file_name().and_then(|name| name.to_str()),
+                Some("target" | ".ayas" | ".git")
+            ) {
+                collect_cache_sources(&path, paths);
+            }
+        } else if matches!(
+            path.extension().and_then(|ext| ext.to_str()),
+            Some("rs" | "css")
+        ) {
+            paths.push(path);
+        }
+    }
 }
 
 fn walk_sources(dir: &Path, visit: &mut impl FnMut(&Path)) {
@@ -174,6 +244,31 @@ mod tests {
         let css = fs::read_to_string(project.root.join(".ayas/public/style.css")).expect("css");
         assert!(css.contains(".mx-auto"));
         assert!(css.contains("margin-inline: auto;"));
+    }
+
+    #[test]
+    fn generate_cache_hits_and_invalidates_inputs() {
+        let project = TempProject::new("cache");
+        let cache = project.root.join("cache");
+        project.write("theme.css", "@theme { --color-primary: red; }");
+        project.write("app/page.rs", r#"<div class="p-2"></div>"#);
+        let first = generate_with_cache(&project.root, &config(), &cache).expect("first");
+        let second = generate_with_cache(&project.root, &config(), &cache).expect("second");
+        assert!(!first.cache_hit);
+        assert!(second.cache_hit);
+        assert_eq!(first.css, second.css);
+        project.write("theme.css", "@theme { --color-primary: blue; }");
+        assert!(
+            !generate_with_cache(&project.root, &config(), &cache)
+                .expect("theme change")
+                .cache_hit
+        );
+        project.write("app/page.rs", r#"<div class="p-3"></div>"#);
+        assert!(
+            !generate_with_cache(&project.root, &config(), &cache)
+                .expect("source change")
+                .cache_hit
+        );
     }
 
     #[test]

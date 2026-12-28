@@ -8,6 +8,7 @@ mod islands;
 mod report;
 mod schema;
 mod size;
+mod smoke_cache;
 mod smoke_doctor;
 mod smoke_hmr;
 mod smoke_http;

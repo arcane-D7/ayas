@@ -21,6 +21,10 @@ pub struct BuildReport {
     pub islands_built: bool,
     /// Number of discovered islands.
     pub islands_count: usize,
+    /// Whether CSS was restored from cache.
+    pub css_cache_hit: bool,
+    /// Whether the islands bundle was restored from cache.
+    pub islands_cache_hit: bool,
     /// Cargo build elapsed milliseconds.
     pub cargo_ms: u64,
     /// Whether static export succeeded.
@@ -39,16 +43,7 @@ pub fn run(root: &Path, release: bool, report: Option<&str>) -> Result<()> {
     let islands =
         ayas_build::build_islands(root, &config.app_dir, &paths::facade_path(), release, None)
             .context("failed to build islands")?;
-    let islands_note = if islands.built {
-        format!(", {} islands", islands.islands)
-    } else {
-        String::new()
-    };
-    println!(
-        "compiled {} source files to .ayas/public/style.css ({} unknown classes, {assets_count} assets{islands_note})",
-        output.scanned_files,
-        output.unknown.len()
-    );
+    print_build_summary(&output, &islands, assets_count);
     let mut command = Command::new("cargo");
     command.arg("build").current_dir(root);
     if release {
@@ -80,12 +75,41 @@ pub fn run(root: &Path, release: bool, report: Option<&str>) -> Result<()> {
         assets: assets_count as u64,
         islands_built: islands.built,
         islands_count: islands.islands,
+        css_cache_hit: output.cache_hit,
+        islands_cache_hit: islands.cached,
         cargo_ms,
         ssg_ok: ssg_status.success(),
         total_ms: total_started.elapsed().as_millis() as u64,
     };
     write_report(report, &build_report)?;
     Ok(())
+}
+
+fn print_build_summary(
+    output: &css::CssOutput,
+    islands: &ayas_build::IslandsOutcome,
+    assets: usize,
+) {
+    let islands_note = if islands.built {
+        let source = if islands.cached {
+            " restored from cache"
+        } else {
+            ""
+        };
+        format!(", {} islands{source}", islands.islands)
+    } else {
+        String::new()
+    };
+    let css_note = if output.cache_hit {
+        "css cache hit; "
+    } else {
+        ""
+    };
+    println!(
+        "{css_note}compiled {} source files to .ayas/public/style.css ({} unknown classes, {assets} assets{islands_note})",
+        output.scanned_files,
+        output.unknown.len()
+    );
 }
 
 fn write_report(report: Option<&str>, build_report: &BuildReport) -> Result<()> {
@@ -113,6 +137,8 @@ mod tests {
             assets: 2,
             islands_built: true,
             islands_count: 3,
+            css_cache_hit: false,
+            islands_cache_hit: true,
             cargo_ms: 4,
             ssg_ok: true,
             total_ms: 5,
@@ -123,6 +149,8 @@ mod tests {
             "assets",
             "islands_built",
             "islands_count",
+            "css_cache_hit",
+            "islands_cache_hit",
             "cargo_ms",
             "ssg_ok",
             "total_ms",

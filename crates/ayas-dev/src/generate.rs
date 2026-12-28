@@ -27,7 +27,14 @@ pub fn prepare(root: &Path, config: &Config) -> Result<()> {
     )
     .context("failed to build islands")?;
     if outcome.built {
-        println!("islands: {} component(s) compiled", outcome.islands);
+        if outcome.cached {
+            println!(
+                "islands: {} component(s) restored from cache",
+                outcome.islands
+            );
+        } else {
+            println!("islands: {} component(s) compiled", outcome.islands);
+        }
     }
     Ok(())
 }

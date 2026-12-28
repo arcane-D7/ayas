@@ -94,6 +94,7 @@ name = "ayas-build"
 version = "0.1.0-dev"
 dependencies = [
  "ayas-router",
+ "sha2",
  "thiserror",
 ]
 

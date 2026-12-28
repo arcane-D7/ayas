@@ -136,3 +136,7 @@ this project uses [Semantic Versioning](https://semver.org/).
   crates, cache stats, budget/warn thresholds from `[budget]` in `ayas.toml`), `ayas clean
   [--all] [--older-than SPEC] [--cache]`, `ayas build --report json|PATH`; CLI gate
   checks doctor output.
+- CAS cache (M3): `ayas-build::cache` (sha256 content-addressed blobs in `~/.ayas/cache`,
+  `AYAS_CACHE_DIR` override, stats, LRU quota prune, clear); CSS output and islands
+  bundles cached (`BuildReport.css_cache_hit` / `islands_cache_hit`); CLI gate sees
+  `cache: css hit + islands hit` on the second build.
