@@ -225,3 +225,54 @@ fn hmr_agent_mount_requires_token_and_serves_initialize() {
         "ayas-dev"
     );
 }
+
+#[test]
+fn request_insights_fetches_live_json_and_reports_unavailable_port() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let server = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut request = Vec::new();
+        let mut byte = [0; 1];
+        while !request.ends_with(b"\r\n\r\n") {
+            stream.read_exact(&mut byte).unwrap();
+            request.push(byte[0]);
+        }
+        let body =
+            r#"{"entries":[{"method":"GET","path":"/","status":200}],"capacity":200,"count":1}"#;
+        write!(
+            stream,
+            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        )
+        .unwrap();
+    });
+    let logs = Arc::new(Mutex::new(VecDeque::new()));
+    let status = Arc::new(Mutex::new(HmrStatus {
+        state: "ok".into(),
+        errors: Vec::new(),
+        warnings: Vec::new(),
+    }));
+    let app_root = Temp::new();
+    let provider = DevAgentProvider::new(ProviderContext {
+        root: app_root.0.clone(),
+        config: config(),
+        host: "127.0.0.1".into(),
+        port,
+        hmr_port: Arc::new(AtomicU16::new(4321)),
+        logs: Arc::clone(&logs),
+        status: Arc::clone(&status),
+    });
+    let result = call(&provider, "get_request_insights", json!({}));
+    server.join().unwrap();
+    assert_eq!(result["available"], true);
+    assert_eq!(result["entries"][0]["path"], "/");
+    assert_eq!(result["capacity"], 200);
+
+    let unavailable_root = Temp::new();
+    let unavailable = provider_with_css(unavailable_root.0.clone(), "theme.css", logs, status);
+    assert_eq!(
+        call(&unavailable, "get_request_insights", json!({}))["available"],
+        false
+    );
+}

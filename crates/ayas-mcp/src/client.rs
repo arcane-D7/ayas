@@ -12,21 +12,50 @@ pub fn post_json(
     token: Option<&str>,
     body: &str,
 ) -> Result<(u16, Vec<(String, String)>, String), String> {
+    let authorization = token
+        .map(|value| format!("Authorization: Bearer {value}\r\n"))
+        .unwrap_or_default();
+    request(
+        port,
+        host_header,
+        "POST",
+        "/__ayas/mcp",
+        &authorization,
+        body,
+    )
+}
+
+/// Gets JSON from a local application endpoint.
+#[allow(clippy::type_complexity)]
+pub fn get_json(
+    port: u16,
+    host_header: &str,
+    path: &str,
+) -> Result<(u16, Vec<(String, String)>, String), String> {
+    request(port, host_header, "GET", path, "", "")
+}
+
+#[allow(clippy::type_complexity, clippy::too_many_arguments)]
+fn request(
+    port: u16,
+    host_header: &str,
+    method: &str,
+    path: &str,
+    authorization: &str,
+    body: &str,
+) -> Result<(u16, Vec<(String, String)>, String), String> {
     let addr: SocketAddr = format!("127.0.0.1:{port}")
         .parse()
         .map_err(|err: std::net::AddrParseError| err.to_string())?;
     let mut stream =
-        TcpStream::connect_timeout(&addr, Duration::from_secs(2)).map_err(|err| err.to_string())?;
+        TcpStream::connect_timeout(&addr, Duration::from_secs(1)).map_err(|err| err.to_string())?;
     stream
-        .set_read_timeout(Some(Duration::from_secs(5)))
+        .set_read_timeout(Some(Duration::from_secs(1)))
         .map_err(|err| err.to_string())?;
     stream
-        .set_write_timeout(Some(Duration::from_secs(5)))
+        .set_write_timeout(Some(Duration::from_secs(1)))
         .map_err(|err| err.to_string())?;
-    let authorization = token
-        .map(|value| format!("Authorization: Bearer {value}\r\n"))
-        .unwrap_or_default();
-    write!(stream, "POST /__ayas/mcp HTTP/1.1\r\nHost: {host_header}\r\n{authorization}Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).map_err(|err| err.to_string())?;
+    write!(stream, "{method} {path} HTTP/1.1\r\nHost: {host_header}\r\n{authorization}Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).map_err(|err| err.to_string())?;
     let mut reader = BufReader::new(stream);
     let mut status_line = String::new();
     reader
@@ -146,6 +175,23 @@ mod tests {
         let result = post_json(port, "127.0.0.1", None, "{}").expect("post");
         server.join().expect("server");
         result.2
+    }
+
+    #[test]
+    fn gets_json_after_stub_consumes_full_request() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("listener");
+        let port = listener.local_addr().expect("address").port();
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().expect("accept");
+            consume_request(&mut stream).expect("request consumed");
+            stream
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok")
+                .expect("response");
+        });
+        let response = get_json(port, "127.0.0.1", "/__ayas/insights").expect("get");
+        server.join().expect("server");
+        assert_eq!(response.0, 200);
+        assert_eq!(response.2, "ok");
     }
 
     #[test]

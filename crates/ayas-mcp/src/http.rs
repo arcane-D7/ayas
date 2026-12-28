@@ -30,7 +30,7 @@ pub fn tools() -> Vec<Value> {
         ("get_component_catalog", "List available accessible primitives.", json!({})),
         ("get_design_tokens", "Read design tokens from the project theme.", json!({})),
         ("get_cache_state", "Return build cache usage.", json!({})),
-        ("get_request_insights", "Report request-insight availability.", json!({})),
+        ("get_request_insights", "Return recent dev-only request metadata (method, path, status, duration, and time); no headers or bodies are collected.", json!({})),
     ].into_iter().map(|(name, description, properties)| json!({"name":name,"description":description,"inputSchema":{"type":"object","properties":properties,"additionalProperties":false}})).collect()
 }
 

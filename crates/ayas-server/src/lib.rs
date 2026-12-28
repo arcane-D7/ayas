@@ -22,6 +22,8 @@ mod dev_hmr;
 mod error;
 mod extract;
 mod head;
+/// Development request metadata ring types.
+pub mod insights;
 mod middleware;
 /// OpenAPI document generation for registered route descriptions.
 pub mod openapi;

@@ -63,6 +63,22 @@ pub fn verify_mcp(project: &Path, _addr: SocketAddr) -> Result<String, String> {
     if routes.0 != 200 || !routes.1.contains("/") {
         return Err("get_routes response omitted root route".into());
     }
+    let insights = post(
+        endpoint,
+        token.trim(),
+        None,
+        r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"get_request_insights","arguments":{}}}"#,
+    )?;
+    if insights.0 != 200
+        || !insights.1.contains("\\\"available\\\":true")
+        || !insights.1.contains("\\\"path\\\":\\\"/\\\"")
+        || !insights.1.contains("\\\"status\\\":200")
+    {
+        return Err(format!(
+            "get_request_insights omitted the live root request: {}",
+            insights.1
+        ));
+    }
     let audit = fs::read_to_string(project.join(".ayas/agent/audit.jsonl"))
         .map_err(|err| err.to_string())?;
     if !audit.contains("\"tool\":\"get_routes\"") {
@@ -88,7 +104,7 @@ pub fn verify_mcp(project: &Path, _addr: SocketAddr) -> Result<String, String> {
     {
         return Err("bad Origin was not rejected".into());
     }
-    Ok("mcp: initialize, tools/list, get_routes, audit ok".into())
+    Ok("mcp: initialize, tools/list, get_routes, mcp insights ok, audit ok".into())
 }
 
 /// Calls `get_errors` and returns response text while a build overlay is active.

@@ -19,6 +19,7 @@ use tower::Service;
 use crate::body::Body;
 use crate::context::{RequestContext, RequestParts};
 use crate::error::ServerError;
+use crate::insights::RequestInsights;
 use crate::middleware::Next;
 use crate::router::{Handler, PageHandler, Router};
 
@@ -51,9 +52,10 @@ pub(crate) struct ServerInner {
     not_found: Option<PageHandler>,
     static_dirs: Arc<Vec<StaticDir>>,
     middlewares: Arc<Vec<CompiledMiddleware>>,
-    timeout: Option<Duration>,
+    pub(super) timeout: Option<Duration>,
     body_limit: Option<usize>,
     hmr_url: Option<String>,
+    pub(super) insights: Option<RequestInsights>,
 }
 
 /// The Ayas HTTP server: compiled routes plus response options.
@@ -121,8 +123,22 @@ impl Server {
                 timeout: None,
                 body_limit: None,
                 hmr_url: url.filter(|value| !value.is_empty()),
+                insights: None,
             }),
         })
+    }
+
+    /// Enables or disables the bounded development request-insights ring.
+    pub fn with_request_insights(self, enabled: bool) -> Self {
+        self.rebuild(|inner| {
+            inner.insights = enabled.then(RequestInsights::new);
+        })
+    }
+
+    /// Enables insights with a custom capacity for deterministic tests.
+    #[doc(hidden)]
+    pub fn with_request_insights_capacity(self, capacity: usize) -> Self {
+        self.rebuild(|inner| inner.insights = Some(RequestInsights::with_capacity(capacity)))
     }
 
     /// Sets a per-request timeout (used while handlers are awaited).
@@ -147,16 +163,10 @@ impl Server {
     pub async fn handle(&self, request: Request<Body>) -> Response<Body> {
         let method = request.method().clone();
         let (parts, body) = request.into_parts();
+        let path = parts.uri.path().to_owned();
         let axum_request = Request::from_parts(parts, body.into_axum());
-        let response = match self.inner.timeout {
-            Some(duration) => {
-                match tokio::time::timeout(duration, dispatch(&self.inner, axum_request)).await {
-                    Ok(response) => response,
-                    Err(_) => text_response(StatusCode::REQUEST_TIMEOUT, "request timed out"),
-                }
-            }
-            None => dispatch(&self.inner, axum_request).await,
-        };
+        let response =
+            crate::insights::run_request(&self.inner, axum_request, &method, &path).await;
         crate::head::suppress_body(&method, response).map(Body::from_axum)
     }
 
@@ -165,23 +175,17 @@ impl Server {
         let listener = tokio::net::TcpListener::bind(addr)
             .await
             .map_err(|err| ServerError::internal(format!("failed to bind {addr}: {err}")))?;
-        let inner = Arc::clone(&self.inner);
-        let timeout = self.inner.timeout;
+        let mut serving_inner = (*self.inner).clone();
+        if serving_inner.insights.is_none() && crate::insights::dev_hmr_enabled() {
+            serving_inner.insights = Some(RequestInsights::new());
+        }
+        let inner = Arc::new(serving_inner);
         let mut app = axum::Router::new().fallback(move |request: axum::extract::Request| {
             let inner = Arc::clone(&inner);
             async move {
                 let method = request.method().clone();
-                let response = match timeout {
-                    Some(duration) => {
-                        match tokio::time::timeout(duration, dispatch(&inner, request)).await {
-                            Ok(response) => response,
-                            Err(_) => {
-                                text_response(StatusCode::REQUEST_TIMEOUT, "request timed out")
-                            }
-                        }
-                    }
-                    None => dispatch(&inner, request).await,
-                };
+                let path = request.uri().path().to_owned();
+                let response = crate::insights::run_request(&inner, request, &method, &path).await;
                 crate::head::suppress_body(&method, response)
             }
         });
@@ -250,7 +254,7 @@ fn compare_entries(left: &CompiledEntry, right: &CompiledEntry) -> Ordering {
         .then_with(|| left.method.as_str().cmp(right.method.as_str()))
 }
 
-async fn dispatch(
+pub(super) async fn dispatch(
     inner: &ServerInner,
     request: axum::extract::Request,
 ) -> axum::response::Response {
@@ -507,7 +511,7 @@ fn method_not_allowed(allowed: &[Method]) -> Response<Body> {
     response
 }
 
-fn text_response(status: StatusCode, text: &str) -> axum::response::Response {
+pub(super) fn text_response(status: StatusCode, text: &str) -> axum::response::Response {
     let mut response = axum::response::Response::new(AxumBody::from(text.to_owned()));
     *response.status_mut() = status;
     response.headers_mut().insert(

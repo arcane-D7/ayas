@@ -52,7 +52,7 @@ Limits carried out of M3 (see `sprint-planning/PLAN-M3.md`): handlers stay synch
 PPR holes are evaluated eagerly before the streamed chunks are sent; async hole data is
 deferred to M4. View edits reload the page after an islands rebuild instead of keeping
 signal state; server code restarts the app process; MCP is loopback-only HTTP + stdio in
-v1; request insights and the full AYAS diagnostic code catalog are partial.
+v1; the full AYAS diagnostic code catalog is partial.
 
 M2 features remain: `app/**/route.rs` API routes, `#[controller]` + `#[openapi]`,
 middleware, SSE/WS, `ayas-cache`, ISR pages, `ayas-primitives` v0 (Dialog, Menu, Tabs,

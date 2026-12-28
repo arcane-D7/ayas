@@ -96,6 +96,23 @@ impl DevAgentProvider {
         routes
     }
 
+    fn request_insights(&self) -> Value {
+        let host_header = format!("{}:{}", self.host, self.port);
+        let result = ayas_mcp::client::get_json(self.port, &host_header, "/__ayas/insights");
+        match result {
+            Ok((200, _, body)) => match serde_json::from_str::<Value>(&body) {
+                Ok(value) if value["entries"].is_array() && value["capacity"].is_number() => {
+                    json!({"available":true,"entries":value["entries"],"capacity":value["capacity"]})
+                }
+                _ => json!({"available":false,"note":"invalid insights response"}),
+            },
+            Ok((status, _, _)) => {
+                json!({"available":false,"note":format!("insights returned HTTP {status}")})
+            }
+            Err(_) => json!({"available":false,"note":"insights endpoint unavailable"}),
+        }
+    }
+
     /// Returns configured CSS design tokens, or an empty object when the file is missing.
     fn tokens(&self) -> Value {
         let Ok(text) = fs::read_to_string(&self.css_path) else {
@@ -161,9 +178,7 @@ impl ayas_mcp::provider::AgentProvider for DevAgentProvider {
                     json!({"root":ayas_build::cache::cache_root(),"quota_bytes":ayas_build::cache::default_quota_bytes(),"entries":stats.entries,"bytes":stats.bytes}),
                 )
             }
-            "get_request_insights" => Ok(
-                json!({"available":false,"note":"request insights arrive with the metrics milestone"}),
-            ),
+            "get_request_insights" => Ok(self.request_insights()),
             _ => Err(format!("unknown tool `{tool}`")),
         }
     }
