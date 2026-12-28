@@ -5,6 +5,8 @@
 mod binder;
 pub mod dom;
 mod error;
+#[cfg(target_arch = "wasm32")]
+mod events;
 pub mod executor;
 pub mod hydrate;
 #[cfg(target_arch = "wasm32")]

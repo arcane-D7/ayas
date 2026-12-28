@@ -6,7 +6,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use ayas_core::{Node, NodeData};
+use ayas_core::{Event, Node, NodeData};
 use ayas_reactive::{Owner, signal};
 use ayas_render_dom::{Dom, NodeKind, hydrate_root};
 
@@ -15,13 +15,16 @@ struct FakeDom {
     tree: Rc<RefCell<Vec<FakeNode>>>,
 }
 
+type EventHandler = Rc<dyn Fn(&Event)>;
+type NamedHandler = (String, EventHandler);
+
 #[derive(Clone)]
 enum FakeKind {
     Element {
         tag: String,
         attrs: BTreeMap<String, String>,
         children: Vec<usize>,
-        listeners: Vec<(String, Rc<dyn Fn()>)>,
+        listeners: Vec<NamedHandler>,
     },
     Text(String),
 }
@@ -66,7 +69,7 @@ impl FakeDom {
     }
 
     fn trigger(&self, node: usize, event: &str) {
-        let handlers: Vec<Rc<dyn Fn()>> = {
+        let handlers: Vec<EventHandler> = {
             let tree = self.tree.borrow();
             match &tree[node].kind {
                 FakeKind::Element { listeners, .. } => listeners
@@ -77,8 +80,9 @@ impl FakeDom {
                 FakeKind::Text(_) => Vec::new(),
             }
         };
+        let event_data = Event::new("click");
         for handler in handlers {
-            handler();
+            handler(&event_data);
         }
     }
 
@@ -218,7 +222,7 @@ impl Dom for FakeDom {
         }
     }
 
-    fn add_listener(&self, node: &usize, event: &str, handler: Box<dyn Fn()>) {
+    fn add_listener(&self, node: &usize, event: &str, handler: Box<dyn Fn(&Event)>) {
         let mut tree = self.tree.borrow_mut();
         if let FakeKind::Element { listeners, .. } = &mut tree[*node].kind {
             listeners.push((event.to_owned(), Rc::from(handler)));

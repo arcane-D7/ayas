@@ -15,8 +15,8 @@ extern crate self as ayas;
 pub use ayas_cache as cache;
 pub use ayas_cache::{revalidate_path, revalidate_tag};
 pub use ayas_core::{
-    Attr, AttrValue, Event, IntoAttr, IntoNode, IntoOptionalAttrText, Key, Listener, Node,
-    NodeData, PropDecode, PropValue, Props, decode_prop, island, parse_props,
+    Attr, AttrValue, Event, EventPayload, IntoAttr, IntoNode, IntoOptionalAttrText, Key, Listener,
+    Modifiers, Node, NodeData, PropDecode, PropValue, Props, decode_prop, island, parse_props,
 };
 pub use ayas_macros::{cache, controller, island, rsx, rsx_file, server};
 pub use ayas_primitives as primitives;

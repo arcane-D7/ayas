@@ -16,10 +16,12 @@
 
 pub mod a11y;
 mod convert;
+mod event;
 pub mod island;
 mod node;
 mod props;
 
 pub use convert::{IntoAttr, IntoNode, IntoOptionalAttrText};
-pub use node::{Attr, AttrValue, Element, Event, Key, Listener, Node, NodeData};
+pub use event::{Event, EventPayload, Modifiers};
+pub use node::{Attr, AttrValue, Element, Key, Listener, Node, NodeData};
 pub use props::{PropDecode, PropValue, Props, decode_prop, parse_props};

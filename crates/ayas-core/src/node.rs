@@ -1,5 +1,6 @@
 //! The concrete `Node` IR: elements, text, fragments, static subtrees and dynamic slots.
 
+use crate::Event;
 use std::borrow::Cow;
 use std::fmt;
 use std::rc::Rc;
@@ -116,24 +117,6 @@ impl fmt::Debug for Attr {
             .field("name", &self.name)
             .field("value", &self.value)
             .finish()
-    }
-}
-
-/// A DOM event passed to a listener.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Event {
-    kind: &'static str,
-}
-
-impl Event {
-    /// Creates an event with its HTML kind (`click`, `input`, ...).
-    pub fn new(kind: &'static str) -> Self {
-        Self { kind }
-    }
-
-    /// The event kind without the `on` prefix.
-    pub fn kind(&self) -> &'static str {
-        self.kind
     }
 }
 

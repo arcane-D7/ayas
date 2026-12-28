@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use ayas_core::Node;
+use ayas_core::{Event, Node};
 use ayas_fiber::bridge;
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast, JsValue};
@@ -34,7 +34,7 @@ pub fn hydrate_component(root: &Element, node: Node) {
 
 #[derive(Clone)]
 struct WebDom {
-    keep: Rc<RefCell<Vec<(WebNode, Closure<dyn FnMut()>)>>>,
+    keep: Rc<RefCell<Vec<(WebNode, Closure<dyn FnMut(web_sys::Event)>)>>>,
 }
 
 impl WebDom {
@@ -156,11 +156,14 @@ impl Dom for WebDom {
         node.set_text_content(Some(text));
     }
 
-    fn add_listener(&self, node: &WebNode, event: &str, handler: Box<dyn Fn()>) {
+    fn add_listener(&self, node: &WebNode, event: &str, handler: Box<dyn Fn(&Event)>) {
         let Some(target) = node.dyn_ref::<EventTarget>() else {
             return;
         };
-        let closure = Closure::wrap(Box::new(move || handler()) as Box<dyn FnMut()>);
+        let kind = event_kind(event);
+        let closure = Closure::wrap(Box::new(move |event: web_sys::Event| {
+            handler(&crate::events::event_from_web(kind, &event));
+        }) as Box<dyn FnMut(web_sys::Event)>);
         let _ = target.add_event_listener_with_callback(event, closure.as_ref().unchecked_ref());
         self.keep.borrow_mut().push((node.clone(), closure));
     }
@@ -169,6 +172,29 @@ impl Dom for WebDom {
         self.keep
             .borrow_mut()
             .retain(|(registered, _)| !registered.is_same_node(Some(node)));
+    }
+}
+
+fn event_kind(event: &str) -> &'static str {
+    match event {
+        "input" => "input",
+        "change" => "change",
+        "keydown" => "keydown",
+        "keyup" => "keyup",
+        "keypress" => "keypress",
+        "click" => "click",
+        "mousedown" => "mousedown",
+        "mouseup" => "mouseup",
+        "mousemove" => "mousemove",
+        "pointerdown" => "pointerdown",
+        "pointerup" => "pointerup",
+        "pointermove" => "pointermove",
+        "focus" => "focus",
+        "blur" => "blur",
+        "compositionstart" => "compositionstart",
+        "compositionupdate" => "compositionupdate",
+        "compositionend" => "compositionend",
+        _ => "unknown",
     }
 }
 

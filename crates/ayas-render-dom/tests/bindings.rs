@@ -4,7 +4,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use ayas_core::{Attr, Node};
+use ayas_core::{Attr, Event, EventPayload, Modifiers, Node};
 use ayas_reactive::{effect, signal};
 use ayas_render_dom::{Dom, NodeKind, hydrate_root};
 
@@ -26,13 +26,16 @@ struct Counts {
     remove_child: Cell<usize>,
     add_listener: Cell<usize>,
 }
+type EventHandler = Rc<dyn Fn(&Event)>;
+type NamedHandler = (String, EventHandler);
+
 #[derive(Clone)]
 enum Kind {
     Element {
         tag: String,
         attrs: BTreeMap<String, String>,
         children: Vec<usize>,
-        listeners: Vec<Rc<dyn Fn()>>,
+        listeners: Vec<NamedHandler>,
     },
     Text(String),
 }
@@ -72,12 +75,19 @@ impl CountingDom {
         }
     }
     fn fire(&self, node: usize) {
+        self.fire_event(node, &Event::new("click"));
+    }
+    fn fire_event(&self, node: usize, event: &Event) {
         let handlers = match &self.nodes.borrow()[node].kind {
-            Kind::Element { listeners, .. } => listeners.clone(),
+            Kind::Element { listeners, .. } => listeners
+                .iter()
+                .filter(|(kind, _)| kind == event.kind())
+                .map(|(_, handler)| Rc::clone(handler))
+                .collect(),
             _ => Vec::new(),
         };
         for handler in handlers {
-            handler();
+            handler(event);
         }
     }
     fn order(&self, parent: usize) -> Vec<String> {
@@ -205,12 +215,12 @@ impl Dom for CountingDom {
             *v = t.into();
         }
     }
-    fn add_listener(&self, n: &usize, _: &str, h: Box<dyn Fn()>) {
+    fn add_listener(&self, n: &usize, event: &str, h: Box<dyn Fn(&Event)>) {
         self.counts
             .add_listener
             .set(self.counts.add_listener.get() + 1);
         if let Kind::Element { listeners, .. } = &mut self.nodes.borrow_mut()[*n].kind {
-            listeners.push(Rc::from(h));
+            listeners.push((event.to_owned(), Rc::from(h)));
         }
     }
     fn remove_listeners(&self, n: &usize) {
@@ -375,6 +385,58 @@ fn event_handlers_batch_signal_writes_and_nest_with_manual_batch() {
     untouched_runs.set(0);
     dom.fire(dom.children(&quiet_root)[0]);
     assert_eq!(untouched_runs.get(), 0);
+}
+
+#[test]
+fn event_handlers_receive_input_and_key_payloads_inside_batch() {
+    let dom = CountingDom::default();
+    let root = dom.element("root", &[]);
+    let left = signal(0);
+    let right = signal(0);
+    let runs = Rc::new(Cell::new(0));
+    let observed = Rc::clone(&runs);
+    let _effect = effect(move || {
+        let _ = left.get() + right.get();
+        observed.set(observed.get() + 1);
+    });
+    let received_key = Rc::new(RefCell::new(None));
+    let key_target = Rc::clone(&received_key);
+    let node = Node::element("input")
+        .listener("oninput", move |event| {
+            assert_eq!(event.input_value(), Some("typed"));
+            left.set(1);
+            right.set(1);
+        })
+        .listener("onkeydown", move |event| {
+            *key_target.borrow_mut() = event.key().map(str::to_owned);
+        })
+        .build();
+    hydrate_root(&dom, &root, &node);
+    let input = dom.children(&root)[0];
+    runs.set(0);
+    dom.fire_event(
+        input,
+        &Event::with_payload(
+            "input",
+            EventPayload::Input {
+                value: "typed".into(),
+            },
+        ),
+    );
+    assert_eq!(runs.get(), 1);
+    dom.fire_event(
+        input,
+        &Event::with_payload(
+            "keydown",
+            EventPayload::Key {
+                key: "Enter".into(),
+                code: "Enter".into(),
+                repeat: false,
+                modifiers: Modifiers::default(),
+            },
+        ),
+    );
+    assert_eq!(received_key.borrow().as_deref(), Some("Enter"));
 }
 
 #[test]

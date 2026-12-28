@@ -13,7 +13,9 @@ pub enum NodeKind {
     Other,
 }
 
-/// Minimal DOM operations needed to hydrate and patch a [`ayas_core::Node`] tree.
+use ayas_core::Event;
+
+/// Minimal DOM operations needed to hydrate and patch an [`ayas_core::Node`] tree.
 ///
 /// Implementations use interior mutability so the engine can hold `&D` in reactive
 /// effects and event listeners.
@@ -69,8 +71,8 @@ pub trait Dom {
     /// Replaces a text node's content.
     fn set_text(&self, node: &Self::Node, text: &str);
 
-    /// Registers an event listener; `handler` is called with no event payload in M1.
-    fn add_listener(&self, node: &Self::Node, event: &str, handler: Box<dyn Fn()>);
+    /// Registers an event listener that receives the dispatched event payload.
+    fn add_listener(&self, node: &Self::Node, event: &str, handler: Box<dyn Fn(&Event)>);
 
     /// Removes listeners previously registered on this node.
     fn remove_listeners(&self, _node: &Self::Node) {}

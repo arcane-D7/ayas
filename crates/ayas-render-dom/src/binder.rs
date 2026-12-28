@@ -3,7 +3,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use ayas_core::{Attr, AttrValue, Event, Listener, Node, NodeData};
+use ayas_core::{Attr, AttrValue, Listener, Node, NodeData};
 use ayas_fiber::{Fiber, bridge};
 use ayas_reactive::effect;
 
@@ -45,11 +45,10 @@ pub(crate) fn attach_listeners<D: Dom>(dom: &D, node: &D::Node, listeners: &[Lis
     for listener in listeners {
         let event = listener.event.strip_prefix("on").unwrap_or(listener.event);
         let handler = listener.handler.clone();
-        let kind = listener.event;
         dom.add_listener(
             node,
             event,
-            Box::new(move || bridge::batch(|| handler(&Event::new(kind)))),
+            Box::new(move |event| bridge::batch(|| handler(event))),
         );
     }
 }
