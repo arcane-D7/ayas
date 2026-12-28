@@ -20,6 +20,8 @@ pub struct SceneNode {
     pub tag: Option<String>,
     /// Text content for a text node.
     pub text: Option<String>,
+    /// Static and resolved attributes retained for accessibility and interaction.
+    pub attrs: BTreeMap<String, String>,
     /// Resolved native style.
     pub style: Style,
     /// Child scene nodes.
@@ -53,6 +55,7 @@ pub fn build_scene(node: &Node, engine: &StyleEngine, viewport: Size) -> Scene {
             id: builder.allocate(),
             tag: None,
             text: None,
+            attrs: BTreeMap::new(),
             style: Style::default(),
             children: roots,
         }
@@ -98,9 +101,14 @@ impl Builder<'_> {
                     return Vec::new();
                 }
                 let mut classes = Vec::new();
+                let mut scene_attrs = BTreeMap::new();
                 for attr in attrs {
+                    let value = attr.value.resolve_text();
+                    if let Some(value) = &value {
+                        scene_attrs.insert(attr.name.to_owned(), value.to_string());
+                    }
                     if attr.name == "class" {
-                        if let Some(value) = attr.value.resolve_text() {
+                        if let Some(value) = value {
                             classes.extend(value.split_whitespace().map(str::to_owned));
                         }
                     } else if attr.name == "style" {
@@ -118,6 +126,7 @@ impl Builder<'_> {
                     id,
                     tag: Some((*tag).to_owned()),
                     text: None,
+                    attrs: scene_attrs,
                     style,
                     children,
                 }]
@@ -130,6 +139,7 @@ impl Builder<'_> {
             id: self.allocate(),
             tag: None,
             text: Some(text),
+            attrs: BTreeMap::new(),
             style: Style::default(),
             children: Vec::new(),
         }

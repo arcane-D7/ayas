@@ -3,14 +3,20 @@
 
 //! Headless scene geometry, display operations, stable hashing, and damage tracking.
 
+/// Scene accessibility tree from semantics and layout.
+pub mod a11y;
 /// Display-list damage calculation.
 pub mod diff;
 /// Display-list operations and deterministic hashing.
 pub mod display;
 /// Geometry primitives used by scene operations.
 pub mod geometry;
+/// Hit testing and focus traversal.
+pub mod interact;
 /// Taffy layout and absolute scene bounds.
 pub mod layout;
+/// Scene text shaping and font catalog.
+pub mod text;
 /// Scene tree construction from core nodes.
 pub mod tree;
 

@@ -50,6 +50,29 @@ pub enum Op {
         /// Text color.
         color: Color,
     },
+    /// Shaped glyph run with a baseline origin relative to the text box.
+    TextRun {
+        /// Source node identity.
+        node: Option<SceneNodeId>,
+        /// Text box top-left origin.
+        origin: Point,
+        /// Font size.
+        size: f32,
+        /// Font weight.
+        weight: u16,
+        /// Text color.
+        color: Color,
+        /// Catalog font identifier.
+        font: crate::text::FontId,
+        /// Positioned glyphs relative to `origin`.
+        glyphs: Vec<crate::text::GlyphPosition>,
+        /// Shaped line width.
+        width: f32,
+        /// Shaped height.
+        height: f32,
+        /// Original text for diagnostics and snapshots.
+        text_preview: String,
+    },
     /// An image reference and destination rectangle.
     Image {
         /// Source node identity.
@@ -99,6 +122,17 @@ impl Op {
                 y: origin.y - size,
                 width: text.chars().count() as f32 * size * 0.6,
                 height: *size,
+            },
+            Self::TextRun {
+                origin,
+                width,
+                height,
+                ..
+            } => Rect {
+                x: origin.x,
+                y: origin.y,
+                width: *width,
+                height: *height,
             },
             Self::Clip { rect, children } => children_bounds(children)
                 .and_then(|bounds| rect.intersection(bounds))
@@ -215,6 +249,36 @@ fn hash_op(hash: &mut Fnv64, op: &Op) {
         } => hash_rect(hash, *node, *rect, *color, *radius),
         Op::Shadow { .. } => hash_shadow(hash, op),
         Op::Text { .. } => hash_text(hash, op),
+        Op::TextRun {
+            node,
+            origin,
+            size,
+            weight,
+            color,
+            font,
+            glyphs,
+            width,
+            height,
+            text_preview,
+        } => {
+            hash.byte(6);
+            hash.node(*node);
+            hash.point(*origin);
+            hash.f32(*size);
+            hash.u64(u64::from(*weight));
+            hash.color(*color);
+            hash.u64(u64::from(font.0));
+            hash.f32(*width);
+            hash.f32(*height);
+            hash.text(text_preview);
+            hash.u64(glyphs.len() as u64);
+            for glyph in glyphs {
+                hash.u64(u64::from(glyph.glyph_id));
+                hash.f32(glyph.x);
+                hash.f32(glyph.y);
+                hash.f32(glyph.advance);
+            }
+        }
         Op::Image { node, rect, source } => hash_image(hash, *node, *rect, source),
         Op::Clip { rect, children } => hash_group(hash, 4, *rect, children),
         Op::Layer { id, children } => {

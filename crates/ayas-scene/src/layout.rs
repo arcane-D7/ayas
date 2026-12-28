@@ -18,6 +18,8 @@ use crate::{DisplayList, Op, Point, Rect, SceneNodeId};
 /// Absolute scene bounds keyed by stable source ids.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Layout {
+    /// Font bytes referenced by shaped text runs.
+    pub fonts: crate::text::FontCatalog,
     /// Bounds of visible nodes in deterministic pre-order.
     pub rects: Vec<(SceneNodeId, Rect)>,
 }
@@ -34,6 +36,7 @@ impl Layout {
 /// Lay out a scene using a definite viewport and approximate deterministic text metrics.
 pub fn layout_scene(scene: &Scene) -> Layout {
     let mut tree: TaffyTree<Option<TextMeasure>> = TaffyTree::new();
+    let mut text_engine = crate::text::TextEngine::default();
     let mut ids = HashMap::new();
     let Ok(root) = add_node(&mut tree, &scene.root, &mut ids) else {
         return Layout::default();
@@ -64,12 +67,15 @@ pub fn layout_scene(scene: &Scene) -> Layout {
                     .as_ref()
                     .and_then(|measure| measure.as_ref())
                     .map_or(taffy::geometry::Size::ZERO, |measure| {
-                        measure_text(measure, known, available)
+                        measure_text(measure, known, available, &mut text_engine)
                     })
             },
         )
     });
-    let mut result = Layout::default();
+    let mut result = Layout {
+        fonts: text_engine.catalog().clone(),
+        ..Layout::default()
+    };
     collect_layout(&tree, root, &ids, Point::default(), &mut result);
     result
 }
@@ -79,6 +85,7 @@ struct TextMeasure {
     text: String,
     font_size: f32,
     line_height: f32,
+    weight: u16,
 }
 
 fn add_node(
@@ -92,6 +99,7 @@ fn add_node(
             text: text.clone(),
             font_size: node.style.font_size.unwrap_or(16.0),
             line_height: node.style.line_height.unwrap_or(0.0),
+            weight: node.style.font_weight.unwrap_or(400),
         };
         tree.new_leaf_with_context(style, Some(measure))?
     } else {
@@ -209,56 +217,24 @@ fn measure_text(
     measure: &TextMeasure,
     known: taffy::geometry::Size<Option<f32>>,
     available: taffy::geometry::Size<AvailableSpace>,
+    engine: &mut crate::text::TextEngine,
 ) -> taffy::geometry::Size<f32> {
-    let advance = measure.font_size * 0.55;
-    let line = if measure.line_height > 0.0 {
-        if measure.line_height < 3.0 {
-            measure.font_size * measure.line_height
-        } else {
-            measure.line_height
-        }
-    } else {
-        measure.font_size * 1.2
-    };
-    let limit = known
-        .width
-        .or(match available.width {
-            AvailableSpace::Definite(v) => Some(v),
-            _ => None,
-        })
-        .unwrap_or(f32::INFINITY)
-        .max(0.0);
-    let (mut width, mut current, mut lines) = (0.0_f32, 0.0_f32, 1.0_f32);
-    for word in measure.text.split_whitespace() {
-        let word_width = word
-            .chars()
-            .map(|c| {
-                if is_wide(c) {
-                    measure.font_size
-                } else {
-                    advance
-                }
-            })
-            .sum::<f32>();
-        let space = if current == 0.0 { 0.0 } else { advance };
-        if current > 0.0 && current + space + word_width > limit {
-            width = width.max(current);
-            lines += 1.0;
-            current = word_width;
-        } else {
-            current += space + word_width;
-        }
-    }
-    width = width.max(current);
+    let max_width = known.width.or(match available.width {
+        AvailableSpace::Definite(v) => Some(v),
+        _ => None,
+    });
+    let measured = engine.measure_text(
+        &measure.text,
+        measure.font_size,
+        measure.weight,
+        max_width,
+        (measure.line_height > 0.0).then_some(measure.line_height),
+    );
     taffy::geometry::Size {
-        width: known.width.unwrap_or(width.min(limit)),
-        height: known.height.unwrap_or(lines * line),
+        width: known.width.unwrap_or(measured.width),
+        height: known.height.unwrap_or(measured.height),
     }
 }
-fn is_wide(c: char) -> bool {
-    matches!(c as u32, 0x1100..=0x11ff | 0x2e80..=0xa4cf | 0xac00..=0xd7af | 0xf900..=0xfaff | 0xfe30..=0xfe6f | 0xff00..=0xff60 | 0x1f300..=0x1faff)
-}
-
 fn collect_layout(
     tree: &TaffyTree<Option<TextMeasure>>,
     node: NodeId,
@@ -300,14 +276,30 @@ fn collect_layout(
 /// Borders are represented as solid outer rectangles, followed by inset background fills.
 pub fn build_display_list(scene: &Scene, layout: &Layout) -> DisplayList {
     let mut list = DisplayList::default();
-    paint_node(&scene.root, layout, &mut list);
+    let mut text_engine = crate::text::TextEngine::default();
+    paint_node(&scene.root, layout, &mut list, &mut text_engine);
     list
 }
 
-fn paint_node(node: &SceneNode, layout: &Layout, list: &mut DisplayList) {
+fn paint_node(
+    node: &SceneNode,
+    layout: &Layout,
+    list: &mut DisplayList,
+    text_engine: &mut crate::text::TextEngine,
+) {
     let Some(rect) = layout.get(node.id) else {
         return;
     };
+    paint_box(node, rect, list);
+    if let Some(text) = &node.text {
+        paint_text(node, rect, text, list, text_engine);
+    }
+    for child in &node.children {
+        paint_node(child, layout, list, text_engine);
+    }
+}
+
+fn paint_box(node: &SceneNode, rect: Rect, list: &mut DisplayList) {
     if let Some(color) = node
         .style
         .border_color
@@ -337,28 +329,38 @@ fn paint_node(node: &SceneNode, layout: &Layout, list: &mut DisplayList) {
             });
         }
     }
-    if let Some(text) = &node.text {
-        let size = node.style.font_size.unwrap_or(16.0);
-        list.ops.push(Op::Text {
-            node: Some(node.id),
-            origin: Point {
-                x: rect.x,
-                y: rect.y + size,
-            },
-            text: text.clone(),
-            size,
-            weight: node.style.font_weight.unwrap_or(400),
-            color: node.style.color.unwrap_or(crate::Color {
-                r: 0,
-                g: 0,
-                b: 0,
-                a: 255,
-            }),
-        });
-    }
-    for child in &node.children {
-        paint_node(child, layout, list);
-    }
+}
+
+fn paint_text(
+    node: &SceneNode,
+    rect: Rect,
+    text: &str,
+    list: &mut DisplayList,
+    engine: &mut crate::text::TextEngine,
+) {
+    let size = node.style.font_size.unwrap_or(16.0);
+    let weight = node.style.font_weight.unwrap_or(400);
+    let shaped = engine.shape(text, size, weight, Some(rect.width));
+    list.ops.push(Op::TextRun {
+        node: Some(node.id),
+        origin: Point {
+            x: rect.x,
+            y: rect.y,
+        },
+        text_preview: text.to_owned(),
+        size,
+        weight,
+        color: node.style.color.unwrap_or(crate::Color {
+            r: 0,
+            g: 0,
+            b: 0,
+            a: 255,
+        }),
+        font: shaped.font,
+        glyphs: shaped.glyphs,
+        width: shaped.width,
+        height: shaped.height,
+    });
 }
 
 fn edges_positive(edges: Edges) -> bool {
@@ -397,11 +399,11 @@ mod tests {
         assert_eq!((root.x, root.y, root.width), (0.0, 0.0, 240.0));
         assert!(layout.rects.len() >= 3);
         let list = build_display_list(&scene, &layout);
-        assert!(
-            list.ops
-                .iter()
-                .any(|op| matches!(op, Op::Text { text, .. } if text == "A measured line of text"))
-        );
+        assert!(list.ops.iter().any(
+            |op| matches!(op, Op::TextRun { text_preview, font, glyphs, .. }
+                if text_preview == "A measured line of text" && !glyphs.is_empty()
+                    && layout.fonts.fonts.iter().any(|entry| entry.id == *font))
+        ));
         insta::assert_debug_snapshot!(layout.rects);
     }
 }

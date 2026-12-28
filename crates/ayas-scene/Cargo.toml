@@ -13,6 +13,7 @@ workspace = true
 [dependencies]
 ayas-core = { path = "../ayas-core" }
 ayas-style = { path = "../ayas-style" }
+parley = { version = "0.14", default-features = false, features = ["std"] }
 taffy = { version = "0.17.0", default-features = false, features = ["std", "taffy_tree", "flexbox", "grid", "block_layout"] }
 
 [dev-dependencies]
