@@ -42,6 +42,7 @@ impl Watcher {
         let (raw_tx, raw_rx) = mpsc::channel::<notify::Result<Event>>();
         let watcher = create_backend(raw_tx)?;
         let watcher = watch_targets(watcher, root, config)?;
+        discard_startup_events(&raw_rx, Duration::from_millis(config.debounce_ms));
         let (event_tx, event_rx) = mpsc::channel();
         start_debounce_worker(raw_rx, event_tx, Duration::from_millis(config.debounce_ms))?;
         Ok((Self { _watcher: watcher }, event_rx))
@@ -100,6 +101,24 @@ fn watch_targets(mut watcher: WatchBackend, root: &Path, config: &Config) -> Res
     Ok(watcher)
 }
 
+fn discard_startup_events(raw: &Receiver<notify::Result<Event>>, quiet: Duration) {
+    let mut deadline = Instant::now() + quiet;
+    let limit = Instant::now() + Duration::from_secs(2);
+    loop {
+        let remaining = deadline
+            .min(limit)
+            .saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return;
+        }
+        match raw.recv_timeout(remaining) {
+            Ok(Ok(_)) => deadline = Instant::now() + quiet,
+            Ok(Err(err)) => eprintln!("warning: filesystem watch event failed: {err}"),
+            Err(mpsc::RecvTimeoutError::Timeout | mpsc::RecvTimeoutError::Disconnected) => return,
+        }
+    }
+}
+
 fn start_debounce_worker(
     raw: Receiver<notify::Result<Event>>,
     output: Sender<WatchEvent>,
@@ -117,8 +136,10 @@ fn debounce_events(
     output: Sender<WatchEvent>,
     debounce: Duration,
 ) {
+    // Reset the quiet period for every notification so delayed duplicate native
+    // watcher events from one save remain in one rebuild batch.
     while let Ok(Ok(first)) = raw.recv() {
-        let deadline = Instant::now() + debounce;
+        let mut deadline = Instant::now() + debounce;
         let mut paths = event_paths(first);
         loop {
             let remaining = deadline.saturating_duration_since(Instant::now());
@@ -126,7 +147,10 @@ fn debounce_events(
                 break;
             }
             match raw.recv_timeout(remaining) {
-                Ok(Ok(event)) => paths.extend(event_paths(event)),
+                Ok(Ok(event)) => {
+                    paths.extend(event_paths(event));
+                    deadline = Instant::now() + debounce;
+                }
                 Ok(Err(err)) => eprintln!("warning: filesystem watch event failed: {err}"),
                 Err(mpsc::RecvTimeoutError::Timeout) => break,
                 Err(mpsc::RecvTimeoutError::Disconnected) => return,

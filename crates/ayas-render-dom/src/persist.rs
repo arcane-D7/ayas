@@ -1,9 +1,11 @@
 //! Opt-in JSON persistence for island signals.
 //!
-//! [`persisted_signal`] uses browser `sessionStorage` on wasm and is a plain
-//! signal on native targets. Browser values survive reloads, including HMR
-//! reloads, for the current page and tab only. The tab closing clears them.
-//! Do not store secrets. Keys use the prefix `ayas:state:<pathname>:<key>`.
+//! Use [`persisted_signal`] through `ayas::persisted_signal` (or the prelude)
+//! from both server and island code. It uses browser `sessionStorage` on wasm
+//! and is a plain signal on native targets. Browser values survive reloads,
+//! including HMR reloads, for the current page and tab only. The tab closing
+//! clears them. Do not store secrets. Keys use the prefix
+//! `ayas:state:<pathname>:<key>`.
 //!
 //! Use [`persisted_signal_with`] with a custom [`StateStore`] for tests or
 //! application-controlled storage. Calls must happen inside the island's

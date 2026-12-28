@@ -239,3 +239,33 @@ Owner: prefer a bespoke renderer; use existing parts as base, fine-tune for 100%
   runtime batch.
 - Compatibility: `#[island]` wasm hydration builds the island inside a fiber through
   `ayas::dom::hydrate_island`; `hydrate_root` remains for tests.
+
+## D-20: Pre-M4 contracts (M3.7)
+
+- **Events**: `ayas_core::Event` carries `EventPayload` (`Input`, `Key` with `Modifiers`,
+  `Pointer`, `Focus`, `Composition`, `None`); `Dom::add_listener` handlers take
+  `&Event`; the wasm backend fills payloads from web-sys events and the binder runs
+  handlers inside one runtime batch. Native renderers reuse the same payload contract.
+- **Native style lowering**: `ayas_style::StyleEngine::compile_native` lowers utility
+  classes and `@theme` tokens into `native::Style` (colors incl. oklch -> sRGB, px/rem/%
+  lengths, spacing, radius, typography, flex basics). Classes outside the subset are
+  reported as `unsupported` with reasons; this is the FR-C6 contract for `ayas-scene`.
+- **Persisted island state**: `ayas::persisted_signal(key, default)` (sessionStorage on
+  wasm, native stub in SSR builds) restores island state across HMR reloads within a
+  tab; opt-in, JSON serialized, keys prefixed `ayas:state:<pathname>:<key>`; never for
+  secrets.
+- **Async PPR**: `Router::page_ppr_async` takes a handler returning `PprPage` (shell
+  `Node` with Suspense fallbacks plus `AsyncHole` futures returning HTML `String`,
+  `Send + 'static`, 10 s default timeout). The server streams the shell first, resolves
+  holes concurrently and emits swap chunks as each resolves; errors and timeouts become
+  escaped `data-ayas-hole-error` fragments; hole count mismatch or handler error is a
+  normal 500 before streaming. The sync `page_ppr` contract is unchanged.
+- **Dev reload**: after a view/server rebuild the dev loop waits (bounded) until the
+  restarted app answers on the dev address before broadcasting the HMR reload; watcher
+  startup events are drained/snapshotted so one edit triggers one rebuild.
+- **VM native environment**: the VM user has no sudo, so M4 native builds/tests run in
+  the Docker image `ayas-m4-env` (Debian 13 arm64, Rust 1.99.0, Xvfb, Mesa lavapipe,
+  X11/Wayland/xkbcommon/fontconfig/dbus/at-spi). Host Docker attached commands are
+  killed after ~0.5 s when blocking, so `tools/m4-vm/m4-docker.sh` runs detached with
+  marker polling. Verified: wgpu device+queue on llvmpipe (Mesa 25.0.7), Xvfb 1280x800.
+  The adapter is CPU-only; no hardware GPU.

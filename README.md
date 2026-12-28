@@ -2,9 +2,9 @@
 
 A Rust full-stack framework that renders one view tree on the web, on desktop and on mobile. Ayas serves HTML on the server, patches the DOM through WASM, and draws natively on the GPU, with routing, API routes, server functions and caching in the same project.
 
-Status: M3, M3.5 hardening and M3.6 reactive fibers complete. `cargo xtask ci` is green (12 gates), the todo template runs with
+Status: M3, M3.5 hardening, M3.6 reactive fibers and M3.7 pre-M4 contracts complete. `cargo xtask ci` is green (12 gates), the todo template runs with
 PPR, HMR, error overlay, disk doctor, CAS cache and the read-only agent surface. Next
-milestone is M4 (native); see `sprint-planning/PLAN-M3.6.md`, `sprint-planning/PLAN-M3.5.md`, `sprint-planning/PLAN-M3.md`, `sprint-planning/PLAN.md`
+milestone is M4 (native); see `sprint-planning/PLAN-M3.7.md`, `sprint-planning/PLAN-M3.6.md`, `sprint-planning/PLAN-M3.5.md`, `sprint-planning/PLAN-M3.md`, `sprint-planning/PLAN.md`
 and `docs/PRD.md` section 12.
 
 ## Quick start (M3)
@@ -76,13 +76,27 @@ writes so one click flushes effects once. Measured in the counting-DOM tests: li
 [A,B,C] -> [C,A,D] creates 1 element and removes 1, update one label = 1 `set_text`,
 unchanged rebuild = 0 structural writes, two signal writes in one click = 1 effect run.
 
+M3.7 pre-M4 contracts (sprints 51-55, `sprint-planning/PLAN-M3.7.md`, ADR D-20):
+typed event payloads (`EventPayload` input, key with modifiers, pointer, focus,
+composition; `Dom` listeners receive `&Event`; wasm fills them from web-sys events);
+native style lowering (`StyleEngine::compile_native` -> `ayas_style::native::Style` for
+spacing, colors (hex/rgb/oklch/theme vars), radius, typography and flex basics, with
+unknown/unsupported diagnostics); opt-in persisted island signals (`ayas::persisted_signal`
+on sessionStorage, survives HMR reloads within the tab, native stub in SSR builds);
+async PPR data holes (`Router::page_ppr_async`, `PprPage` + `AsyncHole` Send HTML
+futures, shell first, concurrent swap chunks, per-hole timeout and escaped error
+fragments); dev view-reload waits for the restarted app and the watcher no longer
+duplicates rebuilds; `tools/m4-vm/` carries the verified Docker image and helper for
+running M4 native headlessly on the VM (wgpu llvmpipe device+queue, Xvfb 1280x800).
+
 Limits carried out of M3 (see `sprint-planning/PLAN-M3.md`): handlers stay synchronous and
 PPR holes are evaluated eagerly before the streamed chunks are sent; async hole data is
 deferred to M4. View edits reload the page after an islands rebuild instead of keeping
 signal state; server code restarts the app process; MCP is loopback-only HTTP + stdio in
-v1; the full AYAS diagnostic code catalog is partial; async PPR holes and state-preserving
-island HMR are the main M4 candidates (PLAN-M3.5 deferral notes); web worker compute
-offload and wasm threads are future executors (D-19).
+v1; the full AYAS diagnostic code catalog is partial; async PPR is an explicit router API
+(file-route templates still use the sync `page_ppr`); island state across HMR reloads
+is opt-in (`persisted_signal`); server hot state, web worker compute offload and wasm
+threads remain future work (D-19, D-20).
 
 M2 features remain: `app/**/route.rs` API routes, `#[controller]` + `#[openapi]`,
 middleware, SSE/WS, `ayas-cache`, ISR pages, `ayas-primitives` v0 (Dialog, Menu, Tabs,
@@ -112,6 +126,8 @@ or the prebuilt release).
 - [sprint-planning/PLAN-M3.md](sprint-planning/PLAN-M3.md): M3 program plan, sprint status and exit criteria.
 - [sprint-planning/PLAN-M3.5.md](sprint-planning/PLAN-M3.5.md): M3.5 hardening plan (audit fixes before M4).
 - [sprint-planning/PLAN-M3.6.md](sprint-planning/PLAN-M3.6.md): M3.6 reactive fibers, shared state and web executor.
+- [sprint-planning/PLAN-M3.7.md](sprint-planning/PLAN-M3.7.md): M3.7 pre-M4 contracts (events, native style, persisted state, async PPR).
+- [tools/m4-vm/README.md](tools/m4-vm/README.md): Docker environment for M4 native on this VM (Xvfb + lavapipe).
 - [CONTRIBUTING.md](CONTRIBUTING.md): dev setup, gate command, commit rules.
 - [SECURITY.md](SECURITY.md): private vulnerability reporting.
 - [CHANGELOG.md](CHANGELOG.md): notable changes, Keep a Changelog format.

@@ -3,9 +3,12 @@
 use std::collections::HashMap;
 use std::fs;
 use std::io::{BufRead, BufReader};
+use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::Duration;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, bail};
@@ -151,7 +154,7 @@ fn run_watch_loop(context: WatchContext<'_>) -> Result<()> {
         ..
     } = context;
     let mut overlay = None;
-    let mut observed = HashMap::new();
+    let mut observed;
     match prepare_and_build(root, config) {
         Ok(()) => {
             spawn_app(root, config, addr, child_slot, hmr.port())?;
@@ -160,6 +163,7 @@ fn run_watch_loop(context: WatchContext<'_>) -> Result<()> {
         Err(failure) => show_failure(&mut overlay, hmr, host, port, failure),
     }
     let (_watcher, events) = Watcher::start(root, config)?;
+    observed = snapshot_file_state(root, config);
     while let Ok(event) = events.recv() {
         process_watch_event(&context, event, &mut overlay, &mut observed)?;
     }
@@ -215,12 +219,50 @@ fn process_watch_event(
                 server.stop();
             }
             spawn_app(root, config, addr, child_slot, hmr.port())?;
+            // Clients reload only after the replacement process owns its listen socket.
+            if !wait_for_app(addr, child_slot, Duration::from_secs(3)) {
+                show_failure(
+                    overlay,
+                    hmr,
+                    host,
+                    *port,
+                    synthetic_failure("restarted app did not become ready within 3 seconds".into()),
+                );
+                return Ok(());
+            }
             hmr.set_status("ok", Vec::new());
             hmr.broadcast_reload();
         }
         Err(failure) => show_failure(overlay, hmr, host, *port, failure),
     }
     Ok(())
+}
+
+fn snapshot_file_state(
+    root: &Path,
+    config: &Config,
+) -> HashMap<PathBuf, (u64, Option<SystemTime>)> {
+    let mut pending = vec![
+        root.join(&config.app_dir),
+        root.join("src"),
+        root.join("components"),
+        root.join(&config.css),
+        root.join("ayas.toml"),
+    ];
+    let mut observed = HashMap::new();
+    while let Some(path) = pending.pop() {
+        let Ok(metadata) = fs::metadata(&path) else {
+            continue;
+        };
+        if metadata.is_dir() {
+            if let Ok(entries) = fs::read_dir(path) {
+                pending.extend(entries.filter_map(Result::ok).map(|entry| entry.path()));
+            }
+        } else {
+            observed.insert(path, (metadata.len(), metadata.modified().ok()));
+        }
+    }
+    observed
 }
 
 fn has_new_file_state(
@@ -232,6 +274,9 @@ fn has_new_file_state(
         let Ok(metadata) = fs::metadata(path) else {
             continue;
         };
+        if !metadata.is_file() {
+            continue;
+        }
         let current = (metadata.len(), metadata.modified().ok());
         if observed.get(path) != Some(&current) {
             changed = true;
@@ -376,6 +421,32 @@ fn show_failure(
     hmr.broadcast_error(&failure.summary);
 }
 
+fn wait_for_app(addr: &str, slot: &Mutex<Option<Child>>, timeout: Duration) -> bool {
+    let Ok(addr) = addr.parse::<SocketAddr>() else {
+        return false;
+    };
+    let deadline = std::time::Instant::now() + timeout;
+    loop {
+        let Ok(mut guard) = slot.lock() else {
+            return false;
+        };
+        let Some(child) = guard.as_mut() else {
+            return false;
+        };
+        if matches!(child.try_wait(), Ok(Some(_)) | Err(_)) {
+            return false;
+        }
+        if TcpStream::connect_timeout(&addr, Duration::from_millis(50)).is_ok() {
+            return true;
+        }
+        drop(guard);
+        if std::time::Instant::now() >= deadline {
+            return false;
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
+}
+
 fn spawn_app(
     root: &Path,
     config: &Config,
@@ -403,9 +474,14 @@ fn spawn_app(
 #[cfg(test)]
 #[allow(clippy::expect_used, clippy::unwrap_used)]
 mod tests {
-    use super::is_css_change;
+    use super::{is_css_change, wait_for_app};
     use crate::config::Config;
+    use std::net::TcpListener;
     use std::path::PathBuf;
+    use std::process::Command;
+    use std::sync::{Arc, Mutex};
+    use std::thread;
+    use std::time::Duration;
 
     fn config() -> Config {
         Config {
@@ -417,6 +493,47 @@ mod tests {
             debounce_ms: 80,
             budget: crate::config::BudgetConfig::default(),
         }
+    }
+
+    #[test]
+    fn readiness_wait_times_out_for_closed_port() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        drop(listener);
+        let child = Command::new("sleep").arg("2").spawn().unwrap();
+        let slot = Mutex::new(Some(child));
+        assert!(!wait_for_app(
+            &addr.to_string(),
+            &slot,
+            Duration::from_millis(120)
+        ));
+    }
+
+    #[test]
+    fn readiness_wait_observes_listener_that_starts_later() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        drop(listener);
+        let server = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(150));
+            TcpListener::bind(addr).unwrap()
+        });
+        let child = Command::new("sleep").arg("2").spawn().unwrap();
+        let slot = Mutex::new(Some(child));
+        assert!(wait_for_app(
+            &addr.to_string(),
+            &slot,
+            Duration::from_secs(1)
+        ));
+        drop(server.join().unwrap());
+    }
+
+    #[test]
+    fn readiness_wait_stops_when_child_exits() {
+        let child = Command::new("true").spawn().unwrap();
+        let slot = Arc::new(Mutex::new(Some(child)));
+        thread::sleep(Duration::from_millis(20));
+        assert!(!wait_for_app("127.0.0.1:1", &slot, Duration::from_secs(1)));
     }
 
     #[test]

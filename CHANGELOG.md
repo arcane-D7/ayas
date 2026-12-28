@@ -165,3 +165,9 @@ this project uses [Semantic Versioning](https://semver.org/).
   `ayas-reactive` shim on fibers, fiber-owned island hydration, guarded attr/text
   bindings, nested bindings, listener cleanup, keyed `data-ay-key` reconciliation with
   DOM move primitives, per-event runtime batching, counting-DOM proof tests, ADR D-19.
+- M3.7 pre-M4 contracts (2026-12-28, sprints 51-55): typed event payloads across core,
+  WebDom and binder; native Style lowering in ayas-style; persisted island signals via
+  sessionStorage; async PPR holes (`page_ppr_async`, `PprPage`, `AsyncHole`, concurrent
+  swap chunks with timeout/error fragments); SSR-safe `ayas::persisted_signal` facade;
+  dev reload readiness wait and watcher startup dedupe; `tools/m4-vm/` Docker recipe and
+  verified VM environment; ADR D-20.

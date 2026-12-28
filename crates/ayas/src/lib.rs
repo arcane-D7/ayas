@@ -27,6 +27,21 @@ pub use ayas_render_dom as dom;
 pub use ayas_render_dom::ServerError;
 #[cfg(feature = "dom")]
 pub use ayas_render_dom::persist::{clear_persisted, persisted_signal};
+#[cfg(all(feature = "ssr", not(feature = "dom")))]
+/// Creates a regular signal on server builds; browser builds persist it per tab.
+pub fn persisted_signal<T>(key: &str, default: T) -> Signal<T>
+where
+    T: Clone + serde::Serialize + serde::de::DeserializeOwned + 'static,
+{
+    let _ = key;
+    signal(default)
+}
+
+/// Clears a persisted signal value; this is a no-op on server builds.
+#[cfg(all(feature = "ssr", not(feature = "dom")))]
+pub fn clear_persisted(key: &str) {
+    let _ = key;
+}
 #[cfg(feature = "ssr")]
 pub use ayas_render_ssr::{
     ShellPlan, StreamOutput, hole_swap_chunk, render, render_document, render_document_shell,
@@ -72,7 +87,7 @@ where
 
 /// The common imports for Ayas application code.
 pub mod prelude {
-    pub use crate::{spawn, suspense};
+    pub use crate::{clear_persisted, persisted_signal, spawn, suspense};
     pub use ayas_cache::{revalidate_path, revalidate_tag};
     pub use ayas_core::Node;
     pub use ayas_macros::{cache, controller, island, rsx, rsx_file, server};
