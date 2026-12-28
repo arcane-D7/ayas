@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | `docs/PRD.md` FR-A1..A8; `sprint-planning/PLAN-M3.md` |
 | **Depends On** | Sprint 33 (diagnostics/HMR status), sprint 35 (cache stats) |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 0e67913 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
