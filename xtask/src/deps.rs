@@ -33,6 +33,8 @@ pub const ALLOWED_SAME_LAYER: &[(&str, &str)] = &[
     ("ayas", "ayas-server"),
     // The L1 primitives crate intentionally includes the peer macro dependency.
     ("ayas-primitives", "ayas-macros"),
+    // The DOM renderer schedules runtime effects through the fiber executor.
+    ("ayas-render-dom", "ayas-fiber"),
     // The CLI calls into the build crate (review 4.1: CLI depends on build).
     ("ayas-cli", "ayas-build"),
     // CLI orchestration is housed separately from argument parsing and scaffolding.

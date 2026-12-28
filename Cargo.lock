@@ -196,6 +196,7 @@ name = "ayas-render-dom"
 version = "0.1.0-dev"
 dependencies = [
  "ayas-core",
+ "ayas-fiber",
  "ayas-reactive",
  "js-sys",
  "wasm-bindgen",

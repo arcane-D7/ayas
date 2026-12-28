@@ -1,33 +1,23 @@
 //! Explicit single-thread reactive runtimes with fiber owner scopes.
 //!
-//! Each [`Runtime`] owns an independent graph and fiber tree. This crate provides local
-//! state only; cross-thread shared state and executor adapters are planned for later work.
-//! There are no thread-local globals.
-//!
-//! ```
-//! use ayas_fiber::Runtime;
-//!
-//! let rt = Runtime::new();
-//! let root = rt.fiber(None);
-//! root.with(|| {
-//!     let count = rt.signal(1);
-//!     let doubled = rt.memo({ let count = count.clone(); move || count.get() * 2 });
-//!     assert_eq!(doubled.get(), 2);
-//!     count.set(4);
-//!     assert_eq!(doubled.get(), 8);
-//! });
-//! root.dispose();
-//! ```
+//! Each [`Runtime`] owns an independent graph and fiber tree. Local state is owner-thread
+//! only; [`SharedSignal`] is cross-thread state synchronized back through runtime wakers.
+//! Executors keep effects on their runtime's owner thread.
 
 #![forbid(unsafe_code)]
 
 use std::any::Any;
+use std::cell::Cell;
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::marker::PhantomData;
 use std::rc::Rc;
 use std::sync::Arc;
 
+mod executor;
+pub use executor::{Executor, ImmediateExecutor, QueueExecutor};
+mod pool;
+pub use pool::ThreadPool;
 mod global;
 pub use global::{BoundSignal, SharedSignal, Waker};
 use global::{ExternalSource, Inbox};
@@ -82,6 +72,8 @@ pub(crate) struct Graph {
 
 pub(crate) struct RuntimeCore {
     pub(crate) graph: RefCell<Graph>,
+    executor: Rc<dyn Executor>,
+    flush_scheduled: Cell<bool>,
 }
 
 /// Cloneable handle to an isolated, single-thread reactive graph.
@@ -98,14 +90,26 @@ impl Default for Runtime {
 }
 
 impl Runtime {
-    /// Creates an empty, independent runtime.
+    /// Creates an empty, independent runtime with synchronous execution.
     pub fn new() -> Self {
+        Self::with_executor(Rc::new(ImmediateExecutor))
+    }
+
+    /// Creates an empty runtime using the supplied owner-thread executor.
+    pub fn with_executor(executor: Rc<dyn Executor>) -> Self {
         Self {
             core: Rc::new(RuntimeCore {
                 graph: RefCell::new(Graph::default()),
+                executor,
+                flush_scheduled: Cell::new(false),
             }),
             inbox: Arc::new(Inbox::new()),
         }
+    }
+
+    /// Forces all currently pending effects to run synchronously.
+    pub fn flush_now(&self) {
+        self.core.flush_pending();
     }
 
     /// Creates a source value owned by the active fiber, if any.
@@ -381,6 +385,24 @@ impl RuntimeCore {
     }
 
     fn flush(self: &Rc<Self>) {
+        let pending = {
+            let graph = self.graph.borrow();
+            graph.batch_depth == 0 && !graph.pending_effects.is_empty()
+        };
+        if !pending {
+            return;
+        }
+        if self.executor.is_immediate() {
+            self.flush_pending();
+        } else if !self.flush_scheduled.replace(true) {
+            let core = Rc::clone(self);
+            self.executor
+                .schedule(Box::new(move || core.flush_pending()));
+        }
+    }
+
+    fn flush_pending(self: &Rc<Self>) {
+        self.flush_scheduled.set(false);
         let ready = {
             let mut graph = self.graph.borrow_mut();
             if graph.batch_depth != 0 || graph.flushing || graph.pending_effects.is_empty() {
@@ -404,6 +426,7 @@ impl RuntimeCore {
             }
         }
         drop(guard);
+        self.flush();
     }
 
     fn dispose_node(&self, id: NodeId) {

@@ -4,6 +4,7 @@
 
 pub mod dom;
 mod error;
+pub mod executor;
 pub mod hydrate;
 #[cfg(target_arch = "wasm32")]
 mod web;

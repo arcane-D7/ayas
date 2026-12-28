@@ -11,6 +11,7 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
+ayas-fiber = { path = "../ayas-fiber" }
 ayas-core = { path = "../ayas-core" }
 ayas-reactive = { path = "../ayas-reactive" }
 
