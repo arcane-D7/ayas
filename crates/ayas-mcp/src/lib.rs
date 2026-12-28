@@ -6,6 +6,9 @@
 
 pub mod agent;
 pub mod audit;
+pub mod client;
+pub mod docs;
 pub mod http;
 pub mod provider;
+pub mod stdio;
 pub mod token;

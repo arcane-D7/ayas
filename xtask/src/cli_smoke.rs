@@ -427,7 +427,7 @@ fn run_in_temp(root: &Path, temp: &Path) -> Result<Vec<String>> {
         }
         std::thread::sleep(Duration::from_millis(300));
     }
-    let Some(page) = page else {
+    let Some(_page) = page else {
         stop_dev(&mut child);
         return Err(log_error(
             format!(
@@ -437,7 +437,6 @@ fn run_in_temp(root: &Path, temp: &Path) -> Result<Vec<String>> {
             &log_path,
         ));
     };
-
     let checks = crate::smoke_lock::verify(&project, port)
         .map_err(|err| format!("{err:#}"))
         .and_then(|()| verify_pages(addr))
@@ -445,7 +444,8 @@ fn run_in_temp(root: &Path, temp: &Path) -> Result<Vec<String>> {
             crate::smoke_hmr::verify_hmr(&project, addr).map(|hmr| format!("{pages}; {hmr}"))
         })
         .and_then(|checks| {
-            crate::smoke_mcp::verify_mcp(&project, addr).map(|mcp| format!("{checks}; {mcp}"))
+            crate::smoke_mcp_stdio::verify_mcp(root, &project, addr)
+                .map(|mcp| format!("{checks}; {mcp}"))
         })
         .and_then(|checks| {
             crate::smoke_overlay::verify_overlay(&project, addr)
@@ -462,11 +462,12 @@ fn run_in_temp(root: &Path, temp: &Path) -> Result<Vec<String>> {
         .map_err(|message| log_error(message, &log_path));
     stop_dev(&mut child);
     let checks = checks?;
-    let _ = page;
-    let _ = root;
+    let agent = crate::smoke_mcp_stdio::verify_agent_cli(root, &project)
+        .map_err(|message| log_error(message, &log_path))?;
     Ok(vec![
         "ayas new hello created the template".to_owned(),
         format!("ayas dev served styled HTML ({checks})"),
+        agent,
         "SIGINT stopped the dev server and its app process".to_owned(),
     ])
 }

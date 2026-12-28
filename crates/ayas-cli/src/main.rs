@@ -17,6 +17,9 @@ commands:
   doctor [--json] [--why CRATE]  report project disk usage
   clean [--all] [--older-than SPEC] [--cache]  remove generated files
   agent init|status|log|off  manage the read-only agent surface
+  mcp  run the stdio MCP bridge
+  docs [topic]  read bundled Ayas documentation
+  explain <code>  explain an Ayas or Rust diagnostic
 
 options:
   -V, --version            print the version
@@ -46,6 +49,15 @@ fn run() -> Result<()> {
         "doctor" => command_doctor(&args[1..]),
         "clean" => command_clean(&args[1..]),
         "agent" => command_agent(&args[1..]),
+        "mcp" => {
+            if !args[1..].is_empty() {
+                bail!("usage: ayas mcp");
+            }
+            let root = std::env::current_dir().context("failed to read the current directory")?;
+            ayas_mcp::stdio::run(&root).context("MCP stdio server failed")
+        }
+        "docs" => command_docs(&args[1..]),
+        "explain" => command_explain(&args[1..]),
         "--version" | "-V" => {
             println!("ayas {}", env!("CARGO_PKG_VERSION"));
             Ok(())
@@ -171,6 +183,42 @@ fn command_clean(args: &[String]) -> Result<()> {
         result.freed_bytes,
         result.freed_bytes as f64 / 1_048_576.0
     );
+    Ok(())
+}
+
+fn command_docs(args: &[String]) -> Result<()> {
+    match args {
+        [] => print!("{}", ayas_mcp::docs::index()),
+        [topic] => match ayas_mcp::docs::topic(topic) {
+            Some(text) => print!("{text}"),
+            None => bail!(
+                "unknown docs topic `{topic}`; valid topics: {}",
+                ayas_mcp::docs::topics()
+                    .iter()
+                    .map(|(name, _)| *name)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        },
+        _ => bail!("usage: ayas docs [topic]"),
+    }
+    Ok(())
+}
+
+fn command_explain(args: &[String]) -> Result<()> {
+    let [code] = args else {
+        bail!("usage: ayas explain <code>");
+    };
+    let explanation = ayas_mcp::docs::explain(code)
+        .ok_or_else(|| anyhow::anyhow!("unknown diagnostic code `{code}`"))?;
+    println!(
+        "code: {}\nCause: {}\nFixes:",
+        explanation.code, explanation.cause
+    );
+    for fix in explanation.fixes {
+        println!("  - {fix}");
+    }
+    println!("Learn more: {}", explanation.learn_more);
     Ok(())
 }
 

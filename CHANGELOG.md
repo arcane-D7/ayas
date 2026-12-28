@@ -145,3 +145,7 @@ this project uses [Semantic Versioning](https://semver.org/).
   listener at `POST /__ayas/mcp` (Host/Origin checks, no CORS, 10 tools), dev provider
   for diagnostics/routes/logs/cache/metadata, `ayas agent init|status|log|off`;
   `.ayas/dev/lock` gains `mcp_port`.
+- Stdio MCP and docs (M3): `ayas mcp` (line-delimited JSON-RPC, tools `ayas_index`,
+  `ayas_call`, `ayas_docs`, forwards to the dev HTTP MCP endpoint through
+  `.ayas/dev/lock` + bearer token); bundled Markdown topics; `ayas docs [topic]` and
+  `ayas explain <code>`; CLI gate runs stdio forwarding and `ayas agent init`.
