@@ -152,3 +152,10 @@ this project uses [Semantic Versioning](https://semver.org/).
 - M3 close (2026-12-28): README + PLAN-M3 complete with measured evidence (fresh
   hello build 66 s, target 285 MB, doctor total 294 MB, CSS HMR 85 ms, overlay 301 ms,
   restore 910 ms, cache hits, MCP routes + `get_errors`).
+- M3.5 hardening (2026-12-28, sprints 39-44): dev run ownership lock and run-scoped
+  cleanup, fail-closed token entropy, MCP Host/Origin/body-limit/rotation hardening,
+  clean failure reporting + scope + symlink safety, CAS quota pruning on stores, global
+  HEAD body suppression, query-aware page cache with variant revalidation, PPR eager-hole
+  contract docs/tests, strict ayas.toml validation, transactional agent init, design
+  tokens on the configured CSS path, live dev request insights (`/__ayas/insights` +
+  MCP tool), deterministic MCP client test stub.

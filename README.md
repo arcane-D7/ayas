@@ -2,9 +2,9 @@
 
 A Rust full-stack framework that renders one view tree on the web, on desktop and on mobile. Ayas serves HTML on the server, patches the DOM through WASM, and draws natively on the GPU, with routing, API routes, server functions and caching in the same project.
 
-Status: M3 complete. `cargo xtask ci` is green (12 gates), the todo template runs with
+Status: M3 and M3.5 hardening complete. `cargo xtask ci` is green (12 gates), the todo template runs with
 PPR, HMR, error overlay, disk doctor, CAS cache and the read-only agent surface. Next
-milestone is M4 (native); see `sprint-planning/PLAN-M3.md`, `sprint-planning/PLAN.md`
+milestone is M4 (native); see `sprint-planning/PLAN-M3.5.md`, `sprint-planning/PLAN-M3.md`, `sprint-planning/PLAN.md`
 and `docs/PRD.md` section 12.
 
 ## Quick start (M3)
@@ -48,11 +48,23 @@ Measured on the VM (2026-12-28): fresh `ayas new hello && ayas build` 66 s, targ
 overlay 301 ms, app restored 910 ms; second hello build `cache: css hit + islands hit`;
 CLI gate confirms MCP routes and `get_errors` during the overlay.
 
+M3.5 hardening (sprints 39-44, `sprint-planning/PLAN-M3.5.md`) closed the audit findings:
+exclusive dev-run owner lock with run-scoped cleanup; fail-closed CSPRNG tokens (no
+timestamp/pid fallback); exact MCP Host/Origin checks, 1 MiB body limit, immediate token
+revocation/rotation and audit-failure resilience; `ayas clean` failure reporting, explicit
+scope and symlink safety; CAS quota pruned on every store; HEAD body suppression on every
+path; page cache keyed by path + raw query with path revalidation clearing variants;
+strict `ayas.toml` typing and budget validation; transactional `ayas agent init`;
+design tokens read the configured CSS path; and live dev request insights (bounded
+per-server ring at `GET /__ayas/insights`, captured as method/path/status/duration only,
+fetched by the MCP `get_request_insights` tool).
+
 Limits carried out of M3 (see `sprint-planning/PLAN-M3.md`): handlers stay synchronous and
 PPR holes are evaluated eagerly before the streamed chunks are sent; async hole data is
 deferred to M4. View edits reload the page after an islands rebuild instead of keeping
 signal state; server code restarts the app process; MCP is loopback-only HTTP + stdio in
-v1; the full AYAS diagnostic code catalog is partial.
+v1; the full AYAS diagnostic code catalog is partial; async PPR holes and state-preserving
+island HMR are the main M4 candidates (PLAN-M3.5 deferral notes).
 
 M2 features remain: `app/**/route.rs` API routes, `#[controller]` + `#[openapi]`,
 middleware, SSE/WS, `ayas-cache`, ISR pages, `ayas-primitives` v0 (Dialog, Menu, Tabs,
@@ -80,6 +92,7 @@ or the prebuilt release).
 - [sprint-planning/PLAN-M1.md](sprint-planning/PLAN-M1.md): M1 program plan, sprint status and exit criteria.
 - [sprint-planning/PLAN-M2.md](sprint-planning/PLAN-M2.md): M2 program plan, sprint status and exit criteria.
 - [sprint-planning/PLAN-M3.md](sprint-planning/PLAN-M3.md): M3 program plan, sprint status and exit criteria.
+- [sprint-planning/PLAN-M3.5.md](sprint-planning/PLAN-M3.5.md): M3.5 hardening plan (audit fixes before M4).
 - [CONTRIBUTING.md](CONTRIBUTING.md): dev setup, gate command, commit rules.
 - [SECURITY.md](SECURITY.md): private vulnerability reporting.
 - [CHANGELOG.md](CHANGELOG.md): notable changes, Keep a Changelog format.
