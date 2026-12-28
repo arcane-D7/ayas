@@ -45,7 +45,7 @@ fn builds_elements_with_attributes_children_and_keys() {
             key,
         } => {
             assert_eq!(*tag, "button");
-            assert_eq!(attrs.len(), 3);
+            assert_eq!(attrs.len(), 4);
             assert!(listeners.is_empty());
             assert_eq!(children.len(), 2);
             assert_eq!(key.as_ref(), Some(&Key::from("first")));

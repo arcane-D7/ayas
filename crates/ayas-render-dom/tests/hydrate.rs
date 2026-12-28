@@ -144,6 +144,18 @@ impl Dom for FakeDom {
         self.attr(*node, name)
     }
 
+    fn attr_names(&self, node: &usize) -> Vec<String> {
+        match &self.tree.borrow()[*node].kind {
+            FakeKind::Element { attrs, .. } => attrs.keys().cloned().collect(),
+            FakeKind::Text(_) => vec![],
+        }
+    }
+    fn text(&self, node: &usize) -> Option<String> {
+        match &self.tree.borrow()[*node].kind {
+            FakeKind::Text(value) => Some(value.clone()),
+            _ => None,
+        }
+    }
     fn set_attr(&self, node: &usize, name: &str, value: &str) {
         let mut tree = self.tree.borrow_mut();
         if let FakeKind::Element { attrs, .. } = &mut tree[*node].kind {
@@ -168,6 +180,28 @@ impl Dom for FakeDom {
 
     fn append(&self, parent: &usize, child: &usize) {
         FakeDom::append(self, *parent, *child);
+    }
+
+    fn same_node(&self, left: &usize, right: &usize) -> bool {
+        left == right
+    }
+    fn remove_child(&self, parent: &usize, child: &usize) {
+        let mut tree = self.tree.borrow_mut();
+        if let FakeKind::Element { children, .. } = &mut tree[*parent].kind {
+            children.retain(|id| id != child);
+        }
+    }
+
+    fn insert_before(&self, parent: &usize, child: &usize, reference: &usize) {
+        self.remove_child(parent, child);
+        let mut tree = self.tree.borrow_mut();
+        if let FakeKind::Element { children, .. } = &mut tree[*parent].kind {
+            let index = children
+                .iter()
+                .position(|id| id == reference)
+                .unwrap_or(children.len());
+            children.insert(index, *child);
+        }
     }
 
     fn clear(&self, parent: &usize) {

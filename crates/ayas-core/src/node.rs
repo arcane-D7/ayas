@@ -310,9 +310,14 @@ impl Element {
         self
     }
 
-    /// Sets the key used by keyed lists.
-    pub fn key(mut self, key: impl Into<Key>) -> Self {
-        self.key = Some(key.into());
+    /// Sets the stable identity hint used by keyed lists.
+    ///
+    /// The key is rendered as the normal `data-ay-key` HTML attribute.
+    pub fn key(mut self, key: impl Into<String>) -> Self {
+        let key = key.into();
+        self.attrs.retain(|attr| attr.name != "data-ay-key");
+        self.attrs.push(Attr::text("data-ay-key", key.clone()));
+        self.key = Some(Key::new(Cow::Owned(key)));
         self
     }
 

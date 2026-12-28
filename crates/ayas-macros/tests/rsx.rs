@@ -141,7 +141,7 @@ fn supports_attribute_spreads_and_keys() {
     };
     match node.data() {
         NodeData::Element { attrs, key, .. } => {
-            assert_eq!(attrs.len(), 2);
+            assert_eq!(attrs.len(), 3);
             assert_eq!(attrs[0].name, "id");
             assert_eq!(key.as_ref().map(ToString::to_string).as_deref(), Some("k1"));
         }

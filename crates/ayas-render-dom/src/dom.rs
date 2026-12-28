@@ -33,6 +33,12 @@ pub trait Dom {
     /// Attribute value, when the node is an element and the attribute exists.
     fn get_attr(&self, node: &Self::Node, name: &str) -> Option<String>;
 
+    /// Attribute names currently present on an element.
+    fn attr_names(&self, node: &Self::Node) -> Vec<String>;
+
+    /// Text content of a text node.
+    fn text(&self, node: &Self::Node) -> Option<String>;
+
     /// Sets an element attribute.
     fn set_attr(&self, node: &Self::Node, name: &str, value: &str);
 
@@ -47,6 +53,15 @@ pub trait Dom {
 
     /// Appends `child` to `parent`.
     fn append(&self, parent: &Self::Node, child: &Self::Node);
+
+    /// Returns whether two handles refer to the same underlying node.
+    fn same_node(&self, left: &Self::Node, right: &Self::Node) -> bool;
+
+    /// Removes `child` from `parent`.
+    fn remove_child(&self, parent: &Self::Node, child: &Self::Node);
+
+    /// Moves `child` directly before `reference` in `parent`.
+    fn insert_before(&self, parent: &Self::Node, child: &Self::Node, reference: &Self::Node);
 
     /// Removes every child of `parent`.
     fn clear(&self, parent: &Self::Node);

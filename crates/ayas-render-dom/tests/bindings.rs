@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use ayas_core::{Attr, Node};
-use ayas_reactive::signal;
+use ayas_reactive::{effect, signal};
 use ayas_render_dom::{Dom, NodeKind, hydrate_root};
 
 #[derive(Clone, Default)]
@@ -22,6 +22,9 @@ struct Counts {
     remove_attr: Cell<usize>,
     clear: Cell<usize>,
     remove_listeners: Cell<usize>,
+    insert_before: Cell<usize>,
+    remove_child: Cell<usize>,
+    add_listener: Cell<usize>,
 }
 #[derive(Clone)]
 enum Kind {
@@ -68,6 +71,21 @@ impl CountingDom {
             _ => None,
         }
     }
+    fn fire(&self, node: usize) {
+        let handlers = match &self.nodes.borrow()[node].kind {
+            Kind::Element { listeners, .. } => listeners.clone(),
+            _ => Vec::new(),
+        };
+        for handler in handlers {
+            handler();
+        }
+    }
+    fn order(&self, parent: usize) -> Vec<String> {
+        self.children(&parent)
+            .iter()
+            .map(|id| self.attr(*id, "data-ay-key").unwrap_or_default())
+            .collect()
+    }
     fn reset(&self) {
         self.counts.create_text.set(0);
         self.counts.create_element.set(0);
@@ -76,6 +94,9 @@ impl CountingDom {
         self.counts.remove_attr.set(0);
         self.counts.clear.set(0);
         self.counts.remove_listeners.set(0);
+        self.counts.insert_before.set(0);
+        self.counts.remove_child.set(0);
+        self.counts.add_listener.set(0);
     }
     fn text_value(&self, id: usize) -> String {
         match &self.nodes.borrow()[id].kind {
@@ -107,6 +128,18 @@ impl Dom for CountingDom {
     fn get_attr(&self, n: &usize, k: &str) -> Option<String> {
         self.attr(*n, k)
     }
+    fn attr_names(&self, n: &usize) -> Vec<String> {
+        match &self.nodes.borrow()[*n].kind {
+            Kind::Element { attrs, .. } => attrs.keys().cloned().collect(),
+            Kind::Text(_) => vec![],
+        }
+    }
+    fn text(&self, n: &usize) -> Option<String> {
+        match &self.nodes.borrow()[*n].kind {
+            Kind::Text(value) => Some(value.clone()),
+            _ => None,
+        }
+    }
     fn set_attr(&self, n: &usize, k: &str, v: &str) {
         self.counts.set_attr.set(self.counts.set_attr.get() + 1);
         if let Kind::Element { attrs, .. } = &mut self.nodes.borrow_mut()[*n].kind {
@@ -136,6 +169,30 @@ impl Dom for CountingDom {
     fn append(&self, p: &usize, c: &usize) {
         self.link(*p, *c);
     }
+    fn same_node(&self, left: &usize, right: &usize) -> bool {
+        left == right
+    }
+    fn remove_child(&self, parent: &usize, child: &usize) {
+        self.counts
+            .remove_child
+            .set(self.counts.remove_child.get() + 1);
+        if let Kind::Element { children, .. } = &mut self.nodes.borrow_mut()[*parent].kind {
+            children.retain(|id| id != child);
+        }
+    }
+    fn insert_before(&self, parent: &usize, child: &usize, reference: &usize) {
+        self.counts
+            .insert_before
+            .set(self.counts.insert_before.get() + 1);
+        if let Kind::Element { children, .. } = &mut self.nodes.borrow_mut()[*parent].kind {
+            children.retain(|id| id != child);
+            let index = children
+                .iter()
+                .position(|id| id == reference)
+                .unwrap_or(children.len());
+            children.insert(index, *child);
+        }
+    }
     fn clear(&self, p: &usize) {
         self.counts.clear.set(self.counts.clear.get() + 1);
         if let Kind::Element { children, .. } = &mut self.nodes.borrow_mut()[*p].kind {
@@ -149,14 +206,20 @@ impl Dom for CountingDom {
         }
     }
     fn add_listener(&self, n: &usize, _: &str, h: Box<dyn Fn()>) {
+        self.counts
+            .add_listener
+            .set(self.counts.add_listener.get() + 1);
         if let Kind::Element { listeners, .. } = &mut self.nodes.borrow_mut()[*n].kind {
             listeners.push(Rc::from(h));
         }
     }
-    fn remove_listeners(&self, _: &usize) {
+    fn remove_listeners(&self, n: &usize) {
         self.counts
             .remove_listeners
             .set(self.counts.remove_listeners.get() + 1);
+        if let Kind::Element { listeners, .. } = &mut self.nodes.borrow_mut()[*n].kind {
+            listeners.clear();
+        }
     }
 }
 
@@ -204,6 +267,114 @@ fn dynamic_single_text_reuses_dom_text_node() {
     assert_eq!(dom.counts.create_element.get(), 0);
     assert_eq!(dom.counts.clear.get(), 0);
     assert_eq!(dom.text_value(text), "second");
+}
+
+#[test]
+fn keyed_children_move_insert_remove_and_patch_minimally() {
+    let (dom, items, list, original) = keyed_fixture();
+    verify_keyed_reorder(&dom, &items, list, &original);
+    verify_keyed_text_update(&dom, &items);
+    verify_keyed_noop(&dom, &items);
+}
+
+type KeyedItems = ayas_reactive::Signal<Vec<(&'static str, &'static str)>>;
+type KeyedFixture = (CountingDom, KeyedItems, usize, Vec<usize>);
+
+fn keyed_fixture() -> KeyedFixture {
+    let dom = CountingDom::default();
+    let root = dom.element("root", &[]);
+    let items = signal(vec![("a", "A"), ("b", "B"), ("c", "C")]);
+    let tree = Node::dynamic(move || {
+        Node::element("ul")
+            .children(items.get().into_iter().map(|(key, label)| {
+                Node::element("li")
+                    .key(key.to_string())
+                    .child(label)
+                    .build()
+            }))
+            .build()
+    });
+    hydrate_root(&dom, &root, &tree);
+    let slot = dom.children(&root)[0];
+    let list = dom.children(&slot)[0];
+    let original = dom.children(&list);
+    (dom, items, list, original)
+}
+
+fn verify_keyed_reorder(dom: &CountingDom, items: &KeyedItems, list: usize, original: &[usize]) {
+    dom.reset();
+    items.set(vec![("c", "C"), ("a", "A"), ("d", "D")]);
+    assert_eq!(dom.counts.create_element.get(), 1);
+    assert_eq!(dom.counts.create_text.get(), 1);
+    assert_eq!(dom.counts.remove_child.get(), 1);
+    assert_eq!(dom.counts.insert_before.get(), 1);
+    assert_eq!(dom.order(list), vec!["c", "a", "d"]);
+    assert_eq!(dom.children(&list)[0], original[2]);
+    assert_eq!(dom.children(&list)[1], original[0]);
+}
+
+fn verify_keyed_text_update(dom: &CountingDom, items: &KeyedItems) {
+    dom.reset();
+    items.set(vec![("c", "C"), ("a", "A updated"), ("d", "D")]);
+    assert_eq!(dom.counts.set_text.get(), 1);
+    assert_eq!(dom.counts.create_element.get(), 0);
+    assert_eq!(dom.counts.create_text.get(), 0);
+    assert_eq!(dom.counts.remove_child.get(), 0);
+    assert_eq!(dom.counts.insert_before.get(), 0);
+}
+
+fn verify_keyed_noop(dom: &CountingDom, items: &KeyedItems) {
+    dom.reset();
+    items.set(items.get());
+    assert_eq!(dom.counts.create_element.get(), 0);
+    assert_eq!(dom.counts.create_text.get(), 0);
+    assert_eq!(dom.counts.set_text.get(), 0);
+    assert_eq!(dom.counts.set_attr.get(), 0);
+    assert_eq!(dom.counts.remove_attr.get(), 0);
+    assert_eq!(dom.counts.clear.get(), 0);
+    assert_eq!(dom.counts.remove_child.get(), 0);
+    assert_eq!(dom.counts.insert_before.get(), 0);
+}
+
+#[test]
+fn event_handlers_batch_signal_writes_and_nest_with_manual_batch() {
+    let dom = CountingDom::default();
+    let root = dom.element("root", &[]);
+    let left = signal(0);
+    let right = signal(0);
+    let runs = Rc::new(Cell::new(0));
+    let observed = Rc::clone(&runs);
+    let _effect = effect(move || {
+        let _ = left.get() + right.get();
+        observed.set(observed.get() + 1);
+    });
+    let node = Node::element("button")
+        .listener("onclick", move |_| {
+            ayas_reactive::batch(|| {
+                left.set(1);
+                ayas_reactive::batch(|| right.set(1));
+            });
+        })
+        .build();
+    hydrate_root(&dom, &root, &node);
+    let button = dom.children(&root)[0];
+    runs.set(0);
+    dom.fire(button);
+    assert_eq!(runs.get(), 1);
+
+    let untouched = signal(0);
+    let untouched_runs = Rc::new(Cell::new(0));
+    let observed = Rc::clone(&untouched_runs);
+    let _untouched_effect = effect(move || {
+        let _ = untouched.get();
+        observed.set(observed.get() + 1);
+    });
+    let quiet_root = dom.element("root", &[]);
+    let quiet = Node::element("button").listener("onclick", |_| {}).build();
+    hydrate_root(&dom, &quiet_root, &quiet);
+    untouched_runs.set(0);
+    dom.fire(dom.children(&quiet_root)[0]);
+    assert_eq!(untouched_runs.get(), 0);
 }
 
 #[test]

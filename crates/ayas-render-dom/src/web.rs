@@ -85,6 +85,22 @@ impl Dom for WebDom {
         node.dyn_ref::<Element>()?.get_attribute(name)
     }
 
+    fn attr_names(&self, node: &WebNode) -> Vec<String> {
+        node.dyn_ref::<Element>()
+            .map(|element| {
+                element
+                    .get_attribute_names()
+                    .iter()
+                    .filter_map(|name| name.as_string())
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    fn text(&self, node: &WebNode) -> Option<String> {
+        (node.node_type() == 3).then(|| node.text_content().unwrap_or_default())
+    }
+
     fn set_attr(&self, node: &WebNode, name: &str, value: &str) {
         if let Some(element) = node.dyn_ref::<Element>() {
             let _ = element.set_attribute(name, value);
@@ -116,6 +132,18 @@ impl Dom for WebDom {
 
     fn append(&self, parent: &WebNode, child: &WebNode) {
         let _ = parent.append_child(child);
+    }
+
+    fn same_node(&self, left: &WebNode, right: &WebNode) -> bool {
+        left.is_same_node(Some(right))
+    }
+
+    fn remove_child(&self, parent: &WebNode, child: &WebNode) {
+        let _ = parent.remove_child(child);
+    }
+
+    fn insert_before(&self, parent: &WebNode, child: &WebNode, reference: &WebNode) {
+        let _ = parent.insert_before(child, Some(reference));
     }
 
     fn clear(&self, parent: &WebNode) {

@@ -230,7 +230,7 @@ pub fn todo_board() -> Node {
             let delete_error = error;
             #[cfg(not(target_arch = "wasm32"))]
             let _ = (toggle_items, toggle_error, delete_items, delete_error);
-            Node::element("li").attr_text("data-todo-id", id.to_string())
+            Node::element("li").key(id.to_string()).attr_text("data-todo-id", id.to_string())
                 .child(Node::text(label))
                 .child(Node::element("button").attr_text("type", "button")
                     .listener("onclick", move |_| {
