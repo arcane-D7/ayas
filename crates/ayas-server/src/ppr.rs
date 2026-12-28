@@ -12,6 +12,10 @@ use crate::error::ServerError;
 use crate::router::{Handler, PageHandler};
 use crate::server::Server;
 
+/// Runs the page handler synchronously, then renders the shell and eagerly evaluates
+/// all holes before creating the infallible response stream. Handler errors are returned
+/// to dispatch and become normal 500 responses without PPR stream headers. Async hole
+/// data is deferred to M4.
 pub(crate) fn ppr_response(
     handler: &PageHandler,
     context: &RequestContext,
@@ -19,9 +23,7 @@ pub(crate) fn ppr_response(
 ) -> Result<Response<Body>, ServerError> {
     let node = handler(context)?;
     let output = ayas_render_ssr::render_document_stream(&node);
-    let mut response = if context.method() == Method::HEAD {
-        Response::new(Body::empty())
-    } else {
+    let mut response = Response::new({
         let shell = hmr_url.map_or(output.shell.clone(), |url| {
             crate::dev_hmr::inject_hmr_script(&output.shell, url)
         });
@@ -33,8 +35,8 @@ pub(crate) fn ppr_response(
                     .map(|(id, html)| ayas_render_ssr::hole_swap_chunk(id, &html)),
             )
             .map(|chunk| Ok::<_, Infallible>(Bytes::from(chunk)));
-        Response::new(Body::from_axum(AxumBody::from_stream(iter(chunks))))
-    };
+        Body::from_axum(AxumBody::from_stream(iter(chunks)))
+    });
     *response.status_mut() = StatusCode::OK;
     response.headers_mut().insert(
         http::header::CONTENT_TYPE,

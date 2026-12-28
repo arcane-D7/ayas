@@ -49,8 +49,8 @@ overlay 301 ms, app restored 910 ms; second hello build `cache: css hit + island
 CLI gate confirms MCP routes and `get_errors` during the overlay.
 
 Limits carried out of M3 (see `sprint-planning/PLAN-M3.md`): handlers stay synchronous and
-PPR holes are evaluated before the streamed chunks are sent (async data holes need the
-async renderer); view edits reload the page after an islands rebuild instead of keeping
+PPR holes are evaluated eagerly before the streamed chunks are sent; async hole data is
+deferred to M4. View edits reload the page after an islands rebuild instead of keeping
 signal state; server code restarts the app process; MCP is loopback-only HTTP + stdio in
 v1; request insights and the full AYAS diagnostic code catalog are partial.
 

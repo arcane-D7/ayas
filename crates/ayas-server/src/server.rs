@@ -87,7 +87,7 @@ impl Server {
         entries.sort_by(compare_entries);
         let mut static_dirs = Vec::with_capacity(router.static_dirs.len());
         for (prefix, root) in router.static_dirs {
-            let normalized = normalize_prefix(&prefix).ok_or_else(|| {
+            let normalized = crate::head::normalize_prefix(&prefix).ok_or_else(|| {
                 ServerError::internal(format!("invalid static prefix `{prefix}`"))
             })?;
             static_dirs.push(StaticDir {
@@ -97,9 +97,10 @@ impl Server {
         }
         let mut middlewares = Vec::with_capacity(router.middlewares.len());
         for (prefix, handler) in router.middlewares {
-            let normalized = normalize_middleware_prefix(&prefix).ok_or_else(|| {
-                ServerError::internal(format!("invalid middleware prefix `{prefix}`"))
-            })?;
+            let normalized =
+                crate::head::normalize_middleware_prefix(&prefix).ok_or_else(|| {
+                    ServerError::internal(format!("invalid middleware prefix `{prefix}`"))
+                })?;
             let segments = normalized
                 .split('/')
                 .filter(|part| !part.is_empty())
@@ -144,6 +145,7 @@ impl Server {
 
     /// Handles one request without a socket (used by tests and adapters).
     pub async fn handle(&self, request: Request<Body>) -> Response<Body> {
+        let method = request.method().clone();
         let (parts, body) = request.into_parts();
         let axum_request = Request::from_parts(parts, body.into_axum());
         let response = match self.inner.timeout {
@@ -155,7 +157,7 @@ impl Server {
             }
             None => dispatch(&self.inner, axum_request).await,
         };
-        response.map(Body::from_axum)
+        crate::head::suppress_body(&method, response).map(Body::from_axum)
     }
 
     /// Binds `addr` and serves every request until the process exits.
@@ -168,7 +170,8 @@ impl Server {
         let mut app = axum::Router::new().fallback(move |request: axum::extract::Request| {
             let inner = Arc::clone(&inner);
             async move {
-                match timeout {
+                let method = request.method().clone();
+                let response = match timeout {
                     Some(duration) => {
                         match tokio::time::timeout(duration, dispatch(&inner, request)).await {
                             Ok(response) => response,
@@ -178,7 +181,8 @@ impl Server {
                         }
                     }
                     None => dispatch(&inner, request).await,
-                }
+                };
+                crate::head::suppress_body(&method, response)
             }
         });
         if let Some(limit) = self.inner.body_limit {
@@ -416,11 +420,10 @@ fn terminal_entry(
     match &entry.handler {
         Handler::Page(handler) => {
             let node = handler(context)?;
-            let mut response = Response::new(if context.method() == Method::HEAD {
-                Body::empty()
-            } else {
-                Body::from_text(inject_html(inner, ayas_render_ssr::render_document(&node)))
-            });
+            let mut response = Response::new(Body::from_text(inject_html(
+                inner,
+                ayas_render_ssr::render_document(&node),
+            )));
             *response.status_mut() = StatusCode::OK;
             response.headers_mut().insert(
                 http::header::CONTENT_TYPE,
@@ -512,30 +515,6 @@ fn text_response(status: StatusCode, text: &str) -> axum::response::Response {
         http::HeaderValue::from_static("text/plain; charset=utf-8"),
     );
     response
-}
-
-fn normalize_middleware_prefix(prefix: &str) -> Option<String> {
-    if prefix.is_empty() || !prefix.starts_with('/') || prefix.contains("..") {
-        return None;
-    }
-    let trimmed = prefix.trim_end_matches('/');
-    Some(if trimmed.is_empty() {
-        "/".to_owned()
-    } else {
-        trimmed.to_owned()
-    })
-}
-
-fn normalize_prefix(prefix: &str) -> Option<String> {
-    if !prefix.starts_with('/') || prefix.contains("..") {
-        return None;
-    }
-    let trimmed = prefix.trim_end_matches('/');
-    if trimmed.is_empty() {
-        Some("/".to_owned())
-    } else {
-        Some(trimmed.to_owned())
-    }
 }
 
 fn static_relative<'a>(prefix: &str, path: &'a str) -> Option<&'a str> {

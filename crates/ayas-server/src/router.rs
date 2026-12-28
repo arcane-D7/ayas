@@ -68,7 +68,10 @@ impl Router {
         self
     }
 
-    /// Registers a page that streams a rendered shell followed by Suspense hole swaps.
+    /// Evaluates the handler synchronously before returning a response. Suspense holes
+    /// are evaluated eagerly by the synchronous renderer before chunks are streamed.
+    /// The response body stream is infallible; handler errors become normal 500 responses.
+    /// Async hole data is deferred to M4.
     pub fn page_ppr(
         mut self,
         pattern: &str,
@@ -84,6 +87,8 @@ impl Router {
 
     /// Registers a page with a process-local rendered HTML cache.
     ///
+    /// Cache keys include the path and raw query string. Pages that vary by request
+    /// headers or cookies must not use this cache. TTL and path/tag revalidation apply.
     /// Cached responses expose `x-ayas-cache` as `HIT` or `MISS`.
     pub fn page_cached(
         mut self,

@@ -83,4 +83,7 @@ async fn middleware_wraps_ppr_and_handler_errors_map_to_500() {
     )
     .await;
     assert_eq!(failed.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    assert!(!failed.headers().contains_key("x-ayas-ppr"));
+    let body = failed.into_body().into_string().await.expect("error body");
+    assert!(body.is_empty() || !body.contains("swap"));
 }

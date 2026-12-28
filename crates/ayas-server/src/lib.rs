@@ -21,6 +21,7 @@ mod context;
 mod dev_hmr;
 mod error;
 mod extract;
+mod head;
 mod middleware;
 /// OpenAPI document generation for registered route descriptions.
 pub mod openapi;
