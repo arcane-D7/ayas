@@ -25,6 +25,8 @@ pub use ayas_reactive::{Effect, Memo, Owner, Signal, batch, effect, memo, signal
 pub use ayas_render_dom as dom;
 #[cfg(all(feature = "dom", not(feature = "ssr")))]
 pub use ayas_render_dom::ServerError;
+#[cfg(feature = "dom")]
+pub use ayas_render_dom::persist::{clear_persisted, persisted_signal};
 #[cfg(feature = "ssr")]
 pub use ayas_render_ssr::{
     StreamOutput, hole_swap_chunk, render, render_document, render_document_shell,

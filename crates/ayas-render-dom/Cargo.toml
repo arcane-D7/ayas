@@ -14,6 +14,8 @@ workspace = true
 ayas-fiber = { path = "../ayas-fiber" }
 ayas-core = { path = "../ayas-core" }
 ayas-reactive = { path = "../ayas-reactive" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 js-sys = "0.3.108"
@@ -36,6 +38,8 @@ web-sys = { version = "0.3.108", features = [
     "Request",
     "RequestInit",
     "Response",
+    "Storage",
     "Text",
     "Window",
+    "Location",
 ] }
