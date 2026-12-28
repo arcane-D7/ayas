@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::marker::PhantomData;
 use std::rc::Rc;
 
-use crate::runtime::{self, NodeId, NodeKind};
+use crate::runtime::{self, NodeId};
 
 /// Type-erased memo payload stored in the runtime node.
 pub(crate) struct MemoState<T> {
@@ -40,7 +40,7 @@ pub fn memo<T: Clone + 'static>(compute: impl Fn() -> T + 'static) -> Memo<T> {
         value: RefCell::new(None),
     };
     let cell: Rc<dyn Any> = Rc::new(state);
-    let id = runtime::alloc_node(NodeKind::Memo(cell), true);
+    let id = runtime::alloc_memo(cell);
     let handle = Memo {
         id,
         _marker: PhantomData,

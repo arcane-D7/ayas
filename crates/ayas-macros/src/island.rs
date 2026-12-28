@@ -49,11 +49,12 @@ pub fn expand(attr: TokenStream, item: TokenStream) -> syn::Result<TokenStream> 
         #[cfg(target_arch = "wasm32")]
         #[doc(hidden)]
         pub fn #hydrate_name(__ayas_root: ::web_sys::Element) {
-            let __ayas_json = __ayas_root.get_attribute("data-ay-props").unwrap_or_default();
-            let __ayas_props = #runtime::parse_props(&__ayas_json);
-            #(#decodes)*
-            let __ayas_node: #runtime::Node = (|| #original_block)();
-            ::ayas::dom::hydrate_component(&__ayas_root, __ayas_node);
+            ::ayas::dom::hydrate_island(&__ayas_root, || {
+                let __ayas_json = __ayas_root.get_attribute("data-ay-props").unwrap_or_default();
+                let __ayas_props = #runtime::parse_props(&__ayas_json);
+                #(#decodes)*
+                (|| #original_block)()
+            });
         }
     })
 }

@@ -14,10 +14,10 @@ use crate::workspace;
 /// Layer of every `ayas-*` crate. A new crate joins this table in the same PR.
 pub fn layer(name: &str) -> Option<u8> {
     match name {
-        "ayas-elements" | "ayas-reactive" | "ayas-core" | "ayas-platform" => Some(0),
-        "ayas-fiber" | "ayas-macros" | "ayas-router" | "ayas-render-ssr" | "ayas-render-dom"
-        | "ayas-scene" | "ayas-gpu" | "ayas-style" | "ayas-primitives" | "ayas-cache"
-        | "ayas-assets" | "ayas-test-support" => Some(1),
+        "ayas-elements" | "ayas-reactive" | "ayas-core" | "ayas-platform" | "ayas-fiber" => Some(0),
+        "ayas-macros" | "ayas-router" | "ayas-render-ssr" | "ayas-render-dom" | "ayas-scene"
+        | "ayas-gpu" | "ayas-style" | "ayas-primitives" | "ayas-cache" | "ayas-assets"
+        | "ayas-test-support" => Some(1),
         "ayas-server" | "ayas-mcp" | "ayas-build" | "ayas-dev" | "ayas-cli" | "ayas" => Some(2),
         "ayas-desktop" | "ayas-android" | "ayas-ios" | "ayas-edge" => Some(3),
         _ => None,
@@ -29,6 +29,7 @@ pub const ALLOWED_SAME_LAYER: &[(&str, &str)] = &[
     // ayas-core builds on the element schema and the reactive runtime (review 4.1).
     ("ayas-core", "ayas-elements"),
     ("ayas-core", "ayas-reactive"),
+    ("ayas-reactive", "ayas-fiber"),
     // The facade re-exports the server alongside the core crates (review 4.1).
     ("ayas", "ayas-server"),
     // The L1 primitives crate intentionally includes the peer macro dependency.

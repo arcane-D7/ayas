@@ -190,6 +190,9 @@ dependencies = [
 [[package]]
 name = "ayas-reactive"
 version = "0.1.0-dev"
+dependencies = [
+ "ayas-fiber",
+]
 
 [[package]]
 name = "ayas-render-dom"

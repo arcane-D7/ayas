@@ -1,0 +1,248 @@
+//! Counting DOM tests for guarded attributes, text slots, nested dynamics, and cleanup.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+use std::cell::{Cell, RefCell};
+use std::collections::BTreeMap;
+use std::rc::Rc;
+
+use ayas_core::{Attr, Node};
+use ayas_reactive::signal;
+use ayas_render_dom::{Dom, NodeKind, hydrate_root};
+
+#[derive(Clone, Default)]
+struct CountingDom {
+    nodes: Rc<RefCell<Vec<Entry>>>,
+    counts: Rc<Counts>,
+}
+#[derive(Default)]
+struct Counts {
+    create_text: Cell<usize>,
+    create_element: Cell<usize>,
+    set_text: Cell<usize>,
+    set_attr: Cell<usize>,
+    remove_attr: Cell<usize>,
+    clear: Cell<usize>,
+    remove_listeners: Cell<usize>,
+}
+#[derive(Clone)]
+enum Kind {
+    Element {
+        tag: String,
+        attrs: BTreeMap<String, String>,
+        children: Vec<usize>,
+        listeners: Vec<Rc<dyn Fn()>>,
+    },
+    Text(String),
+}
+struct Entry {
+    kind: Kind,
+}
+impl CountingDom {
+    fn add(&self, kind: Kind) -> usize {
+        let mut n = self.nodes.borrow_mut();
+        n.push(Entry { kind });
+        n.len() - 1
+    }
+    fn element(&self, tag: &str, attrs: &[(&str, &str)]) -> usize {
+        let mut a = BTreeMap::new();
+        for (k, v) in attrs {
+            a.insert((*k).into(), (*v).into());
+        }
+        self.add(Kind::Element {
+            tag: tag.into(),
+            attrs: a,
+            children: vec![],
+            listeners: vec![],
+        })
+    }
+    fn text(&self, value: &str) -> usize {
+        self.add(Kind::Text(value.into()))
+    }
+    fn link(&self, p: usize, c: usize) {
+        if let Kind::Element { children, .. } = &mut self.nodes.borrow_mut()[p].kind {
+            children.push(c);
+        }
+    }
+    fn attr(&self, id: usize, name: &str) -> Option<String> {
+        match &self.nodes.borrow()[id].kind {
+            Kind::Element { attrs, .. } => attrs.get(name).cloned(),
+            _ => None,
+        }
+    }
+    fn reset(&self) {
+        self.counts.create_text.set(0);
+        self.counts.create_element.set(0);
+        self.counts.set_text.set(0);
+        self.counts.set_attr.set(0);
+        self.counts.remove_attr.set(0);
+        self.counts.clear.set(0);
+        self.counts.remove_listeners.set(0);
+    }
+    fn text_value(&self, id: usize) -> String {
+        match &self.nodes.borrow()[id].kind {
+            Kind::Text(v) => v.clone(),
+            _ => String::new(),
+        }
+    }
+}
+impl Dom for CountingDom {
+    type Node = usize;
+    fn kind(&self, n: &usize) -> NodeKind {
+        match self.nodes.borrow()[*n].kind {
+            Kind::Text(_) => NodeKind::Text,
+            _ => NodeKind::Element,
+        }
+    }
+    fn tag(&self, n: &usize) -> Option<String> {
+        match &self.nodes.borrow()[*n].kind {
+            Kind::Element { tag, .. } => Some(tag.clone()),
+            _ => None,
+        }
+    }
+    fn children(&self, n: &usize) -> Vec<usize> {
+        match &self.nodes.borrow()[*n].kind {
+            Kind::Element { children, .. } => children.clone(),
+            _ => vec![],
+        }
+    }
+    fn get_attr(&self, n: &usize, k: &str) -> Option<String> {
+        self.attr(*n, k)
+    }
+    fn set_attr(&self, n: &usize, k: &str, v: &str) {
+        self.counts.set_attr.set(self.counts.set_attr.get() + 1);
+        if let Kind::Element { attrs, .. } = &mut self.nodes.borrow_mut()[*n].kind {
+            attrs.insert(k.into(), v.into());
+        }
+    }
+    fn remove_attr(&self, n: &usize, k: &str) {
+        self.counts
+            .remove_attr
+            .set(self.counts.remove_attr.get() + 1);
+        if let Kind::Element { attrs, .. } = &mut self.nodes.borrow_mut()[*n].kind {
+            attrs.remove(k);
+        }
+    }
+    fn create_element(&self, t: &str) -> usize {
+        self.counts
+            .create_element
+            .set(self.counts.create_element.get() + 1);
+        self.element(t, &[])
+    }
+    fn create_text(&self, t: &str) -> usize {
+        self.counts
+            .create_text
+            .set(self.counts.create_text.get() + 1);
+        self.text(t)
+    }
+    fn append(&self, p: &usize, c: &usize) {
+        self.link(*p, *c);
+    }
+    fn clear(&self, p: &usize) {
+        self.counts.clear.set(self.counts.clear.get() + 1);
+        if let Kind::Element { children, .. } = &mut self.nodes.borrow_mut()[*p].kind {
+            children.clear();
+        }
+    }
+    fn set_text(&self, n: &usize, t: &str) {
+        self.counts.set_text.set(self.counts.set_text.get() + 1);
+        if let Kind::Text(v) = &mut self.nodes.borrow_mut()[*n].kind {
+            *v = t.into();
+        }
+    }
+    fn add_listener(&self, n: &usize, _: &str, h: Box<dyn Fn()>) {
+        if let Kind::Element { listeners, .. } = &mut self.nodes.borrow_mut()[*n].kind {
+            listeners.push(Rc::from(h));
+        }
+    }
+    fn remove_listeners(&self, _: &usize) {
+        self.counts
+            .remove_listeners
+            .set(self.counts.remove_listeners.get() + 1);
+    }
+}
+
+#[test]
+fn attribute_binding_skips_equal_and_writes_only_changed_value() {
+    let dom = CountingDom::default();
+    let root = dom.element("root", &[]);
+    let span = dom.element("span", &[("state", "idle")]);
+    dom.link(root, span);
+    let state = signal(0u32);
+    let node = Node::element("span")
+        .attr(Attr::dynamic("state", move || match state.get() {
+            0 | 1 => Some("idle".into()),
+            2 => Some("busy".into()),
+            _ => None,
+        }))
+        .build();
+    hydrate_root(&dom, &root, &node);
+    state.set(1);
+    assert_eq!(dom.counts.set_attr.get(), 0);
+    state.set(2);
+    assert_eq!(dom.counts.set_attr.get(), 1);
+    assert_eq!(dom.attr(span, "state").as_deref(), Some("busy"));
+    state.set(3);
+    assert_eq!(dom.counts.remove_attr.get(), 1);
+    state.set(4);
+    assert_eq!(dom.counts.remove_attr.get(), 1);
+}
+
+#[test]
+fn dynamic_single_text_reuses_dom_text_node() {
+    let dom = CountingDom::default();
+    let root = dom.element("root", &[]);
+    let slot = dom.element("ayas-slot", &[]);
+    let text = dom.text("first");
+    dom.link(slot, text);
+    dom.link(root, slot);
+    let value = signal("first".to_string());
+    let node = Node::dynamic(move || Node::text(value.get()));
+    hydrate_root(&dom, &root, &node);
+    dom.reset();
+    value.set("second".into());
+    assert_eq!(dom.counts.set_text.get(), 1);
+    assert_eq!(dom.counts.create_text.get(), 0);
+    assert_eq!(dom.counts.create_element.get(), 0);
+    assert_eq!(dom.counts.clear.get(), 0);
+    assert_eq!(dom.text_value(text), "second");
+}
+
+#[test]
+fn rebuilt_slot_binds_nested_dynamics_and_cleans_old_effects_and_listeners() {
+    let dom = CountingDom::default();
+    let root = dom.element("root", &[]);
+    let slot = dom.element("ayas-slot", &[]);
+    dom.link(root, slot);
+    let show = signal(false);
+    let nested = signal("a".to_string());
+    let old = signal("old".to_string());
+    let node = Node::dynamic(move || {
+        if show.get() {
+            Node::element("button")
+                .listener("onclick", |_| {})
+                .child(Node::dynamic(move || Node::text(nested.get())))
+                .build()
+        } else {
+            Node::element("p")
+                .listener("onclick", |_| {})
+                .child(Node::dynamic(move || Node::text(old.get())))
+                .build()
+        }
+    });
+    hydrate_root(&dom, &root, &node);
+    let old_text = dom.children(&dom.children(&slot)[0])[0];
+    show.set(true);
+    assert!(dom.counts.remove_listeners.get() > 0);
+    let button = dom.children(&slot)[0];
+    let inner_slot = dom.children(&button)[0];
+    let nested_text = dom.children(&inner_slot)[0];
+    dom.reset();
+    nested.set("b".into());
+    assert_eq!(dom.text_value(nested_text), "b");
+    assert_eq!(dom.counts.set_text.get(), 1);
+    dom.reset();
+    old.set("stale".into());
+    assert_eq!(dom.counts.set_text.get(), 0);
+    assert_eq!(dom.counts.create_text.get(), 0);
+    assert_eq!(dom.counts.create_element.get(), 0);
+    assert_ne!(old_text, nested_text);
+}

@@ -1,7 +1,7 @@
 //! Fine-grained reactive primitives for Ayas.
 //!
 //! The crate provides `Copy` signals, lazy memos, effects and owner scopes on a
-//! thread-local runtime with no dependencies.
+//! thread-local `ayas-fiber` default runtime.
 //!
 //! ```
 //! use ayas_reactive::{Owner, memo, signal};

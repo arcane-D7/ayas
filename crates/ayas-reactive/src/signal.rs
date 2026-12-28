@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::marker::PhantomData;
 use std::rc::Rc;
 
-use crate::runtime::{self, NodeId, NodeKind};
+use crate::runtime::{self, NodeId};
 
 /// A `Copy` handle to a reactive value.
 ///
@@ -27,7 +27,7 @@ impl<T> Copy for Signal<T> {}
 /// Creates a signal with an initial value in the current owner scope.
 pub fn signal<T: 'static>(value: T) -> Signal<T> {
     let cell: Rc<dyn Any> = Rc::new(RefCell::new(value));
-    let id = runtime::alloc_node(NodeKind::Source(cell), false);
+    let id = runtime::alloc_source(cell);
     Signal {
         id,
         _marker: PhantomData,

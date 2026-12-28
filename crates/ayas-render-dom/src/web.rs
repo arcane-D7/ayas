@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use ayas_core::Node;
+use ayas_fiber::bridge;
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
@@ -13,7 +14,18 @@ use crate::dom::{Dom, NodeKind};
 use crate::error::ServerError;
 use crate::hydrate::hydrate_root;
 
-/// Hydrates one island root element against the component's rebuilt node tree.
+/// Hydrates one island, building its reactive tree inside a fiber-owned scope.
+pub fn hydrate_island(root: &Element, build: impl FnOnce() -> Node) {
+    let fiber = bridge::create_fiber(None);
+    fiber.with(|| {
+        let node = build();
+        let dom = WebDom::new();
+        let root_node: WebNode = root.clone().into();
+        hydrate_root(&dom, &root_node, &node);
+    });
+}
+
+/// Hydrates one island root element against an already-built node tree.
 pub fn hydrate_component(root: &Element, node: Node) {
     let dom = WebDom::new();
     let root_node: WebNode = root.clone().into();
@@ -22,7 +34,7 @@ pub fn hydrate_component(root: &Element, node: Node) {
 
 #[derive(Clone)]
 struct WebDom {
-    keep: Rc<RefCell<Vec<Closure<dyn FnMut()>>>>,
+    keep: Rc<RefCell<Vec<(WebNode, Closure<dyn FnMut()>)>>>,
 }
 
 impl WebDom {
@@ -122,7 +134,13 @@ impl Dom for WebDom {
         };
         let closure = Closure::wrap(Box::new(move || handler()) as Box<dyn FnMut()>);
         let _ = target.add_event_listener_with_callback(event, closure.as_ref().unchecked_ref());
-        self.keep.borrow_mut().push(closure);
+        self.keep.borrow_mut().push((node.clone(), closure));
+    }
+
+    fn remove_listeners(&self, node: &WebNode) {
+        self.keep
+            .borrow_mut()
+            .retain(|(registered, _)| !registered.is_same_node(Some(node)));
     }
 }
 

@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use crate::runtime::{self, NodeId, NodeKind};
+use crate::runtime::{self, NodeId};
 
 /// A handle to a reactive effect; dispose it to stop rerunning.
 pub struct Effect {
@@ -32,8 +32,6 @@ impl std::fmt::Debug for Effect {
 /// The closure runs once immediately and again after any signal or memo it read
 /// changes. Reads made inside the closure become its dependencies.
 pub fn effect(run: impl Fn() + 'static) -> Effect {
-    let id = runtime::alloc_node(NodeKind::Effect(Rc::new(run)), false);
-    runtime::run_effect(id);
-    runtime::flush_pending_effects();
+    let id = ayas_fiber::bridge::alloc_effect(Rc::new(run));
     Effect { id }
 }

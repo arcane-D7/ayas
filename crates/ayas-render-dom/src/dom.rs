@@ -56,4 +56,7 @@ pub trait Dom {
 
     /// Registers an event listener; `handler` is called with no event payload in M1.
     fn add_listener(&self, node: &Self::Node, event: &str, handler: Box<dyn Fn()>);
+
+    /// Removes listeners previously registered on this node.
+    fn remove_listeners(&self, _node: &Self::Node) {}
 }
