@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | `sprint-planning/PLAN-M4.md`; PRD FR-C6; architecture 4.11 |
 | **Depends On** | Sprints 52, 56 |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete, commit 19bfc28 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
@@ -34,15 +34,15 @@
 | **Type** | Feature |
 | **Effective Effort** | M |
 | **Source Finding** | Display list exists; no tree/style bridge yet |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete, commit 19bfc28 |
 
 #### Acceptance Criteria
 
-- [ ] New `ayas-scene/src/tree.rs`: `SceneNodeId` (existing type), `SceneNode { id, tag: Option<String>, text: Option<String>, style: ayas_style::native::Style, children: Vec<SceneNode> }`; `Scene { root: SceneNode, viewport: Size, warnings: Vec<String> }`; builder `build_scene(node: &Node, engine: &StyleEngine, viewport: Size) -> Scene` (or `Scene::from_node`).
-- [ ] Walks `NodeData`: Element (text attrs class/id/style etc), Text, Fragment, Static, Dynamic (call once), Suspense (fallback content), ignoring head-only tags (`head`, `meta`, `link`, `title`, `style`, `script`) with their subtrees; html/body treated as block containers. Stable node ids assigned in pre-order (documented deterministic order).
-- [ ] Class resolution: static `class` text attr and dynamic class attrs resolved to string; `engine.compile_native(&classes)` cached per class string in a `BTreeMap`/`HashMap` inside the builder; merge style values from multiple classes via compile_native's own order; inline `style` attr ignored with a warning entry (or parsed for background-color only? keep ignored+warning documented); unsupported/unknown native classes go to `Scene.warnings` as `class ...` strings from `NativeCompiled::warnings/unknown`.
-- [ ] Tag defaults when `display` is not set by classes: structural tags (html, body, main, section, div, article, header, footer, nav, ul, ol, li, p, h1..h6, form, label, table, pre) -> Block; phrasing (span, a, strong, em, small, code) -> Inline; button/input/textarea/select -> Flex(default style); head tags skipped. Documented in module docs; explicit `hidden`/`block`/`flex` classes override.
-- [ ] Tests: build from a small rsx-like Node tree (rsx! available? ayas-core tests construct Node manually; use `ayas_macros`? ayas-scene shouldn't dev-depend macros maybe fine; construct Node with builders) checks tags/text/children/ids pre-order; class cache reuse; warnings for unknown/unsupported classes; head subtree skipped; Dynamic called once; Suspense fallback used.
+- [x] New `ayas-scene/src/tree.rs`: `SceneNodeId` (existing type), `SceneNode { id, tag: Option<String>, text: Option<String>, style: ayas_style::native::Style, children: Vec<SceneNode> }`; `Scene { root: SceneNode, viewport: Size, warnings: Vec<String> }`; builder `build_scene(node: &Node, engine: &StyleEngine, viewport: Size) -> Scene` (or `Scene::from_node`).
+- [x] Walks `NodeData`: Element (text attrs class/id/style etc), Text, Fragment, Static, Dynamic (call once), Suspense (fallback content), ignoring head-only tags (`head`, `meta`, `link`, `title`, `style`, `script`) with their subtrees; html/body treated as block containers. Stable node ids assigned in pre-order (documented deterministic order).
+- [x] Class resolution: static `class` text attr and dynamic class attrs resolved to string; `engine.compile_native(&classes)` cached per class string in a `BTreeMap`/`HashMap` inside the builder; merge style values from multiple classes via compile_native's own order; inline `style` attr ignored with a warning entry (or parsed for background-color only? keep ignored+warning documented); unsupported/unknown native classes go to `Scene.warnings` as `class ...` strings from `NativeCompiled::warnings/unknown`.
+- [x] Tag defaults when `display` is not set by classes: structural tags (html, body, main, section, div, article, header, footer, nav, ul, ol, li, p, h1..h6, form, label, table, pre) -> Block; phrasing (span, a, strong, em, small, code) -> Inline; button/input/textarea/select -> Flex(default style); head tags skipped. Documented in module docs; explicit `hidden`/`block`/`flex` classes override.
+- [x] Tests: build from a small rsx-like Node tree (rsx! available? ayas-core tests construct Node manually; use `ayas_macros`? ayas-scene shouldn't dev-depend macros maybe fine; construct Node with builders) checks tags/text/children/ids pre-order; class cache reuse; warnings for unknown/unsupported classes; head subtree skipped; Dynamic called once; Suspense fallback used.
 
 ### S57-002: Taffy layout and positioned display list
 
@@ -54,16 +54,16 @@
 | **Type** | Feature |
 | **Effective Effort** | L |
 | **Source Finding** | Architecture 4.11 layout stage |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete, commit 19bfc28 |
 
 #### Acceptance Criteria
 
-- [ ] `ayas-scene` adds `taffy = "0.17"` with the minimal features needed for flex + grid + block layout + std (inspect `cargo info taffy@0.17.0`; default features reduction; license MIT acceptable). `cargo deny` and DEPS pass; no tokio/async deps.
-- [ ] New `crates/ayas-scene/src/layout.rs` (split `measure.rs`/`style_map.rs` if >600): builds a `TaffyTree` mirroring the scene tree, mapping fields: display (Block/Flex/Grid/None; Inline/InlineBlock -> Block for now), flex_direction, flex_wrap, align_items, justify_content, gap -> taffy gap, padding/margin/border_width -> taffy values, width/height/min/max (Px/Percent/Auto), corners/colors are paint only. Text nodes become taffy leaf nodes with a measure closure using deterministic approximate text metrics: char advance `0.55 * font_size` (CJK/wide chars 1.0x), line height `1.2 * font_size` (line_height override), greedy word wrap on spaces given available width; `text_measure_warnings` none; document that real shaping arrives in sprint 58.
-- [ ] `layout_scene(&Scene) -> Layout { rects: Vec<(SceneNodeId, Rect)> }` (absolute coordinates relative to the viewport origin; taffy `Layout` location+size converted) with `Layout::get(id) -> Option<Rect>`; viewport available space definite viewport size; root at (0,0); `display:none` subtrees absent or zero-sized omitted; padding/border push children; tests: flex column with gap/padding, flex row with width percentages and flex-grow, justify-between, grid 2 columns (if taffy grid enabled), min/max width constraints, hidden element omitted, text wrapping height increases.
-- [ ] `build_display_list(&Scene, &Layout) -> DisplayList`: pre-order paint. For each element with bounds area > 0: if background Some -> `Op::Rect` with rect, color, radius; if border_width > 0 and border_color -> `Op::Rect` border rendering representation documented (either outer/inner border rect op with border color? Extend `Op::Rect` with `border_width: Edges` and `border_color: Option<Color>` if cleaner; keep backwards compat with sprint 56 tests via constructor helper or update tests). Text nodes -> `Op::Text { node, origin: rect origin, text, size, weight, color (style.color or default black), .. }` using layout rect; parent background before children. Optional `Scene::display_list()` convenience returning scene+layout+list or `SceneBuild { scene, layout, display_list }` from one `layout_and_build`.
-- [ ] Snapshot tests using `insta` (dev-dep already? add insta workspace version if needed; snapshot dir `tests/snapshots/`) over a card layout (section p-4 rounded-xl bg-primary border gap-2, h1 text-2xl, p text-muted, row of buttons justify-between) asserting layout rects and display list ops; plus unit assertions for numeric positions; snapshot gate (`cargo insta test --check`) must pass with committed snapshots.
-- [ ] All files <=600 lines; f32 rounding: layout values rounded/quantized? Keep raw f32 in structs; snapshots use debug format with rounded values? For deterministic snapshots format rects to 0.01 precision in a small test formatter; document.
+- [x] `ayas-scene` adds `taffy = "0.17"` with the minimal features needed for flex + grid + block layout + std (inspect `cargo info taffy@0.17.0`; default features reduction; license MIT acceptable). `cargo deny` and DEPS pass; no tokio/async deps.
+- [x] New `crates/ayas-scene/src/layout.rs` (split `measure.rs`/`style_map.rs` if >600): builds a `TaffyTree` mirroring the scene tree, mapping fields: display (Block/Flex/Grid/None; Inline/InlineBlock -> Block for now), flex_direction, flex_wrap, align_items, justify_content, gap -> taffy gap, padding/margin/border_width -> taffy values, width/height/min/max (Px/Percent/Auto), corners/colors are paint only. Text nodes become taffy leaf nodes with a measure closure using deterministic approximate text metrics: char advance `0.55 * font_size` (CJK/wide chars 1.0x), line height `1.2 * font_size` (line_height override), greedy word wrap on spaces given available width; `text_measure_warnings` none; document that real shaping arrives in sprint 58.
+- [x] `layout_scene(&Scene) -> Layout { rects: Vec<(SceneNodeId, Rect)> }` (absolute coordinates relative to the viewport origin; taffy `Layout` location+size converted) with `Layout::get(id) -> Option<Rect>`; viewport available space definite viewport size; root at (0,0); `display:none` subtrees absent or zero-sized omitted; padding/border push children; tests: flex column with gap/padding, flex row with width percentages and flex-grow, justify-between, grid 2 columns (if taffy grid enabled), min/max width constraints, hidden element omitted, text wrapping height increases.
+- [x] `build_display_list(&Scene, &Layout) -> DisplayList`: pre-order paint. For each element with bounds area > 0: if background Some -> `Op::Rect` with rect, color, radius; if border_width > 0 and border_color -> `Op::Rect` border rendering representation documented (either outer/inner border rect op with border color? Extend `Op::Rect` with `border_width: Edges` and `border_color: Option<Color>` if cleaner; keep backwards compat with sprint 56 tests via constructor helper or update tests). Text nodes -> `Op::Text { node, origin: rect origin, text, size, weight, color (style.color or default black), .. }` using layout rect; parent background before children. Optional `Scene::display_list()` convenience returning scene+layout+list or `SceneBuild { scene, layout, display_list }` from one `layout_and_build`.
+- [x] Snapshot tests using `insta` (dev-dep already? add insta workspace version if needed; snapshot dir `tests/snapshots/`) over a card layout (section p-4 rounded-xl bg-primary border gap-2, h1 text-2xl, p text-muted, row of buttons justify-between) asserting layout rects and display list ops; plus unit assertions for numeric positions; snapshot gate (`cargo insta test --check`) must pass with committed snapshots.
+- [x] All files <=600 lines; f32 rounding: layout values rounded/quantized? Keep raw f32 in structs; snapshots use debug format with rounded values? For deterministic snapshots format rects to 0.01 precision in a small test formatter; document.
 
 ### S57-003: Gate green, report committed, sprint status updated
 
@@ -75,13 +75,13 @@
 | **Type** | DevOps |
 | **Effective Effort** | XS |
 | **Source Finding** | Program rules (PLAN-M4.md) |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete, commit 19bfc28 |
 
 #### Acceptance Criteria
 
-- [ ] `cargo xtask ci --report artifacts/m4/sprint-57.json` exits 0 on the VM (12 gates).
-- [ ] The report file is committed on `main`.
-- [ ] `PLAN-M4.md` and this file carry `✅ Complete, commit <hash>`.
+- [x] `cargo xtask ci --report artifacts/m4/sprint-57.json` exits 0 on the VM (12 gates).
+- [x] The report file is committed on `main`.
+- [x] `PLAN-M4.md` and this file carry `✅ Complete, commit <hash>`.
 
 ## Sprint Commit Message
 
