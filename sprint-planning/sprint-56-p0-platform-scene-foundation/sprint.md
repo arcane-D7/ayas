@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | `sprint-planning/PLAN-M4.md`; architecture-review 4.1/4.11 |
 | **Depends On** | M3.7 complete; `ayas-style` native lowering (sprint 52) |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 6e81f90 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
