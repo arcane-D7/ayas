@@ -32,7 +32,7 @@ endpoint, `ayas mcp` stdio bridge, audit log).
 | 35 | feat(build): CAS cache and cache integration | ayas-build, ayas-dev, ayas-cli | content-addressed `~/.ayas/cache` store + quota pruning, CSS and islands cache hits, gate second build reports hit, doctor shows cache | ✅ Complete, commit 2e6b45c |
 | 36 | feat(agent): dev MCP endpoint, token, audit, agent init/log | ayas-mcp, ayas-dev, ayas-cli | loopback `/__ayas/mcp` bearer + Host/Origin checks, read-only tools, `.ayas/agent/audit.jsonl`, `ayas agent init|status|log` | 🔄 Planned |
 | 37 | feat(agent): `ayas mcp` stdio bridge + docs | ayas-mcp, ayas-cli | stdio JSON-RPC initialize/tools/list/tools/call, `ayas_index`/`ayas_call`/`ayas_docs`, discovers `.ayas/dev/lock`, `ayas docs [topic]`/`ayas explain` | ✅ Complete, commit 8b2ee9c |
-| 38 | docs + M3 exit + benchmarks | docs | all reports green, agent reads errors and routes over MCP, HMR under 1 s, doctor output, README/PLAN-M3 complete | 🔄 Planned |
+| 38 | docs + M3 exit + benchmarks | docs | all reports green, agent reads errors and routes over MCP, HMR under 1 s, doctor output, README/PLAN-M3 complete | ✅ Complete |
 
 ## Exit criterion for M3
 

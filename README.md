@@ -2,12 +2,12 @@
 
 A Rust full-stack framework that renders one view tree on the web, on desktop and on mobile. Ayas serves HTML on the server, patches the DOM through WASM, and draws natively on the GPU, with routing, API routes, server functions and caching in the same project.
 
-Status: M2 complete. `cargo xtask ci` is green (12 gates) and the todo template runs:
-controller CRUD with cache headers, SSE, OpenAPI and a hydrated wasm island. Next
-milestone is M3 (streaming/PPR, HMR + error overlay, optimizations); see
-`sprint-planning/PLAN-M2.md`, `sprint-planning/PLAN.md` and `docs/PRD.md` section 12.
+Status: M3 complete. `cargo xtask ci` is green (12 gates), the todo template runs with
+PPR, HMR, error overlay, disk doctor, CAS cache and the read-only agent surface. Next
+milestone is M4 (native); see `sprint-planning/PLAN-M3.md`, `sprint-planning/PLAN.md`
+and `docs/PRD.md` section 12.
 
-## Quick start (M2)
+## Quick start (M3)
 
 ```bash
 cargo build -p ayas-cli
@@ -16,36 +16,51 @@ cd todo
 ../target/debug/ayas dev    # or put target/debug on your PATH
 ```
 
-Open http://127.0.0.1:3000: the static shell loads the `todo_board` island, which talks
-to `/api/todos` (GET/POST, GET/PATCH/DELETE `/api/todos/[id]`), streams changes on
-`/api/todos/events` (SSE) and publishes `/openapi.json`. The list endpoint is cached
-through `ayas-cache` with `x-ayas-cache: HIT|MISS` and tag revalidation on mutations.
+`ayas dev` prints the URL and HMR port, writes `.ayas/dev/lock`, serves the app, hot
+swaps CSS (`style.css` regeneration, no restart), shows an HTML error overlay on compile
+errors and restores the app when the file is fixed. Agent helpers:
 
-M2 ships: `app/**/route.rs` API routes and `Json`/`Query`/`Path` extractors,
-`#[controller]` + `#[openapi]` controllers, `Router::middleware` + `app/**/middleware.rs`
-onion middleware, SSE channels and `Router::ws` WebSocket helper, `ayas-cache` with
-`#[cache]`, `revalidate_tag`/`revalidate_path`, ISR page caching (`REVALIDATE` +
-`page_cached`, `x-ayas-cache`), OpenAPI 3.1 documents with `schemars`, `ayas-primitives`
-v0 (Dialog, Menu, Tabs, Tooltip, Disclosure) with a11y-tree snapshots, and the hello,
-blog and todo templates.
+```bash
+ayas agent init     # managed AGENTS.md block + .mcp.json entry (ayas mcp)
+ayas agent status   # dev lock + token state + audit count
+ayas agent log      # tool-call audit log
+ayas doctor --json  # disk categories, top crates, cache and budget warnings
+ayas clean --all    # or --older-than 7d / --cache
+ayas docs overview  # bundled docs; ayas explain E0308 for diagnostics
+```
 
-M1 features remain: generated `app/` routing (layouts, not-found, server functions),
-`#[island]` with scope-based wasm hydration, `#[server]` JSON endpoints with wasm fetch
-stubs and per-request memoization, `public/` asset manifest and static serving, SSG
-export.
+The dev server exposes a loopback-only MCP endpoint at `/__ayas/mcp` (bearer token in
+`.ayas/agent/token`, mode 0600, Host/Origin checks, no CORS) and `ayas mcp` is the stdio
+bridge that discovers it through `.ayas/dev/lock` and forwards `ayas_call`.
 
-Limits carried out of M2 (see `sprint-planning/PLAN-M2.md`): handlers stay synchronous;
-PPR (static shell + streamed holes) needs `<Suspense>` and is deferred to M3, while ISR
-and tag revalidation are delivered; WebSocket routes bypass middleware; primitives
-expose `handle_key` methods while DOM keyboard event payloads arrive with a later event
-API; the tower middleware adapter for external layers is deferred.
+M3 ships: PPR (`pub const PPR: bool = true;`, `<Suspense fallback={..}>`, shell export in
+`.ayas/static`, streamed hole swap chunks); `ayas-dev` with `notify` watcher, HMR
+WebSocket + browser client, CSS hot swap, reload broadcasts, error overlay from rustc
+JSON diagnostics, `ayas doctor`, `ayas clean`, `ayas build --report json`; content
+addressed cache in `~/.ayas/cache` for CSS and islands with quota pruning; `ayas-mcp`
+(read-only tools: get_errors, get_compilation_issues, compile_route, get_routes,
+get_logs, get_project_metadata, get_component_catalog, get_design_tokens, get_cache_state,
+get_request_insights; audit JSONL); `ayas agent init|status|log|off`, `ayas mcp`,
+`ayas docs`, `ayas explain`.
+
+Measured on the VM (2026-12-28): fresh `ayas new hello && ayas build` 66 s, target
+285 MB, `ayas doctor` total 294 MB (budget 1536 MB); CSS HMR round trip 85 ms; error
+overlay 301 ms, app restored 910 ms; second hello build `cache: css hit + islands hit`;
+CLI gate confirms MCP routes and `get_errors` during the overlay.
+
+Limits carried out of M3 (see `sprint-planning/PLAN-M3.md`): handlers stay synchronous and
+PPR holes are evaluated before the streamed chunks are sent (async data holes need the
+async renderer); view edits reload the page after an islands rebuild instead of keeping
+signal state; server code restarts the app process; MCP is loopback-only HTTP + stdio in
+v1; request insights and the full AYAS diagnostic code catalog are partial.
+
+M2 features remain: `app/**/route.rs` API routes, `#[controller]` + `#[openapi]`,
+middleware, SSE/WS, `ayas-cache`, ISR pages, `ayas-primitives` v0 (Dialog, Menu, Tabs,
+Tooltip, Disclosure), hello/blog/todo templates and the M1 islands/server functions/SSG.
 
 Prerequisites for islands: `rustup target add wasm32-unknown-unknown` and the
 `wasm-bindgen` CLI 0.2.131 (`cargo install wasm-bindgen-cli --version 0.2.131 --locked`
-or the prebuilt release). `ayas dev` compiles CSS from `theme.css` and the scanned class
-attributes, builds the app and islands, serves `.ayas/public` and restarts on changes.
-`ayas build` compiles CSS, assets and islands, runs `cargo build`, then runs the binary
-with `--ssg=.ayas/static`.
+or the prebuilt release).
 
 ## What it should do
 
@@ -64,6 +79,7 @@ with `--ssg=.ayas/static`.
 - [sprint-planning/PLAN.md](sprint-planning/PLAN.md): M0 program plan, sprint index and sprint docs.
 - [sprint-planning/PLAN-M1.md](sprint-planning/PLAN-M1.md): M1 program plan, sprint status and exit criteria.
 - [sprint-planning/PLAN-M2.md](sprint-planning/PLAN-M2.md): M2 program plan, sprint status and exit criteria.
+- [sprint-planning/PLAN-M3.md](sprint-planning/PLAN-M3.md): M3 program plan, sprint status and exit criteria.
 - [CONTRIBUTING.md](CONTRIBUTING.md): dev setup, gate command, commit rules.
 - [SECURITY.md](SECURITY.md): private vulnerability reporting.
 - [CHANGELOG.md](CHANGELOG.md): notable changes, Keep a Changelog format.

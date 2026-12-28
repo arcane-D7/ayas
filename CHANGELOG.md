@@ -149,3 +149,6 @@ this project uses [Semantic Versioning](https://semver.org/).
   `ayas_call`, `ayas_docs`, forwards to the dev HTTP MCP endpoint through
   `.ayas/dev/lock` + bearer token); bundled Markdown topics; `ayas docs [topic]` and
   `ayas explain <code>`; CLI gate runs stdio forwarding and `ayas agent init`.
+- M3 close (2026-12-28): README + PLAN-M3 complete with measured evidence (fresh
+  hello build 66 s, target 285 MB, doctor total 294 MB, CSS HMR 85 ms, overlay 301 ms,
+  restore 910 ms, cache hits, MCP routes + `get_errors`).
