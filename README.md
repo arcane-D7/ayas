@@ -2,9 +2,9 @@
 
 A Rust full-stack framework that renders one view tree on the web, on desktop and on mobile. Ayas serves HTML on the server, patches the DOM through WASM, and draws natively on the GPU, with routing, API routes, server functions and caching in the same project.
 
-Status: M3 and M3.5 hardening complete. `cargo xtask ci` is green (12 gates), the todo template runs with
+Status: M3, M3.5 hardening and M3.6 reactive fibers complete. `cargo xtask ci` is green (12 gates), the todo template runs with
 PPR, HMR, error overlay, disk doctor, CAS cache and the read-only agent surface. Next
-milestone is M4 (native); see `sprint-planning/PLAN-M3.5.md`, `sprint-planning/PLAN-M3.md`, `sprint-planning/PLAN.md`
+milestone is M4 (native); see `sprint-planning/PLAN-M3.6.md`, `sprint-planning/PLAN-M3.5.md`, `sprint-planning/PLAN-M3.md`, `sprint-planning/PLAN.md`
 and `docs/PRD.md` section 12.
 
 ## Quick start (M3)
@@ -59,12 +59,30 @@ design tokens read the configured CSS path; and live dev request insights (bound
 per-server ring at `GET /__ayas/insights`, captured as method/path/status/duration only,
 fetched by the MCP `get_request_insights` tool).
 
+M3.6 reactive fibers (sprints 45-50, `sprint-planning/PLAN-M3.6.md`, ADR D-19):
+`ayas-fiber` explicit runtime with fiber owner scopes (dispose kills signals, memos,
+effects and child fibers); `SharedSignal<T>` (`Send + Sync`) + `BoundSignal<T>` with
+coalesced waker wakeups so effects from other Rust threads run on the owner thread;
+`Executor` (immediate default, queued deferred flush), native `ThreadPool` for `Send`
+compute and `ayas_render_dom::executor::WebExecutor` (wasm microtask adapter keeping
+DOM on the document thread); `ayas-reactive` is now a compatibility shim over the
+fiber thread runtime; island hydration runs in a fiber (`ayas::dom::hydrate_island`).
+DOM commits are fine-grained: attribute and text bindings skip equal writes and
+update text nodes in place; keyed children (`data-ay-key`, `.key(..)`) reconcile in
+place (insert one node for a new key, remove one for a missing key, move existing
+nodes with `insert_before`, zero structural DOM writes for an unchanged rebuild);
+removed subtrees dispose fibers and listeners; event handlers batch their signal
+writes so one click flushes effects once. Measured in the counting-DOM tests: list
+[A,B,C] -> [C,A,D] creates 1 element and removes 1, update one label = 1 `set_text`,
+unchanged rebuild = 0 structural writes, two signal writes in one click = 1 effect run.
+
 Limits carried out of M3 (see `sprint-planning/PLAN-M3.md`): handlers stay synchronous and
 PPR holes are evaluated eagerly before the streamed chunks are sent; async hole data is
 deferred to M4. View edits reload the page after an islands rebuild instead of keeping
 signal state; server code restarts the app process; MCP is loopback-only HTTP + stdio in
 v1; the full AYAS diagnostic code catalog is partial; async PPR holes and state-preserving
-island HMR are the main M4 candidates (PLAN-M3.5 deferral notes).
+island HMR are the main M4 candidates (PLAN-M3.5 deferral notes); web worker compute
+offload and wasm threads are future executors (D-19).
 
 M2 features remain: `app/**/route.rs` API routes, `#[controller]` + `#[openapi]`,
 middleware, SSE/WS, `ayas-cache`, ISR pages, `ayas-primitives` v0 (Dialog, Menu, Tabs,
@@ -93,6 +111,7 @@ or the prebuilt release).
 - [sprint-planning/PLAN-M2.md](sprint-planning/PLAN-M2.md): M2 program plan, sprint status and exit criteria.
 - [sprint-planning/PLAN-M3.md](sprint-planning/PLAN-M3.md): M3 program plan, sprint status and exit criteria.
 - [sprint-planning/PLAN-M3.5.md](sprint-planning/PLAN-M3.5.md): M3.5 hardening plan (audit fixes before M4).
+- [sprint-planning/PLAN-M3.6.md](sprint-planning/PLAN-M3.6.md): M3.6 reactive fibers, shared state and web executor.
 - [CONTRIBUTING.md](CONTRIBUTING.md): dev setup, gate command, commit rules.
 - [SECURITY.md](SECURITY.md): private vulnerability reporting.
 - [CHANGELOG.md](CHANGELOG.md): notable changes, Keep a Changelog format.

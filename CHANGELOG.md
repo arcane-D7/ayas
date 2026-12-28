@@ -159,3 +159,9 @@ this project uses [Semantic Versioning](https://semver.org/).
   contract docs/tests, strict ayas.toml validation, transactional agent init, design
   tokens on the configured CSS path, live dev request insights (`/__ayas/insights` +
   MCP tool), deterministic MCP client test stub.
+- M3.6 reactive fibers (2026-12-28, sprints 45-50): `ayas-fiber` explicit runtime and
+  fiber tree, `SharedSignal`/`BoundSignal` multi-thread state with owner-thread waker
+  sync, executors (`Immediate`, `Queue`, `ThreadPool`, `WebExecutor` wasm microtask),
+  `ayas-reactive` shim on fibers, fiber-owned island hydration, guarded attr/text
+  bindings, nested bindings, listener cleanup, keyed `data-ay-key` reconciliation with
+  DOM move primitives, per-event runtime batching, counting-DOM proof tests, ADR D-19.

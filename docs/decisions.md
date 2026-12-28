@@ -211,3 +211,31 @@ Owner: prefer a bespoke renderer; use existing parts as base, fine-tune for 100%
 - Telemetry is off by default and opt-in.
 - `.rsx` sugar is already covered by D-02.
 - Still an owner action: a crates.io token, then `tools/reserve-crates.sh`.
+
+## D-19: Reactive fibers, shared state and executors (M3.6)
+
+- `ayas-fiber` owns an explicit `Runtime` (no thread-local graph in the new API);
+  `Runtime::new()` instances are isolated and `thread_runtime()` is the single
+  documented thread default used by islands and the compatibility shim.
+- A `Fiber` is the owner scope: signals, memos, effects and child fibers created in
+  `fiber.with(..)` belong to it; `dispose()` recursively drops nodes, subscriptions
+  and effects. `ayas-reactive` keeps its `Copy` handles and public API as a thin shim
+  over the fiber thread runtime.
+- Local state lives in the runtime graph. Global state uses `SharedSignal<T>` (`Send +
+  Sync`, `RwLock` + version counter) bound into a runtime as `BoundSignal<T>`; writes
+  from any thread wake the owner runtime through a coalesced waker inbox and run
+  effects on the owner thread only.
+- Executors: `ImmediateExecutor` is the synchronous default, `QueueExecutor` defers
+  and coalesces effect flushes, and `ThreadPool` runs `Send` compute jobs (workers
+  never touch DOM or runtime `!Send` state). `ayas-render-dom::executor::WebExecutor`
+  schedules owner-thread work as wasm microtasks (`spawn_local`), keeping DOM commits
+  on the document thread; wasm threads (SharedArrayBuffer + cross-origin isolation)
+  remain an optional future executor.
+- DOM bindings are fine-grained on fibers: attribute and text effects compare with the
+  current DOM value and skip equal writes; dynamic text reuses the text node; rebuilt
+  elements patch in place, keyed children use `data-ay-key` (builder `.key(..)`) and
+  reuse/move existing nodes, only new keys create nodes and missing keys are removed;
+  removed subtrees dispose fibers and listeners; listeners run handlers inside one
+  runtime batch.
+- Compatibility: `#[island]` wasm hydration builds the island inside a fiber through
+  `ayas::dom::hydrate_island`; `hydrate_root` remains for tests.
