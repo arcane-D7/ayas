@@ -7,6 +7,7 @@
 //! # Ok::<(), anyhow::Error>(())
 //! ```
 
+pub mod agent_provider;
 pub mod assets;
 pub mod build;
 pub mod clean;

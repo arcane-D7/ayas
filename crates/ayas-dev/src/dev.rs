@@ -22,6 +22,7 @@ struct DevLock {
     host: String,
     port: u16,
     hmr_port: u16,
+    mcp_port: u16,
     started_at: u64,
 }
 
@@ -31,66 +32,191 @@ impl Drop for LockGuard {
         let _ = fs::remove_file(&self.0);
     }
 }
+struct TokenGuard(PathBuf);
+impl Drop for TokenGuard {
+    fn drop(&mut self) {
+        let _ = ayas_mcp::token::remove_token(&self.0);
+    }
+}
+
+fn push_log(logs: &Mutex<std::collections::VecDeque<String>>, line: String) {
+    if let Ok(mut items) = logs.lock() {
+        items.push_back(line);
+        while items.len() > 500 {
+            items.pop_front();
+        }
+    }
+}
 
 /// Runs the dev loop in `root` until Ctrl-C.
 pub fn run(root: &Path, port_override: Option<u16>, host_override: Option<String>) -> Result<()> {
     let config = Config::load(root)?;
     let host = host_override.unwrap_or_else(|| config.dev_host.clone());
-    let hmr = crate::hmr::HmrHandle::start()?;
     let port = port_override.unwrap_or(config.dev_port);
+    let logs = Arc::new(Mutex::new(std::collections::VecDeque::new()));
+    if let Err(err) = ayas_mcp::token::write_token(root) {
+        eprintln!("warning: failed to write MCP token: {err}");
+    }
+    let hmr_port = Arc::new(std::sync::atomic::AtomicU16::new(0));
+    let hmr = start_agent_hmr(AgentHmrContext {
+        root,
+        config: &config,
+        host: &host,
+        port,
+        logs: Arc::clone(&logs),
+        hmr_port: Arc::clone(&hmr_port),
+    })?;
+    hmr_port.store(hmr.port(), std::sync::atomic::Ordering::Relaxed);
     let addr = format!("{host}:{port}");
     let lock_path = write_lock(root, &host, port, hmr.port())?;
     let _lock_guard = LockGuard(lock_path.clone());
+    let _token_guard = TokenGuard(root.to_path_buf());
     let child_slot: Arc<Mutex<Option<Child>>> = Arc::new(Mutex::new(None));
-    install_signal_handler(Arc::clone(&child_slot), lock_path);
+    install_signal_handler(Arc::clone(&child_slot), lock_path, root.to_path_buf());
     println!("Ayas dev server: http://{addr}");
+    push_log(&logs, format!("Ayas dev server: http://{addr}"));
+    run_watch_loop(WatchContext {
+        root,
+        config: &config,
+        host: &host,
+        port,
+        addr: &addr,
+        child_slot: &child_slot,
+        hmr: &hmr,
+        logs: &logs,
+    })
+}
+
+struct AgentHmrContext<'a> {
+    root: &'a Path,
+    config: &'a Config,
+    host: &'a str,
+    port: u16,
+    logs: Arc<Mutex<std::collections::VecDeque<String>>>,
+    hmr_port: Arc<std::sync::atomic::AtomicU16>,
+}
+
+fn start_agent_hmr(context: AgentHmrContext<'_>) -> Result<crate::hmr::HmrHandle> {
+    let AgentHmrContext {
+        root,
+        config,
+        host,
+        port,
+        logs,
+        hmr_port,
+    } = context;
+    let provider_root = root.to_path_buf();
+    let provider_config = config.clone();
+    let provider_host = host.to_owned();
+    let provider_logs = Arc::clone(&logs);
+    let factory_port = Arc::clone(&hmr_port);
+    crate::hmr::HmrHandle::start_with_agent(root.to_path_buf(), logs, move |status| {
+        Arc::new(crate::agent_provider::DevAgentProvider::new(
+            crate::agent_provider::ProviderContext {
+                root: provider_root,
+                config: provider_config,
+                host: provider_host,
+                port,
+                hmr_port: factory_port,
+                logs: provider_logs,
+                status,
+            },
+        ))
+    })
+    .map_err(Into::into)
+}
+
+struct WatchContext<'a> {
+    root: &'a Path,
+    config: &'a Config,
+    host: &'a str,
+    port: u16,
+    addr: &'a str,
+    child_slot: &'a Mutex<Option<Child>>,
+    hmr: &'a crate::hmr::HmrHandle,
+    logs: &'a Mutex<std::collections::VecDeque<String>>,
+}
+
+fn run_watch_loop(context: WatchContext<'_>) -> Result<()> {
+    let WatchContext {
+        root,
+        config,
+        host,
+        port,
+        addr,
+        child_slot,
+        hmr,
+        ..
+    } = context;
     let mut overlay = None;
     let mut observed = HashMap::new();
-    match prepare_and_build(root, &config) {
+    match prepare_and_build(root, config) {
         Ok(()) => {
-            spawn_app(root, &config, &addr, &child_slot, hmr.port())?;
+            spawn_app(root, config, addr, child_slot, hmr.port())?;
             hmr.set_status("ok", Vec::new());
         }
-        Err(failure) => {
-            show_failure(&mut overlay, &hmr, &host, port, failure);
-        }
+        Err(failure) => show_failure(&mut overlay, hmr, host, port, failure),
     }
-    let (_watcher, events) = Watcher::start(root, &config)?;
+    let (_watcher, events) = Watcher::start(root, config)?;
     while let Ok(event) = events.recv() {
-        if !has_new_file_state(&event.paths, &mut observed) {
-            continue;
-        }
-        if is_css_change(root, &config, &event.paths) && overlay.is_none() {
-            match crate::css::generate(root, &config) {
-                Ok(_) => {
-                    hmr.broadcast_css();
-                    println!("css change; hot-swapped");
-                }
-                Err(err) => eprintln!("build failed: {err:#}"),
-            }
-            continue;
-        }
-        stop_child(&child_slot);
-        println!(
-            "change detected: {} path(s); rebuilding: {:?}",
-            event.paths.len(),
-            event.paths
-        );
-        hmr.set_status("building", Vec::new());
-        match prepare_and_build(root, &config) {
-            Ok(()) => {
-                if let Some(server) = overlay.take() {
-                    server.stop();
-                }
-                spawn_app(root, &config, &addr, &child_slot, hmr.port())?;
-                hmr.set_status("ok", Vec::new());
-                hmr.broadcast_reload();
-            }
-            Err(failure) => show_failure(&mut overlay, &hmr, &host, port, failure),
-        }
+        process_watch_event(&context, event, &mut overlay, &mut observed)?;
     }
     if let Some(server) = overlay {
         server.stop();
+    }
+    Ok(())
+}
+
+fn process_watch_event(
+    context: &WatchContext<'_>,
+    event: crate::watcher::WatchEvent,
+    overlay: &mut Option<OverlayServer>,
+    observed: &mut HashMap<PathBuf, (u64, Option<SystemTime>)>,
+) -> Result<()> {
+    let WatchContext {
+        root,
+        config,
+        host,
+        port,
+        addr,
+        child_slot,
+        hmr,
+        logs,
+    } = context;
+    if !has_new_file_state(&event.paths, observed) {
+        return Ok(());
+    }
+    if is_css_change(root, config, &event.paths) && overlay.is_none() {
+        match crate::css::generate(root, config) {
+            Ok(_) => {
+                hmr.broadcast_css();
+                println!("css change; hot-swapped");
+            }
+            Err(err) => eprintln!("build failed: {err:#}"),
+        }
+        return Ok(());
+    }
+    stop_child(child_slot);
+    println!(
+        "change detected: {} path(s); rebuilding: {:?}",
+        event.paths.len(),
+        event.paths
+    );
+    push_log(
+        logs,
+        format!("change detected: {} path(s); rebuilding", event.paths.len()),
+    );
+    hmr.set_status("building", Vec::new());
+    match prepare_and_build(root, config) {
+        Ok(()) => {
+            if let Some(server) = overlay.take() {
+                server.stop();
+            }
+            spawn_app(root, config, addr, child_slot, hmr.port())?;
+            hmr.set_status("ok", Vec::new());
+            hmr.broadcast_reload();
+        }
+        Err(failure) => show_failure(overlay, hmr, host, *port, failure),
     }
     Ok(())
 }
@@ -138,6 +264,7 @@ fn write_lock(root: &Path, host: &str, port: u16, hmr_port: u16) -> Result<PathB
         host: host.to_owned(),
         port,
         hmr_port,
+        mcp_port: hmr_port,
         started_at,
     };
     let json = serde_json::to_vec(&lock).context("failed to encode dev lock")?;
@@ -145,10 +272,11 @@ fn write_lock(root: &Path, host: &str, port: u16, hmr_port: u16) -> Result<PathB
     Ok(path)
 }
 
-fn install_signal_handler(slot: Arc<Mutex<Option<Child>>>, lock: PathBuf) {
+fn install_signal_handler(slot: Arc<Mutex<Option<Child>>>, lock: PathBuf, root: PathBuf) {
     if let Err(err) = ctrlc::set_handler(move || {
         stop_child(&slot);
         let _ = fs::remove_file(&lock);
+        let _ = ayas_mcp::token::remove_token(&root);
         std::process::exit(0);
     }) {
         eprintln!("warning: failed to install the Ctrl-C handler: {err}");

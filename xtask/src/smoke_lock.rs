@@ -20,8 +20,15 @@ pub fn verify(project: &Path, expected_port: u16) -> Result<()> {
         .get("hmr_port")
         .and_then(serde_json::Value::as_u64)
         .context("dev lock has no numeric hmr_port")?;
-    if hmr_port == 0 {
-        bail!("dev lock hmr_port must be greater than zero");
+    let mcp_port = lock
+        .get("mcp_port")
+        .and_then(serde_json::Value::as_u64)
+        .context("dev lock has no numeric mcp_port")?;
+    if hmr_port == 0 || mcp_port == 0 {
+        bail!("dev lock hmr_port and mcp_port must be greater than zero");
+    }
+    if mcp_port != hmr_port {
+        bail!("dev lock mcp_port must match hmr_port");
     }
     let pid = lock
         .get("pid")

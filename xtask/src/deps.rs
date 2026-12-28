@@ -39,6 +39,8 @@ pub const ALLOWED_SAME_LAYER: &[(&str, &str)] = &[
     ("ayas-cli", "ayas-dev"),
     // The dev orchestrator uses the shared build pipeline.
     ("ayas-dev", "ayas-build"),
+    ("ayas-dev", "ayas-mcp"),
+    ("ayas-cli", "ayas-mcp"),
 ];
 
 /// Crates that L0/L1 crates must not depend on: async and HTTP live in L2.

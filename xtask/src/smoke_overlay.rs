@@ -15,6 +15,7 @@ pub fn verify_overlay(project: &Path, addr: SocketAddr) -> Result<String, String
     let overlay = wait_for(addr, Duration::from_secs(15), |status, body| {
         status == 200 && body.contains("Ayas build error") && body.contains("app/page.rs")
     });
+    let mcp_errors = crate::smoke_mcp::call_get_errors_text(project, addr);
     let restore = fs::write(&path, &original).map_err(|err| format!("restore app/page.rs: {err}"));
     restore?;
     let overlay_ms = overlay?;
@@ -22,8 +23,12 @@ pub fn verify_overlay(project: &Path, addr: SocketAddr) -> Result<String, String
         status == 200 && body.contains("Hello, Ayas") && !body.contains("Ayas build error")
     });
     let fixed_ms = fixed?;
+    let mcp_errors = mcp_errors?;
+    if !mcp_errors.contains("app/page.rs") {
+        return Err(format!("MCP get_errors omitted app/page.rs: {mcp_errors}"));
+    }
     Ok(format!(
-        "overlay shown in {overlay_ms} ms; app restored in {fixed_ms} ms"
+        "overlay shown in {overlay_ms} ms; app restored in {fixed_ms} ms; mcp get_errors ok"
     ))
 }
 

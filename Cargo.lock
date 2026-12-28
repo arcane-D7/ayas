@@ -109,6 +109,7 @@ dependencies = [
  "anyhow",
  "ayas-build",
  "ayas-dev",
+ "ayas-mcp",
  "serde_json",
 ]
 
@@ -129,6 +130,8 @@ dependencies = [
  "axum",
  "ayas-assets",
  "ayas-build",
+ "ayas-mcp",
+ "ayas-router",
  "ayas-style",
  "ctrlc",
  "futures-util",
@@ -156,6 +159,17 @@ dependencies = [
  "quote",
  "syn 2.0.119",
  "trybuild",
+]
+
+[[package]]
+name = "ayas-mcp"
+version = "0.1.0-dev"
+dependencies = [
+ "axum",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tokio",
 ]
 
 [[package]]

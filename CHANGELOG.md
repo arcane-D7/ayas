@@ -140,3 +140,8 @@ this project uses [Semantic Versioning](https://semver.org/).
   `AYAS_CACHE_DIR` override, stats, LRU quota prune, clear); CSS output and islands
   bundles cached (`BuildReport.css_cache_hit` / `islands_cache_hit`); CLI gate sees
   `cache: css hit + islands hit` on the second build.
+- Agent surface (M3): new `ayas-mcp` crate with per-run token (`.ayas/agent/token`,
+  mode 0600), JSONL audit log, read-only JSON-RPC MCP endpoint mounted on the HMR
+  listener at `POST /__ayas/mcp` (Host/Origin checks, no CORS, 10 tools), dev provider
+  for diagnostics/routes/logs/cache/metadata, `ayas agent init|status|log|off`;
+  `.ayas/dev/lock` gains `mcp_port`.

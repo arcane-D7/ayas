@@ -16,6 +16,7 @@ commands:
   build [--release] [--report json|PATH]  compile and build the project
   doctor [--json] [--why CRATE]  report project disk usage
   clean [--all] [--older-than SPEC] [--cache]  remove generated files
+  agent init|status|log|off  manage the read-only agent surface
 
 options:
   -V, --version            print the version
@@ -44,6 +45,7 @@ fn run() -> Result<()> {
         "build" => command_build(&args[1..]),
         "doctor" => command_doctor(&args[1..]),
         "clean" => command_clean(&args[1..]),
+        "agent" => command_agent(&args[1..]),
         "--version" | "-V" => {
             println!("ayas {}", env!("CARGO_PKG_VERSION"));
             Ok(())
@@ -169,6 +171,26 @@ fn command_clean(args: &[String]) -> Result<()> {
         result.freed_bytes,
         result.freed_bytes as f64 / 1_048_576.0
     );
+    Ok(())
+}
+
+fn command_agent(args: &[String]) -> Result<()> {
+    let [action] = args else {
+        bail!("usage: ayas agent init|status|log|off");
+    };
+    let root = std::env::current_dir().context("failed to read the current directory")?;
+    let output = match action.as_str() {
+        "init" => ayas_mcp::agent::init(
+            &root,
+            &std::env::current_exe().context("failed to locate ayas executable")?,
+        )
+        .map_err(anyhow::Error::msg)?,
+        "status" => ayas_mcp::agent::status(&root),
+        "log" => ayas_mcp::agent::log(&root),
+        "off" => ayas_mcp::agent::off(&root).map_err(anyhow::Error::msg)?,
+        _ => bail!("unknown agent action `{action}`; usage: ayas agent init|status|log|off"),
+    };
+    println!("{output}");
     Ok(())
 }
 

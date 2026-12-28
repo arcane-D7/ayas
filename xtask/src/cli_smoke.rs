@@ -445,6 +445,9 @@ fn run_in_temp(root: &Path, temp: &Path) -> Result<Vec<String>> {
             crate::smoke_hmr::verify_hmr(&project, addr).map(|hmr| format!("{pages}; {hmr}"))
         })
         .and_then(|checks| {
+            crate::smoke_mcp::verify_mcp(&project, addr).map(|mcp| format!("{checks}; {mcp}"))
+        })
+        .and_then(|checks| {
             crate::smoke_overlay::verify_overlay(&project, addr)
                 .map(|overlay| format!("{checks}; {overlay}"))
         })
