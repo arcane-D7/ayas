@@ -74,8 +74,13 @@ pub fn generate_with_cache(root: &Path, config: &Config, cache_dir: &Path) -> Re
     }
     let mut output = compile(root, config)?;
     write_css(root, &output.css)?;
-    if let Err(error) = ayas_build::cache::store_in(cache_dir, &key, output.css.as_bytes()) {
-        eprintln!("warning: failed to store CSS cache entry: {error}");
+    if let Err(error) = ayas_build::cache::store_with_quota_in(
+        cache_dir,
+        &key,
+        output.css.as_bytes(),
+        ayas_build::cache::default_quota_bytes(),
+    ) {
+        eprintln!("warning: cache store failed: {error}");
     }
     output.cache_hit = false;
     for class in &output.unknown {

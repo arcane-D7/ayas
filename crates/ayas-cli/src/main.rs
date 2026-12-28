@@ -15,7 +15,7 @@ commands:
   dev [--port N] [--host H]  compile CSS, build and run the app, restart on changes
   build [--release] [--report json|PATH]  compile and build the project
   doctor [--json] [--why CRATE]  report project disk usage
-  clean [--all] [--older-than SPEC] [--cache]  remove generated files
+  clean [--all] [--older-than SPEC] [--cache]  remove generated files (--all excludes the global cache; add --cache)
   agent init|status|log|off  manage the read-only agent surface
   mcp  run the stdio MCP bridge
   docs [topic]  read bundled Ayas documentation
@@ -178,11 +178,24 @@ fn command_clean(args: &[String]) -> Result<()> {
     let cache_root = cache_root()?;
     let result = ayas_dev::clean::clean_project(&root, all, older_than, Some(&cache_root), cache)
         .map_err(anyhow::Error::msg)?;
+    if all || older_than.is_some() {
+        println!("scope: project outputs target, .ayas (global cache untouched; add --cache)");
+    }
+    if cache {
+        println!("scope: cache {}", cache_root.display());
+    }
     println!(
-        "freed {} bytes ({:.1} MB)",
+        "freed {} bytes in {} files ({:.1} MB)",
         result.freed_bytes,
+        result.removed_files,
         result.freed_bytes as f64 / 1_048_576.0
     );
+    for failure in &result.failures {
+        eprintln!("failed: {failure}");
+    }
+    if !result.failures.is_empty() {
+        bail!("clean completed with {} failure(s)", result.failures.len());
+    }
     Ok(())
 }
 

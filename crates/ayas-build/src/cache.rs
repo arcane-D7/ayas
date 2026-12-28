@@ -1,4 +1,5 @@
-//! Content-addressed build artifact storage.
+//! Content-addressed build artifact storage. Stores enforce the configured quota
+//! on every write (default 10 GiB, overridden by `AYAS_CACHE_QUOTA_MB`).
 
 use std::fs::{self, File, FileTimes};
 use std::io;
@@ -67,8 +68,23 @@ pub fn load_in(root: &Path, key: &str) -> Option<Vec<u8>> {
     Some(bytes)
 }
 
-/// Atomically stores a blob in a specific cache root.
+/// Atomically stores a blob in a specific cache root using the configured quota.
 pub fn store_in(root: &Path, key: &str, data: &[u8]) -> io::Result<()> {
+    store_with_quota_in(root, key, data, default_quota_bytes())
+}
+
+/// Stores a blob and prunes least-recently-used entries to `quota` bytes.
+/// Blobs larger than the quota are skipped without creating a cache entry.
+pub fn store_with_quota_in(root: &Path, key: &str, data: &[u8], quota: u64) -> io::Result<()> {
+    if data.len() as u64 > quota {
+        return Ok(());
+    }
+    store_blob_in(root, key, data)?;
+    prune_in(root, quota)?;
+    Ok(())
+}
+
+fn store_blob_in(root: &Path, key: &str, data: &[u8]) -> io::Result<()> {
     let path = blob_path(root, key).ok_or_else(|| {
         io::Error::new(
             io::ErrorKind::InvalidInput,
@@ -146,7 +162,7 @@ pub fn clear_in(root: &Path) -> io::Result<u64> {
 pub fn load(key: &str) -> Option<Vec<u8>> {
     load_in(&cache_root(), key)
 }
-/// Stores a blob in the configured cache.
+/// Stores a blob in the configured cache and enforces its configured quota.
 pub fn store(key: &str, data: &[u8]) -> io::Result<()> {
     store_in(&cache_root(), key, data)
 }
@@ -217,6 +233,27 @@ mod tests {
         assert_eq!(clear_in(&root).unwrap(), 3);
         let _ = fs::remove_dir_all(root);
     }
+    #[test]
+    fn store_prunes_to_quota_and_skips_oversized_blobs() {
+        let root = root();
+        store_with_quota_in(&root, "a", b"aaaa", 3).unwrap();
+        store_with_quota_in(&root, "b", b"bb", 3).unwrap();
+        assert!(stats_in(&root).bytes <= 3);
+        assert_eq!(load_in(&root, "b"), Some(b"bb".to_vec()));
+        let oversized = root.join("oversized");
+        store_with_quota_in(&oversized, "large", b"aaaa", 3).unwrap();
+        assert_eq!(stats_in(&oversized).bytes, 0);
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn store_returns_error_when_cas_path_is_not_a_directory() {
+        let root = root();
+        fs::write(root.join("cas"), "not a directory").unwrap();
+        assert!(store_with_quota_in(&root, "a", b"x", 3).is_err());
+        let _ = fs::remove_dir_all(root);
+    }
+
     #[test]
     fn prunes_oldest_and_hashes_stably() {
         let root = root();

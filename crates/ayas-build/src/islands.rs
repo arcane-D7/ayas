@@ -313,7 +313,7 @@ fn store_islands_outputs(key: &str, names: &[&str; 3], outputs: &[PathBuf]) {
             )
         });
         if let Err(error) = result {
-            eprintln!("warning: failed to cache islands output: {error}");
+            eprintln!("warning: cache store failed: {error}");
         }
     }
 }

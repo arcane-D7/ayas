@@ -103,18 +103,45 @@ fn read_chunked(reader: &mut impl BufRead) -> Result<Vec<u8>, String> {
 #[allow(clippy::expect_used, clippy::unwrap_used)]
 mod tests {
     use super::*;
-    use std::io::Read;
+    use std::io::{self, Read};
     use std::net::TcpListener;
     use std::thread;
+
+    fn consume_request(stream: &mut TcpStream) -> io::Result<()> {
+        let mut reader = BufReader::new(stream);
+        let mut content_length = 0usize;
+        loop {
+            let mut line = String::new();
+            if reader.read_line(&mut line)? == 0 {
+                return Err(io::Error::new(
+                    io::ErrorKind::UnexpectedEof,
+                    "request headers ended early",
+                ));
+            }
+            if line == "\r\n" {
+                break;
+            }
+            if let Some((name, value)) = line.trim_end_matches(['\r', '\n']).split_once(':')
+                && name.eq_ignore_ascii_case("content-length")
+            {
+                content_length = value
+                    .trim()
+                    .parse()
+                    .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
+            }
+        }
+        let mut body = vec![0; content_length];
+        reader.read_exact(&mut body)
+    }
 
     fn request_with_response(response: &'static str) -> String {
         let listener = TcpListener::bind("127.0.0.1:0").expect("listener");
         let port = listener.local_addr().expect("address").port();
         let server = thread::spawn(move || {
             let (mut stream, _) = listener.accept().expect("accept");
-            let mut request = [0; 512];
-            let _ = stream.read(&mut request);
-            stream.write_all(response.as_bytes()).expect("response");
+            if consume_request(&mut stream).is_ok() {
+                stream.write_all(response.as_bytes()).expect("response");
+            }
         });
         let result = post_json(port, "127.0.0.1", None, "{}").expect("post");
         server.join().expect("server");
