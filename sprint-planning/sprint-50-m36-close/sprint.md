@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator |
 | **Source** | `sprint-planning/PLAN-M3.6.md` exit criterion |
 | **Depends On** | Sprints 45 to 49 |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 414c580 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
