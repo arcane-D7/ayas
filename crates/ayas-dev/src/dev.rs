@@ -177,7 +177,7 @@ fn process_watch_event(
     context: &WatchContext<'_>,
     event: crate::watcher::WatchEvent,
     overlay: &mut Option<OverlayServer>,
-    observed: &mut HashMap<PathBuf, (u64, Option<SystemTime>)>,
+    observed: &mut HashMap<PathBuf, FileState>,
 ) -> Result<()> {
     let WatchContext {
         root,
@@ -189,10 +189,11 @@ fn process_watch_event(
         hmr,
         logs,
     } = context;
-    if !has_new_file_state(&event.paths, observed) {
+    let changed = changed_files(&event.paths, observed);
+    if changed.is_empty() {
         return Ok(());
     }
-    if is_css_change(root, config, &event.paths) && overlay.is_none() {
+    if is_css_change(root, config, &changed) && overlay.is_none() {
         match crate::css::generate(root, config) {
             Ok(_) => {
                 hmr.broadcast_css();
@@ -205,12 +206,12 @@ fn process_watch_event(
     stop_child(child_slot);
     println!(
         "change detected: {} path(s); rebuilding: {:?}",
-        event.paths.len(),
-        event.paths
+        changed.len(),
+        changed
     );
     push_log(
         logs,
-        format!("change detected: {} path(s); rebuilding", event.paths.len()),
+        format!("change detected: {} path(s); rebuilding", changed.len()),
     );
     hmr.set_status("building", Vec::new());
     match prepare_and_build(root, config) {
@@ -238,10 +239,24 @@ fn process_watch_event(
     Ok(())
 }
 
-fn snapshot_file_state(
-    root: &Path,
-    config: &Config,
-) -> HashMap<PathBuf, (u64, Option<SystemTime>)> {
+type FileState = (u64, Option<SystemTime>, u64);
+
+fn file_state(path: &Path) -> Option<FileState> {
+    let metadata = fs::metadata(path).ok()?;
+    if !metadata.is_file() {
+        return None;
+    }
+    let bytes = fs::read(path).ok()?;
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    std::hash::Hash::hash(&bytes, &mut hasher);
+    Some((
+        metadata.len(),
+        metadata.modified().ok(),
+        std::hash::Hasher::finish(&hasher),
+    ))
+}
+
+fn snapshot_file_state(root: &Path, config: &Config) -> HashMap<PathBuf, FileState> {
     let mut pending = vec![
         root.join(&config.app_dir),
         root.join("src"),
@@ -258,30 +273,23 @@ fn snapshot_file_state(
             if let Ok(entries) = fs::read_dir(path) {
                 pending.extend(entries.filter_map(Result::ok).map(|entry| entry.path()));
             }
-        } else {
-            observed.insert(path, (metadata.len(), metadata.modified().ok()));
+        } else if let Some(state) = file_state(&path) {
+            observed.insert(path, state);
         }
     }
     observed
 }
 
-fn has_new_file_state(
-    paths: &[PathBuf],
-    observed: &mut HashMap<PathBuf, (u64, Option<SystemTime>)>,
-) -> bool {
-    let mut changed = false;
+fn changed_files(paths: &[PathBuf], observed: &mut HashMap<PathBuf, FileState>) -> Vec<PathBuf> {
+    let mut changed = Vec::new();
     for path in paths {
-        let Ok(metadata) = fs::metadata(path) else {
+        let Some(current) = file_state(path) else {
             continue;
         };
-        if !metadata.is_file() {
-            continue;
-        }
-        let current = (metadata.len(), metadata.modified().ok());
         if observed.get(path) != Some(&current) {
-            changed = true;
+            changed.push(path.clone());
+            observed.insert(path.clone(), current);
         }
-        observed.insert(path.clone(), current);
     }
     changed
 }
@@ -474,7 +482,7 @@ fn spawn_app(
 #[cfg(test)]
 #[allow(clippy::expect_used, clippy::unwrap_used)]
 mod tests {
-    use super::{is_css_change, wait_for_app};
+    use super::{changed_files, is_css_change, wait_for_app};
     use crate::config::Config;
     use std::net::TcpListener;
     use std::path::PathBuf;
@@ -534,6 +542,32 @@ mod tests {
         let slot = Arc::new(Mutex::new(Some(child)));
         thread::sleep(Duration::from_millis(20));
         assert!(!wait_for_app("127.0.0.1:1", &slot, Duration::from_secs(1)));
+    }
+
+    #[test]
+    fn changed_files_filters_directories_and_unchanged_files() {
+        let root = std::env::temp_dir().join(format!("ayas-changed-files-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("app")).unwrap();
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::write(root.join("app/page.rs"), "same").unwrap();
+        std::fs::write(root.join("theme.css"), "old").unwrap();
+
+        let mut observed = super::snapshot_file_state(&root, &config());
+        std::fs::write(root.join("theme.css"), "new").unwrap();
+        let changed = changed_files(
+            &[
+                root.join("app"),
+                root.join("src"),
+                root.join("app/page.rs"),
+                root.join("theme.css"),
+            ],
+            &mut observed,
+        );
+        assert_eq!(changed, vec![root.join("theme.css")]);
+        assert!(changed_files(&[root.join("app"), root.join("src")], &mut observed).is_empty());
+
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

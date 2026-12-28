@@ -1,0 +1,15 @@
+[package]
+name = "ayas-scene"
+description = "Headless geometry and deterministic display lists for Ayas"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ayas-core = { path = "../ayas-core" }
+ayas-style = { path = "../ayas-style" }

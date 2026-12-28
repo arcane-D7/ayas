@@ -177,6 +177,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "ayas-platform"
+version = "0.1.0-dev"
+
+[[package]]
 name = "ayas-primitives"
 version = "0.1.0-dev"
 dependencies = [
@@ -223,6 +227,14 @@ dependencies = [
 [[package]]
 name = "ayas-router"
 version = "0.1.0-dev"
+
+[[package]]
+name = "ayas-scene"
+version = "0.1.0-dev"
+dependencies = [
+ "ayas-core",
+ "ayas-style",
+]
 
 [[package]]
 name = "ayas-server"

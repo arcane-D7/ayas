@@ -36,6 +36,8 @@ pub const ALLOWED_SAME_LAYER: &[(&str, &str)] = &[
     ("ayas-primitives", "ayas-macros"),
     // The DOM renderer schedules runtime effects through the fiber executor.
     ("ayas-render-dom", "ayas-fiber"),
+    // Scene operations consume native style values from the style peer crate.
+    ("ayas-scene", "ayas-style"),
     // The CLI calls into the build crate (review 4.1: CLI depends on build).
     ("ayas-cli", "ayas-build"),
     // CLI orchestration is housed separately from argument parsing and scaffolding.
