@@ -26,6 +26,11 @@ use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::marker::PhantomData;
 use std::rc::Rc;
+use std::sync::Arc;
+
+mod global;
+pub use global::{BoundSignal, SharedSignal, Waker};
+use global::{ExternalSource, Inbox};
 
 /// Stable node index within a runtime.
 type NodeId = usize;
@@ -43,11 +48,13 @@ struct MemoState<T> {
 enum NodeKind {
     Source(Rc<dyn Any>),
     Memo(Rc<dyn Any>),
+    External(Arc<dyn ExternalSource>),
     Effect { run: Run },
 }
 
 struct Node {
     kind: NodeKind,
+    last_external_version: u64,
     dirty: bool,
     subscribers: Vec<NodeId>,
     dependencies: Vec<NodeId>,
@@ -80,7 +87,8 @@ pub(crate) struct RuntimeCore {
 /// Cloneable handle to an isolated, single-thread reactive graph.
 #[derive(Clone)]
 pub struct Runtime {
-    core: Rc<RuntimeCore>,
+    pub(crate) core: Rc<RuntimeCore>,
+    pub(crate) inbox: Arc<Inbox>,
 }
 
 impl Default for Runtime {
@@ -96,6 +104,7 @@ impl Runtime {
             core: Rc::new(RuntimeCore {
                 graph: RefCell::new(Graph::default()),
             }),
+            inbox: Arc::new(Inbox::new()),
         }
     }
 
@@ -192,6 +201,7 @@ impl Runtime {
         let owner = graph.current_owner;
         graph.nodes.push(Some(Node {
             kind,
+            last_external_version: 0,
             dirty,
             subscribers: Vec::new(),
             dependencies: Vec::new(),
@@ -320,7 +330,7 @@ impl RuntimeCore {
                     .map(|node| match node.kind {
                         NodeKind::Memo(_) => 1,
                         NodeKind::Effect { .. } => 2,
-                        NodeKind::Source(_) => 0,
+                        NodeKind::Source(_) | NodeKind::External(_) => 0,
                     })
             };
             match kind {
