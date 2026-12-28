@@ -18,6 +18,7 @@ use crate::{generate, paths, watcher::Watcher};
 
 #[derive(Serialize)]
 struct DevLock {
+    run_id: String,
     pid: u32,
     host: String,
     port: u16,
@@ -26,16 +27,13 @@ struct DevLock {
     started_at: u64,
 }
 
-struct LockGuard(PathBuf);
-impl Drop for LockGuard {
-    fn drop(&mut self) {
-        let _ = fs::remove_file(&self.0);
-    }
+struct OwnershipGuard {
+    root: PathBuf,
+    run_id: String,
 }
-struct TokenGuard(PathBuf);
-impl Drop for TokenGuard {
+impl Drop for OwnershipGuard {
     fn drop(&mut self) {
-        let _ = ayas_mcp::token::remove_token(&self.0);
+        crate::owner::release(&self.root, &self.run_id);
     }
 }
 
@@ -50,6 +48,12 @@ fn push_log(logs: &Mutex<std::collections::VecDeque<String>>, line: String) {
 
 /// Runs the dev loop in `root` until Ctrl-C.
 pub fn run(root: &Path, port_override: Option<u16>, host_override: Option<String>) -> Result<()> {
+    let run_id = crate::owner::acquire(root)
+        .map_err(|err| anyhow::anyhow!("failed to acquire dev ownership: {err}"))?;
+    let _ownership = OwnershipGuard {
+        root: root.to_path_buf(),
+        run_id: run_id.clone(),
+    };
     let config = Config::load(root)?;
     let host = host_override.unwrap_or_else(|| config.dev_host.clone());
     let port = port_override.unwrap_or(config.dev_port);
@@ -68,11 +72,9 @@ pub fn run(root: &Path, port_override: Option<u16>, host_override: Option<String
     })?;
     hmr_port.store(hmr.port(), std::sync::atomic::Ordering::Relaxed);
     let addr = format!("{host}:{port}");
-    let lock_path = write_lock(root, &host, port, hmr.port())?;
-    let _lock_guard = LockGuard(lock_path.clone());
-    let _token_guard = TokenGuard(root.to_path_buf());
+    write_lock(root, &run_id, &host, port, hmr.port())?;
     let child_slot: Arc<Mutex<Option<Child>>> = Arc::new(Mutex::new(None));
-    install_signal_handler(Arc::clone(&child_slot), lock_path, root.to_path_buf());
+    install_signal_handler(Arc::clone(&child_slot), root.to_path_buf(), run_id);
     println!("Ayas dev server: http://{addr}");
     push_log(&logs, format!("Ayas dev server: http://{addr}"));
     run_watch_loop(WatchContext {
@@ -251,7 +253,7 @@ pub(crate) fn is_css_change(root: &Path, config: &Config, paths: &[PathBuf]) -> 
     })
 }
 
-fn write_lock(root: &Path, host: &str, port: u16, hmr_port: u16) -> Result<PathBuf> {
+fn write_lock(root: &Path, run_id: &str, host: &str, port: u16, hmr_port: u16) -> Result<()> {
     let dir = root.join(".ayas/dev");
     fs::create_dir_all(&dir).with_context(|| format!("failed to create {}", dir.display()))?;
     let path = dir.join("lock");
@@ -260,6 +262,7 @@ fn write_lock(root: &Path, host: &str, port: u16, hmr_port: u16) -> Result<PathB
         .context("system clock is before unix epoch")?
         .as_secs();
     let lock = DevLock {
+        run_id: run_id.to_owned(),
         pid: std::process::id(),
         host: host.to_owned(),
         port,
@@ -267,16 +270,16 @@ fn write_lock(root: &Path, host: &str, port: u16, hmr_port: u16) -> Result<PathB
         mcp_port: hmr_port,
         started_at,
     };
-    let json = serde_json::to_vec(&lock).context("failed to encode dev lock")?;
-    fs::write(&path, json).with_context(|| format!("failed to write {}", path.display()))?;
-    Ok(path)
+    let json = serde_json::to_value(lock).context("failed to encode dev lock")?;
+    crate::owner::write_lock(root, run_id, json)
+        .with_context(|| format!("failed to write {}", path.display()))?;
+    Ok(())
 }
 
-fn install_signal_handler(slot: Arc<Mutex<Option<Child>>>, lock: PathBuf, root: PathBuf) {
+fn install_signal_handler(slot: Arc<Mutex<Option<Child>>>, root: PathBuf, run_id: String) {
     if let Err(err) = ctrlc::set_handler(move || {
         stop_child(&slot);
-        let _ = fs::remove_file(&lock);
-        let _ = ayas_mcp::token::remove_token(&root);
+        crate::owner::release(&root, &run_id);
         std::process::exit(0);
     }) {
         eprintln!("warning: failed to install the Ctrl-C handler: {err}");

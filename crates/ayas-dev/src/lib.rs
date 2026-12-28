@@ -19,5 +19,6 @@ pub mod doctor;
 pub mod generate;
 pub mod hmr;
 pub mod overlay;
+pub mod owner;
 pub mod paths;
 pub mod watcher;

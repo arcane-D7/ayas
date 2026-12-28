@@ -234,6 +234,138 @@ fn reports_rpc_errors_and_accepts_notifications() {
 }
 
 #[test]
+fn validates_exact_loopback_hosts_and_origins() {
+    let fixture = Fixture::start();
+    let body = r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#;
+    for host in [
+        "localhost",
+        "localhost:8080",
+        "127.0.0.1:8080",
+        "[::1]:8080",
+        "::1",
+    ] {
+        let response = fixture.post(Some(&format!("Bearer {}", fixture.token)), host, None, body);
+        assert_eq!(response.status, 200, "host {host}");
+    }
+    for host in [
+        "",
+        "localhost.evil.com",
+        "127.0.0.1.evil.com",
+        "[::1]evil",
+        "localhost:bad",
+    ] {
+        let response = fixture.post(Some(&format!("Bearer {}", fixture.token)), host, None, body);
+        assert_eq!(response.status, 403, "host {host}");
+    }
+    for origin in [
+        "http://localhost",
+        "http://127.0.0.1:8080",
+        "http://[::1]:8080",
+    ] {
+        let response = fixture.post(
+            Some(&format!("Bearer {}", fixture.token)),
+            "localhost",
+            Some(origin),
+            body,
+        );
+        assert_eq!(response.status, 200, "origin {origin}");
+    }
+    for origin in [
+        "http://localhost.evil.com",
+        "null",
+        "file:///tmp/x",
+        "https://localhost",
+        "http://localhost/path",
+    ] {
+        let response = fixture.post(
+            Some(&format!("Bearer {}", fixture.token)),
+            "localhost",
+            Some(origin),
+            body,
+        );
+        assert_eq!(response.status, 403, "origin {origin}");
+    }
+}
+
+#[test]
+fn token_removal_and_rotation_apply_on_the_next_request() {
+    let fixture = Fixture::start();
+    let body = r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#;
+    assert_eq!(request(&fixture, body).status, 200);
+    token::remove_token(&fixture.root).unwrap();
+    assert_eq!(
+        fixture
+            .post(
+                Some(&format!("Bearer {}", fixture.token)),
+                &fixture.addr.to_string(),
+                None,
+                body
+            )
+            .status,
+        401
+    );
+    let new_token = token::write_token(&fixture.root).unwrap();
+    assert_eq!(
+        fixture
+            .post(
+                Some(&format!("Bearer {}", fixture.token)),
+                &fixture.addr.to_string(),
+                None,
+                body
+            )
+            .status,
+        401
+    );
+    assert_eq!(
+        fixture
+            .post(
+                Some(&format!("Bearer {new_token}")),
+                &fixture.addr.to_string(),
+                None,
+                body
+            )
+            .status,
+        200
+    );
+}
+
+#[test]
+fn rejects_oversized_and_non_object_requests() {
+    let fixture = Fixture::start();
+    let oversized = format!("{} ", "x".repeat(1_048_576));
+    assert_eq!(request(&fixture, &oversized).status, 413);
+    for body in ["[]", "\"text\"", "7"] {
+        let response = request(&fixture, body);
+        assert_eq!(
+            serde_json::from_str::<Value>(&response.body).unwrap()["error"]["code"],
+            -32600
+        );
+    }
+    let malformed = request(&fixture, "{");
+    assert_eq!(
+        serde_json::from_str::<Value>(&malformed.body).unwrap()["error"]["code"],
+        -32700
+    );
+}
+
+#[test]
+fn audit_write_failure_does_not_fail_tool_call() {
+    let fixture = Fixture::start();
+    let audit_dir = fixture.root.join(".ayas/agent/audit.jsonl");
+    std::fs::create_dir_all(audit_dir.parent().unwrap()).unwrap();
+    std::fs::create_dir(&audit_dir).unwrap();
+    let response = request(
+        &fixture,
+        r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_routes"}}"#,
+    );
+    assert_eq!(response.status, 200);
+    assert_eq!(
+        serde_json::from_str::<Value>(&response.body).unwrap()["result"]["isError"],
+        false
+    );
+}
+
+#[test]
 fn rejects_missing_wrong_bearer_host_and_origin() {
     let fixture = Fixture::start();
     for authorization in [None, Some("Bearer wrong")] {

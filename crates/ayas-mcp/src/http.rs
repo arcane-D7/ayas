@@ -59,12 +59,15 @@ async fn handle(State(state): State<Arc<McpState>>, request: Request<Body>) -> R
     }
     let body = match to_bytes(request.into_body(), 1_048_576).await {
         Ok(body) => body,
-        Err(_) => return rpc_error(Value::Null, -32700, "parse error"),
+        Err(_) => return plain(StatusCode::PAYLOAD_TOO_LARGE, "request body too large"),
     };
     let value: Value = match serde_json::from_slice(&body) {
         Ok(value) => value,
         Err(_) => return rpc_error(Value::Null, -32700, "parse error"),
     };
+    if !value.is_object() {
+        return rpc_error(Value::Null, -32600, "invalid request");
+    }
     if value
         .get("method")
         .and_then(Value::as_str)
@@ -111,7 +114,9 @@ fn call_tool(id: Value, params: &Value, state: &McpState) -> Value {
     };
     let duration = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
     let status = if result.is_ok() { "ok" } else { "error" };
-    let _ = audit::append(&state.root, name, &args, status, duration);
+    if let Err(err) = audit::append(&state.root, name, &args, status, duration) {
+        eprintln!("warning: failed to append MCP audit record: {err}");
+    }
     let (text, is_error) = match result {
         Ok(value) => (
             serde_json::to_string(&value).unwrap_or_else(|_| "null".into()),
@@ -141,13 +146,33 @@ fn valid_host(headers: &HeaderMap) -> bool {
 }
 
 fn host_name(host: &str) -> Option<&str> {
+    if host == "::1" {
+        return Some(host);
+    }
     if let Some(rest) = host.strip_prefix('[') {
-        return rest.split_once(']').map(|(ip, _)| ip);
+        let (ip, suffix) = rest.split_once(']')?;
+        if ip != "::1" || !valid_port_suffix(suffix) {
+            return None;
+        }
+        return Some(ip);
     }
-    if host.matches(':').count() == 1 {
-        return host.split_once(':').map(|(name, _)| name);
+    let (name, suffix) = match host.split_once(':') {
+        Some((name, port)) => (name, Some(port)),
+        None => (host, None),
+    };
+    if name.contains(':')
+        || suffix.is_some_and(|port| port.is_empty() || !port.bytes().all(|b| b.is_ascii_digit()))
+    {
+        return None;
     }
-    Some(host)
+    Some(name)
+}
+
+fn valid_port_suffix(suffix: &str) -> bool {
+    suffix.is_empty()
+        || suffix
+            .strip_prefix(':')
+            .is_some_and(|port| !port.is_empty() && port.bytes().all(|byte| byte.is_ascii_digit()))
 }
 
 fn valid_origin(headers: &HeaderMap) -> bool {

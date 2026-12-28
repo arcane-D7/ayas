@@ -3,9 +3,6 @@
 use std::fs;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
-
-use sha2::{Digest, Sha256};
 
 /// Returns the private token file path for a project root.
 pub fn token_path(root: &Path) -> PathBuf {
@@ -14,16 +11,27 @@ pub fn token_path(root: &Path) -> PathBuf {
 
 /// Creates a new 256-bit bearer token and stores it with private permissions.
 pub fn write_token(root: &Path) -> io::Result<String> {
+    write_token_with(root, fill_entropy)
+}
+
+fn write_token_with(
+    root: &Path,
+    fill: impl FnOnce(&mut [u8]) -> io::Result<()>,
+) -> io::Result<String> {
     let path = token_path(root);
-    let dir = path
-        .parent()
-        .ok_or_else(|| io::Error::other("invalid token path"))?;
-    fs::create_dir_all(dir)?;
-    let bytes = random_bytes()?;
+    if path.exists() {
+        return fs::read_to_string(&path).map(|token| token.trim().to_owned());
+    }
+    let mut bytes = [0; 32];
+    fill(&mut bytes)?;
     let token = bytes
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect::<String>();
+    let dir = path
+        .parent()
+        .ok_or_else(|| io::Error::other("invalid token path"))?;
+    fs::create_dir_all(dir)?;
     fs::write(&path, &token)?;
     #[cfg(unix)]
     {
@@ -53,34 +61,39 @@ pub fn remove_token(root: &Path) -> io::Result<()> {
     }
 }
 
-fn random_bytes() -> io::Result<[u8; 32]> {
-    let mut bytes = [0; 32];
+fn fill_entropy(buf: &mut [u8]) -> io::Result<()> {
     #[cfg(unix)]
-    if fs::File::open("/dev/urandom")
-        .and_then(|mut file| file.read_exact(&mut bytes))
-        .is_ok()
     {
-        return Ok(bytes);
+        fs::File::open("/dev/urandom")?.read_exact(buf)
     }
-    let timestamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_nanos();
-    let mut hasher = Sha256::new();
-    hasher.update(timestamp.to_le_bytes());
-    hasher.update(std::process::id().to_le_bytes());
-    let first = hasher.finalize();
-    let mut second = Sha256::new();
-    second.update(first);
-    second.update(b"ayas-mcp-token-fallback");
-    bytes[..].copy_from_slice(&[first.as_slice(), second.finalize().as_slice()].concat());
-    Ok(bytes)
+    #[cfg(not(unix))]
+    {
+        let _ = buf;
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "secure entropy source is unavailable on this platform",
+        ))
+    }
 }
 
 #[cfg(test)]
 #[allow(clippy::expect_used, clippy::unwrap_used)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn entropy_failure_does_not_create_token_or_change_existing_token() {
+        let root = std::env::temp_dir().join(format!("ayas-token-fail-{}", std::process::id()));
+        let failed = write_token_with(&root, |_| Err(io::Error::other("entropy failed")));
+        assert!(failed.is_err());
+        assert!(!token_path(&root).exists());
+        fs::create_dir_all(token_path(&root).parent().unwrap()).unwrap();
+        fs::write(token_path(&root), "existing").unwrap();
+        let token = write_token_with(&root, |_| Err(io::Error::other("unused"))).unwrap();
+        assert_eq!(token, "existing");
+        assert_eq!(fs::read_to_string(token_path(&root)).unwrap(), "existing");
+        let _ = fs::remove_dir_all(root);
+    }
 
     #[test]
     fn writes_a_private_roundtrip_token() {
