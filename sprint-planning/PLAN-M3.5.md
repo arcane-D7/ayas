@@ -19,7 +19,7 @@ limits stay for M4 (see the bottom section).
 
 | Sprint | Name | Type | Exit evidence | Status |
 | --- | --- | --- | --- | --- |
-| 39 | Dev ownership, token CSPRNG, MCP hardening | fix | overlapping dev runs refused without touching the live run's lock/token; token RNG fails closed; malformed Host/Origin, token rotation and `agent off` revocation covered by tests | 🔄 Planned |
+| 39 | Dev ownership, token CSPRNG, MCP hardening | fix | overlapping dev runs refused without touching the live run's lock/token; token RNG fails closed; malformed Host/Origin, token rotation and `agent off` revocation covered by tests | ✅ Complete, commit 646c315 |
 | 40 | Clean safety and cache quota | fix | clean reports and fails on partial deletion, scope of `--all` explicit and symlink-safe; CAS stores prune to quota and tests prove `bytes <= quota` | 🔄 Planned |
 | 41 | HTTP and page cache semantics | fix | HEAD suppresses bodies for static and 404; page cache key includes query string with revalidate still clearing variants; PPR error contract documented and tested | 🔄 Planned |
 | 42 | Config and setup robustness | fix | strict ayas.toml typing and budget ordering; transactional `agent init`; design tokens read the configured CSS path | 🔄 Planned |

@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | M3.5 audit findings 1, 2 and MCP coverage notes |
 | **Depends On** | Sprints 33, 36, 37 |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete, commit 646c315 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
@@ -34,15 +34,15 @@
 | **Type** | Fix |
 | **Effective Effort** | M |
 | **Source Finding** | Audit finding 1 (`crates/ayas-dev/src/dev.rs:57-73,254-272`) |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete, commit 646c315 |
 
 #### Acceptance Criteria
 
-- [ ] `ayas-dev` acquires an owner lock before touching `.ayas/dev/lock`, `.ayas/dev/lock.json`/lock contents or `.ayas/agent/token` (use `.ayas/dev/owner.lock` or equivalent `create_new`; store run_id, pid, started timestamp).
-- [ ] If an owner exists and its pid is alive (Linux `/proc/<pid>` check or equivalent), the new run exits with a clear error (`another ayas dev is running for this project (pid N)`) and does NOT modify the existing lock or token.
-- [ ] If the owner is stale (pid dead) the new run takes over and cleans stale lock/token first.
-- [ ] Lock JSON includes the run_id; the exit guard (normal exit and SIGINT path) removes `.ayas/dev/lock`, owner file and `.ayas/agent/token` only if the stored run_id matches this run (compare before remove).
-- [ ] Unit/integration tests in ayas-dev: second run rejected while owner alive and files untouched; stale owner takeover; cleanup guard does not delete files re-owned by another run; dev loop still writes token and lock and cleans on SIGINT (existing gate passes).
+- [x] `ayas-dev` acquires an owner lock before touching `.ayas/dev/lock`, `.ayas/dev/lock.json`/lock contents or `.ayas/agent/token` (use `.ayas/dev/owner.lock` or equivalent `create_new`; store run_id, pid, started timestamp).
+- [x] If an owner exists and its pid is alive (Linux `/proc/<pid>` check or equivalent), the new run exits with a clear error (`another ayas dev is running for this project (pid N)`) and does NOT modify the existing lock or token.
+- [x] If the owner is stale (pid dead) the new run takes over and cleans stale lock/token first.
+- [x] Lock JSON includes the run_id; the exit guard (normal exit and SIGINT path) removes `.ayas/dev/lock`, owner file and `.ayas/agent/token` only if the stored run_id matches this run (compare before remove).
+- [x] Unit/integration tests in ayas-dev: second run rejected while owner alive and files untouched; stale owner takeover; cleanup guard does not delete files re-owned by another run; dev loop still writes token and lock and cleans on SIGINT (existing gate passes).
 
 ### S39-002: Token generation fails closed
 
@@ -54,14 +54,14 @@
 | **Type** | Fix |
 | **Effective Effort** | S |
 | **Source Finding** | Audit finding 2 (`crates/ayas-mcp/src/token.rs:56-77`) |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete, commit 646c315 |
 
 #### Acceptance Criteria
 
-- [ ] `token.rs` removes the time/pid hash fallback; reads 32 bytes from `/dev/urandom` (unix) and returns an error if the OS entropy source cannot be read; non-unix returns an unsupported error (no weak token).
-- [ ] Error path creates no token file and does not overwrite an existing token; dev loop logs the failure and continues without writing a token (endpoint then 401s).
-- [ ] Testable entropy abstraction (`fill_entropy` or similar internal seam) with a unit test that an entropy error returns Err and leaves no token file, plus the roundtrip/0600 tests still pass.
-- [ ] Comments/docs drop the fallback wording; token format remains 64 hex chars.
+- [x] `token.rs` removes the time/pid hash fallback; reads 32 bytes from `/dev/urandom` (unix) and returns an error if the OS entropy source cannot be read; non-unix returns an unsupported error (no weak token).
+- [x] Error path creates no token file and does not overwrite an existing token; dev loop logs the failure and continues without writing a token (endpoint then 401s).
+- [x] Testable entropy abstraction (`fill_entropy` or similar internal seam) with a unit test that an entropy error returns Err and leaves no token file, plus the roundtrip/0600 tests still pass.
+- [x] Comments/docs drop the fallback wording; token format remains 64 hex chars.
 
 ### S39-003: MCP auth/input edge tests and rotation
 
@@ -73,15 +73,15 @@
 | **Type** | Tests / Fix |
 | **Effective Effort** | M |
 | **Source Finding** | Audit coverage notes (`ayas-mcp/src/http.rs`, tests/http.rs) |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete, commit 646c315 |
 
 #### Acceptance Criteria
 
-- [ ] Host validation rejects suffix tricks (`127.0.0.1.evil.com`, `localhost.evil.com`) and accepts `127.0.0.1:<port>`, `localhost:<port>`, `[::1]:<port>`; Origin accepts only exact http origins for loopback hosts (reject `http://localhost.evil.com`, `null`, `file://`); tests for each.
-- [ ] Revocation: `token::remove_token` (or `ayas agent off`) makes the next MCP request 401 while the server keeps running; writing a new token makes the old bearer 401 and the new bearer 200 (re-read per request, test covers rotation).
-- [ ] Request body over 1 MiB is rejected (413) before JSON parsing; test with an oversized body; malformed JSON still -32700; non-object JSON (array/string) -> -32600.
-- [ ] Audit write failure (e.g. `.ayas/agent` path unwritable or missing parent removed): tool call still returns its result, no panic, and the handler writes a warning to stderr; test uses a root where `.ayas/agent` cannot be created as a directory (e.g. `.ayas` is a regular file) to assert the response is 200 and the server stays up.
-- [ ] Tests in `crates/ayas-mcp/tests/http.rs` (keep files <= 600 lines; split into `tests/http_security.rs` if needed).
+- [x] Host validation rejects suffix tricks (`127.0.0.1.evil.com`, `localhost.evil.com`) and accepts `127.0.0.1:<port>`, `localhost:<port>`, `[::1]:<port>`; Origin accepts only exact http origins for loopback hosts (reject `http://localhost.evil.com`, `null`, `file://`); tests for each.
+- [x] Revocation: `token::remove_token` (or `ayas agent off`) makes the next MCP request 401 while the server keeps running; writing a new token makes the old bearer 401 and the new bearer 200 (re-read per request, test covers rotation).
+- [x] Request body over 1 MiB is rejected (413) before JSON parsing; test with an oversized body; malformed JSON still -32700; non-object JSON (array/string) -> -32600.
+- [x] Audit write failure (e.g. `.ayas/agent` path unwritable or missing parent removed): tool call still returns its result, no panic, and the handler writes a warning to stderr; test uses a root where `.ayas/agent` cannot be created as a directory (e.g. `.ayas` is a regular file) to assert the response is 200 and the server stays up.
+- [x] Tests in `crates/ayas-mcp/tests/http.rs` (keep files <= 600 lines; split into `tests/http_security.rs` if needed).
 
 ### S39-004: Gate green, report committed, sprint status updated
 
@@ -93,13 +93,13 @@
 | **Type** | DevOps |
 | **Effective Effort** | XS |
 | **Source Finding** | Program rules (PLAN-M3.5.md) |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete, commit 646c315 |
 
 #### Acceptance Criteria
 
-- [ ] `cargo xtask ci --report artifacts/m3/sprint-39.json` exits 0 on the VM.
-- [ ] The report file is committed on `main`.
-- [ ] `PLAN-M3.5.md` and this file carry `✅ Complete, commit <hash>`.
+- [x] `cargo xtask ci --report artifacts/m3/sprint-39.json` exits 0 on the VM.
+- [x] The report file is committed on `main`.
+- [x] `PLAN-M3.5.md` and this file carry `✅ Complete, commit <hash>`.
 
 ## Sprint Commit Message
 
