@@ -24,7 +24,7 @@ limits stay for M4 (see the bottom section).
 | 41 | HTTP and page cache semantics | fix | HEAD suppresses bodies for static and 404; page cache key includes query string with revalidate still clearing variants; PPR error contract documented and tested | ✅ Complete, commit 774246b |
 | 42 | Config and setup robustness | fix | strict ayas.toml typing and budget ordering; transactional `agent init`; design tokens read the configured CSS path | ✅ Complete, commit beee1fe |
 | 43 | Request insights | feat | dev-only per-server request ring exposed at `/__ayas/insights`; MCP `get_request_insights` returns live entries; gate proves it | ✅ Complete, commit 02af6d2 |
-| 44 | M3.5 close | docs | docs updated, measured evidence, full gate report, `PLAN-M3.5.md` complete | ✅ Complete |
+| 44 | M3.5 close | docs | docs updated, measured evidence, full gate report, `PLAN-M3.5.md` complete | ✅ Complete, commit f4db99d |
 
 ## Exit criterion
 
