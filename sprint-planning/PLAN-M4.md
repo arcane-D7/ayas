@@ -31,7 +31,7 @@ notes app on Linux using the same `rsx!`.
 | --- | --- | --- | --- | --- |
 | 56 | `ayas-platform` + scene display list and diff | feat | platform capability traits/mocks; geometry, display list ops, deterministic stable hash, damage diff (unchanged -> empty, changed -> minimal rects); tests; layer map | ✅ Complete, commit 6e81f90 |
 | 57 | Scene layout: Node/Style -> taffy -> layout + display list | feat | taffy 0.17 flex/grid subset, class -> native Style resolution, text measurement stub, display list from Node tree with node ids; insta snapshots; tests | ✅ Complete, commit 19bfc28 |
-| 58 | Scene text, a11y tree and hit testing | feat | parley text layout in scenes, glyph run ops, a11y tree mapping (core a11y), hit test and focus order; tests | 🔄 Planned |
+| 58 | Scene text, a11y tree and hit testing | feat | parley text layout in scenes, glyph run ops, a11y tree mapping (core a11y), hit test and focus order; tests | ✅ Complete, commit 40609de |
 | 59 | `ayas-gpu` wgpu core: device/surface, solid and rounded shapes | feat | wgpu 31 context, headless texture target, WGSL pipelines for rect/rrect/clip, display list renderer, readback; feature-gated GPU tests run in Docker with real pixel assertions; host unit tests | 🔄 Planned |
 | 60 | `ayas-gpu` text atlas, layers and images | feat | glyph atlas + text pipeline, shadows, layers, image blits; Docker render tests + PNG/checksum proofs; host compile/unit tests | 🔄 Planned |
 | 61 | `ayas-desktop` winit host and input | feat | winit 0.30 window, wgpu surface, redraw loop, DPI/resize, winit events mapped to `EventPayload`, pointer/keyboard/text/focus dispatch; compile on host, Xvfb window smoke in Docker | 🔄 Planned |
