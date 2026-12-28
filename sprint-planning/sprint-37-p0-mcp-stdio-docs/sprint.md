@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | `docs/PRD.md` FR-A2, FR-A7; `sprint-planning/PLAN-M3.md` |
 | **Depends On** | Sprint 36 (HTTP MCP endpoint, token, audit) |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 8b2ee9c |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
