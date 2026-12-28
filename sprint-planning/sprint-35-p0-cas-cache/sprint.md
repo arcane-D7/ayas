@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | `docs/PRD.md` FR-B1, FR-B4; `sprint-planning/PLAN-M3.md` |
 | **Depends On** | Sprint 34 (`BuildReport`, doctor cache stats) |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 2e6b45c |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
