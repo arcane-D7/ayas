@@ -154,7 +154,6 @@ fn run_watch_loop(context: WatchContext<'_>) -> Result<()> {
         ..
     } = context;
     let mut overlay = None;
-    let mut observed;
     match prepare_and_build(root, config) {
         Ok(()) => {
             spawn_app(root, config, addr, child_slot, hmr.port())?;
@@ -162,8 +161,8 @@ fn run_watch_loop(context: WatchContext<'_>) -> Result<()> {
         }
         Err(failure) => show_failure(&mut overlay, hmr, host, port, failure),
     }
+    let mut observed = snapshot_file_state(root, config);
     let (_watcher, events) = Watcher::start(root, config)?;
-    observed = snapshot_file_state(root, config);
     while let Ok(event) = events.recv() {
         process_watch_event(&context, event, &mut overlay, &mut observed)?;
     }
@@ -554,6 +553,9 @@ mod tests {
         std::fs::write(root.join("theme.css"), "old").unwrap();
 
         let mut observed = super::snapshot_file_state(&root, &config());
+        assert!(
+            changed_files(&[root.join("app"), root.join("app/page.rs")], &mut observed).is_empty()
+        );
         std::fs::write(root.join("theme.css"), "new").unwrap();
         let changed = changed_files(
             &[

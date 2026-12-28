@@ -9,6 +9,10 @@ pub mod diff;
 pub mod display;
 /// Geometry primitives used by scene operations.
 pub mod geometry;
+/// Taffy layout and absolute scene bounds.
+pub mod layout;
+/// Scene tree construction from core nodes.
+pub mod tree;
 
 /// Style crate color used directly by scene operations.
 pub use ayas_style::Color;
@@ -19,3 +23,5 @@ pub use ayas_style::Edges;
 pub use diff::{Damage, diff, diff_in};
 pub use display::{DisplayList, Op, SceneNodeId};
 pub use geometry::{Point, Rect, Size};
+pub use layout::{Layout, build_display_list, layout_scene};
+pub use tree::{Scene, SceneNode, build_scene};

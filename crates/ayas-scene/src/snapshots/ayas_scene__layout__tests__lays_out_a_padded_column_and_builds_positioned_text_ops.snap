@@ -1,0 +1,39 @@
+---
+source: crates/ayas-scene/src/layout.rs
+expression: layout.rects
+---
+[
+    (
+        SceneNodeId(
+            1,
+        ),
+        Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 240.0,
+            height: 160.0,
+        },
+    ),
+    (
+        SceneNodeId(
+            2,
+        ),
+        Rect {
+            x: 16.0,
+            y: 16.0,
+            width: 208.0,
+            height: 19.0,
+        },
+    ),
+    (
+        SceneNodeId(
+            3,
+        ),
+        Rect {
+            x: 16.0,
+            y: 16.0,
+            width: 208.0,
+            height: 19.0,
+        },
+    ),
+]

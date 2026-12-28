@@ -42,7 +42,6 @@ impl Watcher {
         let (raw_tx, raw_rx) = mpsc::channel::<notify::Result<Event>>();
         let watcher = create_backend(raw_tx)?;
         let watcher = watch_targets(watcher, root, config)?;
-        discard_startup_events(&raw_rx, Duration::from_millis(config.debounce_ms));
         let (event_tx, event_rx) = mpsc::channel();
         start_debounce_worker(raw_rx, event_tx, Duration::from_millis(config.debounce_ms))?;
         Ok((Self { _watcher: watcher }, event_rx))
@@ -99,26 +98,6 @@ fn watch_targets(mut watcher: WatchBackend, root: &Path, config: &Config) -> Res
         }
     }
     Ok(watcher)
-}
-
-fn discard_startup_events(raw: &Receiver<notify::Result<Event>>, quiet: Duration) {
-    let quiet = quiet.max(Duration::from_millis(150));
-    let started = Instant::now();
-    let mut deadline = started + quiet;
-    let limit = started + Duration::from_secs(2);
-    loop {
-        let remaining = deadline
-            .min(limit)
-            .saturating_duration_since(Instant::now());
-        if remaining.is_zero() {
-            return;
-        }
-        match raw.recv_timeout(remaining) {
-            Ok(Ok(_)) => deadline = Instant::now() + quiet,
-            Ok(Err(err)) => eprintln!("warning: filesystem watch event failed: {err}"),
-            Err(mpsc::RecvTimeoutError::Timeout | mpsc::RecvTimeoutError::Disconnected) => return,
-        }
-    }
 }
 
 fn start_debounce_worker(
@@ -180,32 +159,4 @@ fn ignored(path: &Path) -> bool {
             Some("target" | ".ayas" | ".git")
         )
     })
-}
-
-#[cfg(test)]
-#[allow(clippy::expect_used, clippy::unwrap_used)]
-mod tests {
-    use super::discard_startup_events;
-    use notify::{Event, EventKind};
-    use std::sync::mpsc;
-    use std::thread;
-    use std::time::{Duration, Instant};
-
-    #[test]
-    fn startup_drain_waits_for_minimum_and_settles_after_delayed_events() {
-        let (sender, receiver) = mpsc::channel();
-        let delayed_sender = sender.clone();
-        let producer = thread::spawn(move || {
-            thread::sleep(Duration::from_millis(70));
-            delayed_sender.send(Ok(Event::new(EventKind::Any))).unwrap();
-        });
-        let started = Instant::now();
-        discard_startup_events(&receiver, Duration::from_millis(10));
-        let elapsed = started.elapsed();
-        producer.join().unwrap();
-        assert!(
-            elapsed >= Duration::from_millis(200),
-            "elapsed: {elapsed:?}"
-        );
-    }
 }
