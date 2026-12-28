@@ -23,7 +23,7 @@ offload stay out (not feasible with a recompiled Rust server / needed only later
 | 51 | Event payloads, input, keyboard and focus | feat | `EventPayload` (input, key with modifiers, pointer, focus, composition) in `ayas-core`; `Dom::add_listener` passes `&Event`; `WebDom` fills payloads from web-sys events; binder forwards payload inside the runtime batch; tests | ✅ Complete, commit 270b23c |
 | 52 | Native style lowering | feat | class + design tokens -> `Style` struct subset (spacing, color, radius, typography, flex basics, unsupported-class diagnostics) in `ayas-style`, documented as the FR-C6 contract for `ayas-scene` | ✅ Complete, commit ece7881 |
 | 53 | Island state persistence for HMR | feat | opt-in persisted state in islands (`sessionStorage` on wasm) restores across HMR reloads; documented API, tests | ✅ Complete, commit fa70212 |
-| 54 | Async PPR data holes | feat | shell streams first with fallbacks; hole futures (Send HTML) resolve concurrently, swap chunks arrive as data resolves with timeout/error contract; router API, tests, blog/todo gate stay green | 🔄 Planned |
+| 54 | Async PPR data holes | feat | shell streams first with fallbacks; hole futures (Send HTML) resolve concurrently, swap chunks arrive as data resolves with timeout/error contract; router API, tests, blog/todo gate stay green | ✅ Complete, commit 9055254 |
 | 55 | M3.7 close | docs | README/ADR/measurements, all reports green, plan complete | 🔄 Planned |
 
 ## Exit criterion
