@@ -37,7 +37,7 @@ fn renders_shapes_clips_and_alpha_on_headless_adapter() {
         "GPU adapter: {} ({:?}, {:?})",
         context.adapter_info.name, context.adapter_info.backend, context.adapter_info.device_type
     );
-    let renderer = Renderer::new(&context);
+    let mut renderer = Renderer::new(&context);
     let clear = color(0, 0, 0, 255);
     let solid = DisplayList {
         ops: vec![rect(

@@ -20,6 +20,17 @@ ayas-platform = { path = "../ayas-platform" }
 wgpu = "31"
 pollster = "1"
 bytemuck = { version = "1", features = ["derive"] }
+swash = "0.2"
+
+[[test]]
+name = "effects"
+path = "tests/effects.rs"
+required-features = ["gpu-tests"]
+
+[[test]]
+name = "layers"
+path = "tests/layers.rs"
+required-features = ["gpu-tests"]
 
 [[test]]
 name = "headless"
