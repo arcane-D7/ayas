@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | `sprint-planning/PLAN-M4.md`; PRD M4 exit (native notes app on Linux, same `rsx!`) |
 | **Depends On** | Sprints 57-62 |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit c3585ec |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
