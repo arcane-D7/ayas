@@ -37,7 +37,7 @@ notes app on Linux using the same `rsx!`.
 | 61 | `ayas-desktop` winit host and input | feat | winit 0.30 window, wgpu surface, redraw loop, DPI/resize, winit events mapped to `EventPayload`, pointer/keyboard/text/focus dispatch; compile on host, Xvfb window smoke in Docker | ✅ Complete, commit 9960807 |
 | 62 | Desktop a11y (AccessKit) and editable input | feat | AccessKit adapter from core a11y tree, focus traversal and activation, IME/text editing with selection; pure mapping tests + Docker smoke | ✅ Complete, commit 4ad89ab |
 | 63 | Exemplar: native notes app (same `rsx!`) | feat | `examples/desktop-notes`: list/create/edit/delete notes, fibers signals, persisted file storage, headless render + Xvfb interaction smoke in Docker, screenshot artifact | ✅ Complete, commit c3585ec |
-| 64 | M4 close | docs | ADR D-21, README native section + run instructions, PLAN-M4 complete, reports 56-64 green, Docker evidence recorded | ✅ Complete |
+| 64 | M4 close | docs | ADR D-21, README native section + run instructions, PLAN-M4 complete, reports 56-64 green, Docker evidence recorded | ✅ Complete, commit ba8701c |
 
 ## Environment constraints (VM)
 
