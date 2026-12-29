@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | `sprint-planning/PLAN-M4.md`; PRD M4 a11y MVP; architecture 4.10 |
 | **Depends On** | Sprints 58 (a11y tree/interact), 61 (desktop host) |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 4ad89ab |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
