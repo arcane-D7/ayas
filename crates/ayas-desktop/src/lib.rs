@@ -3,10 +3,16 @@
 
 //! Winit 0.30 host that lays out and renders Ayas scene trees.
 
+/// Scene accessibility tree mapping to AccessKit.
+pub mod accessibility;
+/// Pure focus traversal and activation state.
+pub mod focus;
 mod host;
 /// Pure mapping from winit window events to Ayas events.
 pub mod input;
 mod platform;
+/// UTF-8 safe editable text buffer with selection and IME support.
+pub mod text_edit;
 
 pub use host::{Desktop, DesktopError, DesktopOptions, run, run_with_options};
 /// Desktop platform service implementation.
@@ -23,4 +29,10 @@ pub trait DesktopApp: 'static {
     fn render(&mut self) -> Node;
     /// Receives mapped native input before the next redraw.
     fn on_event(&mut self, _event: &Event) {}
+    /// Receives changes to keyboard focus.
+    fn on_focus(&mut self, _focus: Option<ayas_scene::SceneNodeId>) {}
+    /// Receives input targeted to a scene node, forwarding to `on_event` by default.
+    fn on_node_event(&mut self, _node: ayas_scene::SceneNodeId, event: &Event) {
+        self.on_event(event);
+    }
 }

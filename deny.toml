@@ -2,7 +2,15 @@
 all-features = false
 
 [advisories]
-ignore = []
+# RUSTSEC-2026-0370/0371/0372: zbus_names, zvariant and zvariant_derive were merged
+# into zbus 6 and marked unmaintained as standalone crates (no vulnerability).
+# They come through accesskit_unix 0.24 (zbus 5) for Linux AT-SPI support; drop
+# these ignores when accesskit moves to zbus 6.
+ignore = [
+  "RUSTSEC-2026-0370",
+  "RUSTSEC-2026-0371",
+  "RUSTSEC-2026-0372",
+]
 
 [licenses]
 allow = [

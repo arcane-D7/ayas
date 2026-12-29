@@ -1,18 +1,34 @@
 //! Winit application lifecycle and scene redraw implementation.
 
-use std::{error::Error, fmt, sync::Arc};
+use std::{error::Error, fmt, panic::AssertUnwindSafe, sync::Arc};
 
 use ayas_gpu::{GpuError, Renderer, SurfaceContext};
-use ayas_scene::{Size, build_display_list, layout_scene};
+use ayas_scene::{
+    Layout, Point, Scene, Size,
+    a11y::{SceneA11yNode, build_a11y_tree},
+    build_display_list,
+    interact::{focus_order, hit_test},
+    layout_scene,
+};
 use ayas_style::{StyleEngine, Theme};
 use winit::{
     application::ApplicationHandler,
     event::WindowEvent,
-    event_loop::{ActiveEventLoop, EventLoop},
+    event_loop::{ActiveEventLoop, EventLoop, EventLoopProxy},
     window::{Window, WindowAttributes},
 };
 
 use crate::{DesktopApp, input::InputMapper};
+
+#[derive(Debug)]
+enum HostEvent {
+    Accessibility(accesskit_winit::Event),
+}
+impl From<accesskit_winit::Event> for HostEvent {
+    fn from(event: accesskit_winit::Event) -> Self {
+        Self::Accessibility(event)
+    }
+}
 
 /// Desktop host settings.
 #[derive(Debug, Clone)]
@@ -73,13 +89,21 @@ pub struct Desktop<A: DesktopApp> {
     surface: Option<SurfaceContext>,
     renderer: Option<Renderer>,
     input: InputMapper,
+    focus: crate::focus::FocusManager,
+    scene: Option<Scene>,
+    layout: Option<Layout>,
+    a11y: Option<SceneA11yNode>,
+    adapter: Option<accesskit_winit::Adapter>,
+    proxy: EventLoopProxy<HostEvent>,
+    a11y_warned: bool,
+    a11y_reported: bool,
     error: Option<DesktopError>,
     frames: u32,
 }
 
 impl<A: DesktopApp> Desktop<A> {
     /// Creates a host that can be run with a winit event loop.
-    pub fn new(app: A, options: DesktopOptions) -> Self {
+    fn new(app: A, options: DesktopOptions, proxy: EventLoopProxy<HostEvent>) -> Self {
         Self {
             app,
             options,
@@ -87,6 +111,14 @@ impl<A: DesktopApp> Desktop<A> {
             surface: None,
             renderer: None,
             input: InputMapper::default(),
+            focus: crate::focus::FocusManager::new(),
+            scene: None,
+            layout: None,
+            a11y: None,
+            adapter: None,
+            proxy,
+            a11y_warned: false,
+            a11y_reported: false,
             error: None,
             frames: 0,
         }
@@ -99,7 +131,8 @@ impl<A: DesktopApp> Desktop<A> {
                 self.options.width,
                 self.options.height,
             ))
-            .with_resizable(self.options.resizable);
+            .with_resizable(self.options.resizable)
+            .with_visible(false);
         let window = Arc::new(
             event_loop
                 .create_window(attributes)
@@ -110,9 +143,31 @@ impl<A: DesktopApp> Desktop<A> {
         surface.resize(size.width, size.height);
         eprintln!("desktop adapter: {:?}", surface.gpu.adapter_info);
         self.renderer = Some(Renderer::with_format(&surface.gpu, surface.format()));
+        if accessibility_bus_available() {
+            match std::panic::catch_unwind(AssertUnwindSafe(|| {
+                accesskit_winit::Adapter::with_event_loop_proxy(
+                    event_loop,
+                    &window,
+                    self.proxy.clone(),
+                )
+            })) {
+                Ok(adapter) => self.adapter = Some(adapter),
+                Err(_) => self.warn_a11y_inactive("adapter initialization panicked"),
+            }
+        } else {
+            self.warn_a11y_inactive("no AT-SPI D-Bus session");
+        }
+        window.set_visible(true);
         self.surface = Some(surface);
         self.window = Some(window);
         Ok(())
+    }
+
+    fn warn_a11y_inactive(&mut self, reason: &str) {
+        if !self.a11y_warned {
+            eprintln!("accessibility: adapter inactive ({reason})");
+            self.a11y_warned = true;
+        }
     }
 
     fn frame_limit_reached(&self) -> bool {
@@ -134,37 +189,24 @@ impl<A: DesktopApp> Desktop<A> {
             width: size.width as f32 / scale as f32,
             height: size.height as f32 / scale as f32,
         };
-        let node = self.app.render();
-        let engine = StyleEngine::new(Theme::default());
-        let scene = ayas_scene::build_scene(&node, &engine, logical);
-        let layout = layout_scene(&scene);
-        let list = build_display_list(&scene, &layout);
-        match surface.acquire() {
-            Ok(frame) => {
-                let result = renderer.render_frame(
-                    &surface.gpu,
-                    &frame.view,
-                    size.width.max(1),
-                    size.height.max(1),
-                    ayas_scene::Color {
-                        r: 0,
-                        g: 0,
-                        b: 0,
-                        a: 255,
-                    },
-                    &list,
-                    &layout.fonts,
-                    None,
-                );
-                frame.present();
+        let (scene, layout, list, a11y) = build_scene_data(&self.app.render(), logical);
+        let _ = self.focus.update_order(&focus_order(&scene, &layout));
+        self.scene = Some(scene.clone());
+        self.layout = Some(layout.clone());
+        self.a11y = Some(a11y.clone());
+        publish_accessibility(
+            &mut self.adapter,
+            &mut self.a11y_reported,
+            &a11y,
+            scale,
+            self.focus.focused(),
+        );
+        match render_surface(surface, renderer, size, &list, &layout) {
+            Ok(()) => {
                 self.frames = self.frames.saturating_add(1);
                 if self.frame_limit_reached() {
                     event_loop.exit();
-                }
-                if let Err(error) = result {
-                    self.error = Some(error.into());
-                    event_loop.exit();
-                } else if self.options.max_frames.is_some() && !self.frame_limit_reached() {
+                } else if self.options.max_frames.is_some() {
                     window.request_redraw();
                 }
             }
@@ -177,9 +219,191 @@ impl<A: DesktopApp> Desktop<A> {
             }
         }
     }
+
+    fn accessibility_action(&mut self, request: accesskit::ActionRequest) {
+        let id = ayas_scene::SceneNodeId(request.target_node.0);
+        match accessibility_action_kind(request.action) {
+            Some(AccessibilityAction::Focus) => {
+                let action = self.focus.focus_if_focusable(id);
+                self.apply_focus(action);
+            }
+            Some(AccessibilityAction::Click) => {
+                self.apply_focus(crate::focus::FocusAction::Activate(id))
+            }
+            None => {}
+        }
+        if let Some(window) = &self.window {
+            window.request_redraw();
+        }
+    }
+
+    fn dispatch_event(&mut self, event: &ayas_core::Event) {
+        if let (Some(scene), Some(layout), ayas_core::EventPayload::Pointer { x, y, .. }) =
+            (&self.scene, &self.layout, event.payload())
+        {
+            let target = hit_test(
+                scene,
+                layout,
+                Point {
+                    x: *x as f32,
+                    y: *y as f32,
+                },
+            );
+            let focus_target = self.a11y.as_ref().and_then(|tree| {
+                target.and_then(|hit| crate::focus::nearest_focusable_ancestor(tree, hit))
+            });
+            if event.kind() == "pointerdown"
+                && let Some(id) = focus_target
+            {
+                let action = self.focus.focus_if_focusable(id);
+                self.apply_focus(action);
+            }
+            if let Some(target) = focus_target.or(target) {
+                self.app.on_node_event(target, event);
+                return;
+            }
+        }
+        if let ayas_core::EventPayload::Key { .. } = event.payload() {
+            if event.kind() == "keydown" {
+                let activatable = self
+                    .focus
+                    .focused()
+                    .and_then(|id| self.a11y.as_ref().and_then(|tree| find_a11y(tree, id)))
+                    .is_some_and(|node| matches!(node.role.as_str(), "button" | "link"));
+                let action = self.focus.handle_key(event, activatable);
+                if action != crate::focus::FocusAction::None {
+                    self.apply_focus(action);
+                    return;
+                }
+            }
+            if let Some(target) = self.focus.focused() {
+                self.app.on_node_event(target, event);
+            } else {
+                self.app.on_event(event);
+            }
+            return;
+        }
+        self.app.on_event(event);
+    }
+
+    fn apply_focus(&mut self, action: crate::focus::FocusAction) {
+        match action {
+            crate::focus::FocusAction::Changed(focus) => self.app.on_focus(focus),
+            crate::focus::FocusAction::Activate(id) => {
+                if let Some(node) = self.a11y.as_ref().and_then(|tree| find_a11y(tree, id)) {
+                    let event = ayas_core::Event::with_payload(
+                        "click",
+                        ayas_core::EventPayload::Pointer {
+                            x: f64::from(node.bounds.x + node.bounds.width / 2.0),
+                            y: f64::from(node.bounds.y + node.bounds.height / 2.0),
+                            button: 0,
+                        },
+                    );
+                    self.app.on_node_event(id, &event);
+                }
+            }
+            crate::focus::FocusAction::None => {}
+        }
+        if let (Some(adapter), Some(tree), Some(window)) =
+            (&mut self.adapter, &self.a11y, &self.window)
+        {
+            adapter.update_if_active(|| {
+                crate::accessibility::build_tree_update(
+                    tree,
+                    window.scale_factor(),
+                    self.focus.focused(),
+                )
+            });
+        }
+    }
 }
 
-impl<A: DesktopApp> ApplicationHandler for Desktop<A> {
+fn render_surface(
+    surface: &mut SurfaceContext,
+    renderer: &mut Renderer,
+    size: winit::dpi::PhysicalSize<u32>,
+    list: &ayas_scene::DisplayList,
+    layout: &Layout,
+) -> Result<(), GpuError> {
+    let frame = surface.acquire()?;
+    renderer.render_frame(
+        &surface.gpu,
+        &frame.view,
+        size.width.max(1),
+        size.height.max(1),
+        ayas_scene::Color {
+            r: 0,
+            g: 0,
+            b: 0,
+            a: 255,
+        },
+        list,
+        &layout.fonts,
+        None,
+    )?;
+    frame.present();
+    Ok(())
+}
+
+fn build_scene_data(
+    node: &ayas_core::Node,
+    viewport: Size,
+) -> (Scene, Layout, ayas_scene::DisplayList, SceneA11yNode) {
+    let scene = ayas_scene::build_scene(node, &StyleEngine::new(Theme::default()), viewport);
+    let layout = layout_scene(&scene);
+    let list = build_display_list(&scene, &layout);
+    let a11y = build_a11y_tree(&scene, &layout);
+    (scene, layout, list, a11y)
+}
+
+fn publish_accessibility(
+    adapter: &mut Option<accesskit_winit::Adapter>,
+    reported: &mut bool,
+    tree: &SceneA11yNode,
+    scale: f64,
+    focused: Option<ayas_scene::SceneNodeId>,
+) {
+    let update = crate::accessibility::build_tree_update(tree, scale, focused);
+    if !*reported {
+        println!("a11y: tree nodes={}", update.nodes.len());
+        *reported = true;
+    }
+    if let Some(adapter) = adapter {
+        adapter.update_if_active(|| update);
+    }
+}
+fn accessibility_bus_available() -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_some()
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        true
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AccessibilityAction {
+    Focus,
+    Click,
+}
+fn accessibility_action_kind(action: accesskit::Action) -> Option<AccessibilityAction> {
+    match action {
+        accesskit::Action::Focus => Some(AccessibilityAction::Focus),
+        accesskit::Action::Click => Some(AccessibilityAction::Click),
+        _ => None,
+    }
+}
+
+fn find_a11y(node: &SceneA11yNode, id: ayas_scene::SceneNodeId) -> Option<&SceneA11yNode> {
+    if node.id == id {
+        return Some(node);
+    }
+    node.children.iter().find_map(|child| find_a11y(child, id))
+}
+
+impl<A: DesktopApp> ApplicationHandler<HostEvent> for Desktop<A> {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.window.is_none() {
             if let Err(error) = self.initialize(event_loop) {
@@ -197,6 +421,9 @@ impl<A: DesktopApp> ApplicationHandler for Desktop<A> {
         _id: winit::window::WindowId,
         event: WindowEvent,
     ) {
+        if let (Some(adapter), Some(window)) = (&mut self.adapter, &self.window) {
+            adapter.process_event(window, &event);
+        }
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::Resized(size) => {
@@ -219,12 +446,27 @@ impl<A: DesktopApp> ApplicationHandler for Desktop<A> {
             WindowEvent::RedrawRequested => self.redraw(event_loop),
             other => {
                 if let Some(event) = self.input.map(&other) {
-                    self.app.on_event(&event);
+                    self.dispatch_event(&event);
                     if let Some(window) = &self.window {
                         window.request_redraw();
                     }
                 }
             }
+        }
+    }
+
+    fn user_event(&mut self, _event_loop: &ActiveEventLoop, event: HostEvent) {
+        let HostEvent::Accessibility(event) = event;
+        match event.window_event {
+            accesskit_winit::WindowEvent::InitialTreeRequested => {
+                if let Some(window) = &self.window {
+                    window.request_redraw();
+                }
+            }
+            accesskit_winit::WindowEvent::ActionRequested(request) => {
+                self.accessibility_action(request)
+            }
+            accesskit_winit::WindowEvent::AccessibilityDeactivated => {}
         }
     }
 }
@@ -245,8 +487,11 @@ pub fn run_with_options<A: DesktopApp>(
     app: A,
     options: DesktopOptions,
 ) -> Result<(), DesktopError> {
-    let event_loop = EventLoop::new().map_err(|error| DesktopError::Window(error.to_string()))?;
-    let mut desktop = Desktop::new(app, options);
+    let event_loop = EventLoop::<HostEvent>::with_user_event()
+        .build()
+        .map_err(|error| DesktopError::Window(error.to_string()))?;
+    let proxy = event_loop.create_proxy();
+    let mut desktop = Desktop::new(app, options, proxy);
     event_loop
         .run_app(&mut desktop)
         .map_err(|error| DesktopError::Window(error.to_string()))?;
@@ -256,6 +501,64 @@ pub fn run_with_options<A: DesktopApp>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn targeting_walks_up_to_nearest_focusable_parent() {
+        let child = SceneA11yNode {
+            id: ayas_scene::SceneNodeId(3),
+            role: "generic".into(),
+            name: String::new(),
+            value: None,
+            bounds: Default::default(),
+            focusable: false,
+            states: vec![],
+            children: vec![],
+        };
+        let parent = SceneA11yNode {
+            id: ayas_scene::SceneNodeId(2),
+            role: "generic".into(),
+            name: String::new(),
+            value: None,
+            bounds: Default::default(),
+            focusable: true,
+            states: vec![],
+            children: vec![child],
+        };
+        let root = SceneA11yNode {
+            id: ayas_scene::SceneNodeId(1),
+            role: "generic".into(),
+            name: String::new(),
+            value: None,
+            bounds: Default::default(),
+            focusable: true,
+            states: vec![],
+            children: vec![parent],
+        };
+        assert_eq!(
+            crate::focus::nearest_focusable_ancestor(&root, ayas_scene::SceneNodeId(3)),
+            Some(ayas_scene::SceneNodeId(2))
+        );
+        assert_eq!(
+            crate::focus::nearest_focusable_ancestor(&root, ayas_scene::SceneNodeId(99)),
+            None
+        );
+    }
+
+    #[test]
+    fn accesskit_action_mapping_is_limited_to_focus_and_click() {
+        assert_eq!(
+            accessibility_action_kind(accesskit::Action::Focus),
+            Some(AccessibilityAction::Focus)
+        );
+        assert_eq!(
+            accessibility_action_kind(accesskit::Action::Click),
+            Some(AccessibilityAction::Click)
+        );
+        assert_eq!(
+            accessibility_action_kind(accesskit::Action::ScrollDown),
+            None
+        );
+    }
+
     #[test]
     fn options_have_reasonable_defaults() {
         let options = DesktopOptions::default();
