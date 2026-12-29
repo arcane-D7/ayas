@@ -269,3 +269,32 @@ Owner: prefer a bespoke renderer; use existing parts as base, fine-tune for 100%
   killed after ~0.5 s when blocking, so `tools/m4-vm/m4-docker.sh` runs detached with
   marker polling. Verified: wgpu device+queue on llvmpipe (Mesa 25.0.7), Xvfb 1280x800.
   The adapter is CPU-only; no hardware GPU.
+
+## D-21: Native stack (M4)
+
+- Layers: `ayas-platform` (L0, zero deps: capabilities, safe area, theme, clipboard,
+  notify, open_url, raw handle escape hatch, `MockPlatform`), `ayas-scene` (L1:
+  geometry, display list ops Rect/Shadow/TextRun/Image/Clip/Layer, deterministic
+  FNV-1a hash, damage diff with rect merge and full fallback, Node -> scene tree with
+  `ayas_style::compile_native`, taffy 0.17 flex/grid/block layout, parley 0.14 shaping
+  with DejaVu registered from bytes and an approximate fallback, font catalog with
+  font bytes, accessibility tree with roles/names/values/bounds, hit testing, focus
+  order), `ayas-gpu` (L1: wgpu 31 headless `GpuContext` and `SurfaceContext`, sRGB
+  offscreen target + readback, instanced rounded-rect SDF pipeline with border and
+  alpha, swash glyph atlas + text pipeline, SDF shadows, offscreen layer cache keyed
+  by id + content hash + bounds with depth limit 8, `TextureStore` image blits with
+  nearest sampling, format-aware renderer, `RenderStats` and RGBA checksum),
+  `ayas-desktop` (L3: winit 0.30 host, `DesktopApp` with `render`/`on_event`/
+  `on_focus`/`on_node_event`/`on_scene`, winit events mapped to `EventPayload`,
+  hit-tested node dispatch, focus traversal, Enter/Space activation, AccessKit 0.25
+  adapter with graceful no-bus fallback, `TextEdit` with selection and IME).
+- Host runs on the VM only through Docker (`tools/m4-vm/m4-docker.sh`, image
+  `ayas-m4-env`: Xvfb + Mesa lavapipe Vulkan, CPU adapter llvmpipe, no hardware GPU).
+  GPU and window tests are feature-gated (`gpu-tests`, `window-tests`, `smoke`) and
+  verified by the orchestrator in Docker; the default host gate stays device-free.
+- `deny.toml` ignores RUSTSEC-2026-0370/0371/0372 (zbus_names, zvariant,
+  zvariant_derive marked unmaintained after merging into zbus 6) pulled by
+  accesskit_unix 0.24 (zbus 5); drop when accesskit moves to zbus 6.
+- Exemplar `examples/desktop-notes` uses the same `rsx!` and signals, a JSON store
+  with atomic saves, and `notes_smoke` proving two presented frames plus a headless
+  RGBA checksum in Docker.

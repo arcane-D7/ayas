@@ -171,3 +171,8 @@ this project uses [Semantic Versioning](https://semver.org/).
   swap chunks with timeout/error fragments); SSR-safe `ayas::persisted_signal` facade;
   dev reload readiness wait and watcher startup dedupe; `tools/m4-vm/` Docker recipe and
   verified VM environment; ADR D-20.
+- M4 native (2026-12-29, sprints 56-64): ayas-platform, ayas-scene (taffy layout,
+  parley text, display list/diff, a11y tree, hit testing, focus order), ayas-gpu
+  (wgpu 31 headless/surface, rounded rects, glyph atlas, shadows, layers, images),
+  ayas-desktop (winit 0.30 host, event mapping, focus, AccessKit, TextEdit),
+  examples/desktop-notes with rsx! and notes_smoke, Docker verification recipe.

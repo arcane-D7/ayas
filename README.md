@@ -2,9 +2,9 @@
 
 A Rust full-stack framework that renders one view tree on the web, on desktop and on mobile. Ayas serves HTML on the server, patches the DOM through WASM, and draws natively on the GPU, with routing, API routes, server functions and caching in the same project.
 
-Status: M3, M3.5 hardening, M3.6 reactive fibers and M3.7 pre-M4 contracts complete. `cargo xtask ci` is green (12 gates), the todo template runs with
+Status: M0 to M4 complete (web, DX, reactive fibers and native desktop). `cargo xtask ci` is green (12 gates), the todo template runs with
 PPR, HMR, error overlay, disk doctor, CAS cache and the read-only agent surface. Next
-milestone is M4 (native); see `sprint-planning/PLAN-M3.7.md`, `sprint-planning/PLAN-M3.6.md`, `sprint-planning/PLAN-M3.5.md`, `sprint-planning/PLAN-M3.md`, `sprint-planning/PLAN.md`
+milestone is M5 (mobile); see `sprint-planning/PLAN-M4.md`, `sprint-planning/PLAN-M3.7.md`, `sprint-planning/PLAN-M3.6.md`, `sprint-planning/PLAN-M3.5.md`, `sprint-planning/PLAN-M3.md`, `sprint-planning/PLAN.md`
 and `docs/PRD.md` section 12.
 
 ## Quick start (M3)
@@ -89,6 +89,23 @@ fragments); dev view-reload waits for the restarted app and the watcher no longe
 duplicates rebuilds; `tools/m4-vm/` carries the verified Docker image and helper for
 running M4 native headlessly on the VM (wgpu llvmpipe device+queue, Xvfb 1280x800).
 
+M4 native (sprints 56-64, `sprint-planning/PLAN-M4.md`, ADR D-21):
+`ayas-platform` capabilities; `ayas-scene` (Node + native classes -> taffy 0.17 layout,
+parley 0.14 shaped text with DejaVu font catalog, display list with stable hash and
+damage diff, a11y tree, hit testing, focus order); `ayas-gpu` (wgpu 31 headless and
+surface contexts, rounded-rect SDF with borders, swash glyph atlas + text, shadows,
+cached offscreen layers, image blits, format-aware renderer, RGBA checksum);
+`ayas-desktop` (winit 0.30 host, `DesktopApp` callbacks, winit events -> `EventPayload`,
+hit-tested dispatch, focus traversal and activation, AccessKit 0.25 adapter, `TextEdit`
+with selection and IME); exemplar `examples/desktop-notes` using the same `rsx!` with a
+JSON store. Verified in Docker (`tools/m4-vm/m4-docker.sh`, llvmpipe Vulkan, Xvfb):
+GPU pixel tests for rects/clips/alpha/text/shadows/images/layers with checksums,
+`window_smoke` presenting 2 frames, `notes_smoke` presenting 2 frames (a11y tree 16
+nodes, RGBA checksum d7a2d77d6ea03ef5). Run the notes app with
+`tools/m4-vm/m4-docker.sh --xvfb sh -c 'cd /work/ayas && cargo run -p desktop-notes'`
+(needs the Docker environment on this VM; a real desktop session with a GPU works
+directly with `cargo run -p desktop-notes`).
+
 Limits carried out of M3 (see `sprint-planning/PLAN-M3.md`): handlers stay synchronous and
 PPR holes are evaluated eagerly before the streamed chunks are sent; async hole data is
 deferred to M4. View edits reload the page after an islands rebuild instead of keeping
@@ -96,7 +113,11 @@ signal state; server code restarts the app process; MCP is loopback-only HTTP + 
 v1; the full AYAS diagnostic code catalog is partial; async PPR is an explicit router API
 (file-route templates still use the sync `page_ppr`); island state across HMR reloads
 is opt-in (`persisted_signal`); server hot state, web worker compute offload and wasm
-threads remain future work (D-19, D-20).
+threads remain future work (D-19, D-20). Native limits: the VM has no hardware GPU
+(llvmpipe software Vulkan only), winit uses X11 only (Wayland feature omitted for the
+deny gate), no layer clipping corners or blur shadows beyond the SDF approximation,
+AccessKit needs an AT-SPI D-Bus session to be active (degrades gracefully otherwise),
+TextEdit cursor/selection painting and scroll containers are not drawn yet.
 
 M2 features remain: `app/**/route.rs` API routes, `#[controller]` + `#[openapi]`,
 middleware, SSE/WS, `ayas-cache`, ISR pages, `ayas-primitives` v0 (Dialog, Menu, Tabs,
@@ -128,6 +149,7 @@ or the prebuilt release).
 - [sprint-planning/PLAN-M3.6.md](sprint-planning/PLAN-M3.6.md): M3.6 reactive fibers, shared state and web executor.
 - [sprint-planning/PLAN-M3.7.md](sprint-planning/PLAN-M3.7.md): M3.7 pre-M4 contracts (events, native style, persisted state, async PPR).
 - [tools/m4-vm/README.md](tools/m4-vm/README.md): Docker environment for M4 native on this VM (Xvfb + lavapipe).
+- [sprint-planning/PLAN-M4.md](sprint-planning/PLAN-M4.md): M4 native plan (scene, gpu, desktop, notes exemplar).
 - [CONTRIBUTING.md](CONTRIBUTING.md): dev setup, gate command, commit rules.
 - [SECURITY.md](SECURITY.md): private vulnerability reporting.
 - [CHANGELOG.md](CHANGELOG.md): notable changes, Keep a Changelog format.
