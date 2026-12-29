@@ -1,0 +1,27 @@
+[package]
+name = "desktop-notes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+smoke = []
+
+[[bin]]
+name = "notes_smoke"
+path = "src/bin/notes_smoke.rs"
+required-features = ["smoke"]
+
+[lints]
+workspace = true
+
+[dependencies]
+ayas = { path = "../../crates/ayas" }
+ayas-core = { path = "../../crates/ayas-core" }
+ayas-desktop = { path = "../../crates/ayas-desktop" }
+ayas-gpu = { path = "../../crates/ayas-gpu" }
+ayas-scene = { path = "../../crates/ayas-scene" }
+ayas-style = { path = "../../crates/ayas-style" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

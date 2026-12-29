@@ -190,6 +190,7 @@ impl<A: DesktopApp> Desktop<A> {
             height: size.height as f32 / scale as f32,
         };
         let (scene, layout, list, a11y) = build_scene_data(&self.app.render(), logical);
+        self.app.on_scene(&scene);
         let _ = self.focus.update_order(&focus_order(&scene, &layout));
         self.scene = Some(scene.clone());
         self.layout = Some(layout.clone());

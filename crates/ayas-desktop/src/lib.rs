@@ -27,6 +27,8 @@ use ayas_core::{Event, Node};
 pub trait DesktopApp: 'static {
     /// Produces the current root node for layout and rendering.
     fn render(&mut self) -> Node;
+    /// Receives the resolved scene after each render, for mapping app ids to scene ids.
+    fn on_scene(&mut self, _scene: &ayas_scene::Scene) {}
     /// Receives mapped native input before the next redraw.
     fn on_event(&mut self, _event: &Event) {}
     /// Receives changes to keyboard focus.

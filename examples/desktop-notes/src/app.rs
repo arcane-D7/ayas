@@ -1,0 +1,185 @@
+//! Native notes application state and desktop event routing.
+
+use crate::model::NoteStore;
+use ayas::{Node, prelude::*};
+use ayas_core::Event;
+use ayas_desktop::{DesktopApp, text_edit::TextEdit};
+use ayas_scene::{Scene, SceneNode, SceneNodeId};
+use std::collections::HashMap;
+
+/// The two editable note fields.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Field {
+    Title,
+    Body,
+}
+
+/// Native notes UI state.
+pub struct NotesApp {
+    /// Persistent note model.
+    pub store: NoteStore,
+    edits: HashMap<u64, (TextEdit, TextEdit)>,
+    ids: HashMap<String, SceneNodeId>,
+    focused: Option<Field>,
+}
+impl NotesApp {
+    /// Loads notes from the configured file or `notes.json`.
+    pub fn from_environment() -> Self {
+        let path: std::path::PathBuf = std::env::var_os("AYAS_NOTES_FILE")
+            .map(Into::into)
+            .unwrap_or_else(|| "notes.json".into());
+        Self::new(NoteStore::load(path))
+    }
+    /// Creates an app around a store.
+    pub fn new(store: NoteStore) -> Self {
+        Self {
+            store,
+            edits: HashMap::new(),
+            ids: HashMap::new(),
+            focused: None,
+        }
+    }
+    /// Adds a blank note and persists it.
+    pub fn new_note(&mut self) {
+        let id = self.store.add("Untitled note");
+        self.sync_edits();
+        self.persist();
+        let _ = id;
+    }
+    /// Deletes the selected note and persists it.
+    pub fn delete_selected(&mut self) {
+        if let Some(id) = self.store.selected {
+            self.store.delete(id);
+            self.edits.remove(&id);
+            self.sync_edits();
+            self.persist();
+        }
+    }
+    fn sync_edits(&mut self) {
+        for note in &self.store.notes {
+            self.edits.entry(note.id).or_insert_with(|| {
+                (
+                    TextEdit::new(note.title.clone()),
+                    TextEdit::new(note.body.clone()),
+                )
+            });
+        }
+    }
+    fn persist(&mut self) {
+        if let Err(error) = self.store.save() {
+            self.store.last_error = Some(error.to_string());
+        } else {
+            self.store.last_error = None;
+        }
+    }
+    fn event_for(&self, id: SceneNodeId, event: &Event) -> bool {
+        self.ids.get("new-note") == Some(&id)
+            || self.ids.get("delete-note") == Some(&id)
+            || self
+                .ids
+                .values()
+                .any(|node| *node == id && event.kind() == "pointerdown")
+    }
+    fn node_id(&self, key: &str) -> Option<SceneNodeId> {
+        self.ids.get(key).copied()
+    }
+    fn route_edit(&mut self, event: &Event) {
+        let Some(id) = self.store.selected else {
+            return;
+        };
+        let Some((title, body)) = self.edits.get_mut(&id) else {
+            return;
+        };
+        let edit = match self.focused {
+            Some(Field::Title) => title,
+            Some(Field::Body) => body,
+            None => return,
+        };
+        if edit.handle_event(event) {
+            let value = edit.value().to_owned();
+            match self.focused {
+                Some(Field::Title) => self.store.set_title(id, &value),
+                Some(Field::Body) => self.store.set_body(id, &value),
+                None => {}
+            }
+            self.persist();
+        }
+    }
+    fn map_scene(&mut self, scene: &Scene) {
+        self.ids.clear();
+        collect_ids(&scene.root, &mut self.ids);
+    }
+}
+fn collect_ids(node: &SceneNode, ids: &mut HashMap<String, SceneNodeId>) {
+    if let Some(key) = node.attrs.get("id") {
+        ids.insert(key.clone(), node.id);
+    }
+    if let Some(key) = node.attrs.get("data-note-id") {
+        ids.insert(format!("note-{key}"), node.id);
+    }
+    for child in &node.children {
+        collect_ids(child, ids);
+    }
+}
+
+impl DesktopApp for NotesApp {
+    fn render(&mut self) -> Node {
+        self.sync_edits();
+        let notes = self.store.notes.iter().map(|note| { let selected = self.store.selected == Some(note.id); let style = if selected { "bg-[#cbd5e1] rounded p-2" } else { "bg-[#e2e8f0] rounded p-2" }; rsx! { <button id={format!("note-{}", note.id)} data-note-id={note.id.to_string()} class={style}>{note.title.clone()}</button> } }).collect::<Vec<_>>();
+        let selected = self.store.selected_note().cloned();
+        let title = selected
+            .as_ref()
+            .map(|n| n.title.clone())
+            .unwrap_or_default();
+        let body = selected
+            .as_ref()
+            .map(|n| n.body.clone())
+            .unwrap_or_default();
+        let status = self
+            .store
+            .last_error
+            .clone()
+            .unwrap_or_else(|| format!("{} notes", self.store.len()));
+        rsx! { <main class="flex h-full bg-[#f8fafc] text-[#0f172a]"><aside class="w-[260px] bg-[#e2e8f0] p-3 gap-2 flex flex-col"><h1 class="text-lg font-bold">"Notes"</h1><button id="new-note" class="rounded bg-[#334155] text-[#ffffff] p-2">"New note"</button>{notes}</aside><section class="flex-1 p-4 gap-3 flex flex-col"><input id="note-title" value={title} class="border rounded p-2"/><textarea id="note-body" class="flex-1 border rounded p-2">{body}</textarea><button id="delete-note" class="rounded bg-[#cbd5e1] p-2">"Delete note"</button><small>{status}</small></section></main> }
+    }
+    fn on_scene(&mut self, scene: &Scene) {
+        self.map_scene(scene);
+    }
+    fn on_focus(&mut self, focus: Option<SceneNodeId>) {
+        self.focused = if focus == self.node_id("note-title") {
+            Some(Field::Title)
+        } else if focus == self.node_id("note-body") {
+            Some(Field::Body)
+        } else {
+            None
+        };
+    }
+    fn on_node_event(&mut self, node: SceneNodeId, event: &Event) {
+        if event.kind() == "click" && self.node_id("new-note") == Some(node) {
+            self.new_note();
+            return;
+        }
+        if event.kind() == "click" && self.node_id("delete-note") == Some(node) {
+            self.delete_selected();
+            return;
+        }
+        if event.kind() == "pointerdown" {
+            for (key, id) in &self.ids {
+                if *id == node
+                    && let Some(raw) = key.strip_prefix("note-")
+                    && let Ok(note_id) = raw.parse()
+                {
+                    self.store.select(note_id);
+                    self.sync_edits();
+                    return;
+                }
+            }
+        }
+        if self.event_for(node, event) {
+            self.route_edit(event);
+        }
+    }
+    fn on_event(&mut self, event: &Event) {
+        self.route_edit(event);
+    }
+}
