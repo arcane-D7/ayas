@@ -56,6 +56,13 @@ pub(super) fn resolve(
     Ok(())
 }
 
+struct ResolvedLayer {
+    bounds: Rect,
+    width: u32,
+    height: u32,
+    hash: u64,
+}
+
 fn resolve_one(
     renderer: &mut Renderer,
     request: LayerRequest,
@@ -92,7 +99,43 @@ fn resolve_one(
         stats.layers_cached += 1;
         return Ok(Some(bounds));
     }
-    let entry = layer::make_entry(context.ctx, width, height, bounds, content_hash);
+    render_layer_entry(
+        renderer,
+        &request,
+        context,
+        stats,
+        ResolvedLayer {
+            bounds,
+            width,
+            height,
+            hash: content_hash,
+        },
+    )
+}
+
+fn render_layer_entry(
+    renderer: &mut Renderer,
+    request: &LayerRequest,
+    context: &LayerContext<'_>,
+    stats: &mut RenderStats,
+    target: ResolvedLayer,
+) -> Result<Option<Rect>, GpuError> {
+    let ResolvedLayer {
+        bounds,
+        width,
+        height,
+        hash,
+    } = target;
+    let entry = layer::make_entry(
+        context.ctx,
+        layer::LayerEntrySpec {
+            width,
+            height,
+            bounds,
+            hash,
+            format: renderer.format,
+        },
+    );
     let local = DisplayList {
         ops: layer::translated(&request.children, -bounds.x, -bounds.y),
     };

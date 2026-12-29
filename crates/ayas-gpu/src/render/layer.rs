@@ -28,13 +28,22 @@ impl LayerCache {
     }
 }
 
-pub(super) fn make_entry(
-    ctx: &GpuContext,
-    width: u32,
-    height: u32,
-    bounds: Rect,
-    hash: u64,
-) -> LayerEntry {
+pub(super) struct LayerEntrySpec {
+    pub width: u32,
+    pub height: u32,
+    pub bounds: Rect,
+    pub hash: u64,
+    pub format: wgpu::TextureFormat,
+}
+
+pub(super) fn make_entry(ctx: &GpuContext, spec: LayerEntrySpec) -> LayerEntry {
+    let LayerEntrySpec {
+        width,
+        height,
+        bounds,
+        hash,
+        format,
+    } = spec;
     let texture = ctx.device.create_texture(&wgpu::TextureDescriptor {
         label: Some("ayas cached layer"),
         size: wgpu::Extent3d {
@@ -46,7 +55,7 @@ pub(super) fn make_entry(
         sample_count: 1,
         dimension: wgpu::TextureDimension::D2,
         texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
-        format: wgpu::TextureFormat::Rgba8UnormSrgb,
+        format,
         usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
         view_formats: &[],
     });

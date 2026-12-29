@@ -73,6 +73,7 @@ pub(super) struct FrameRequest<'a> {
 /// Instanced rounded-rectangle and glyph renderer for sRGB targets.
 pub struct Renderer {
     pipeline: wgpu::RenderPipeline,
+    format: wgpu::TextureFormat,
     layout: wgpu::BindGroupLayout,
     text_pipeline: TextPipeline,
     effects: EffectPipelines,
@@ -89,8 +90,13 @@ pub struct Renderer {
 impl Renderer {
     /// Creates rounded-rectangle and textured glyph pipelines plus the R8 atlas.
     pub fn new(ctx: &GpuContext) -> Self {
+        Self::with_format(ctx, wgpu::TextureFormat::Rgba8UnormSrgb)
+    }
+
+    /// Creates rendering pipelines compatible with a specific render target format.
+    pub fn with_format(ctx: &GpuContext, format: wgpu::TextureFormat) -> Self {
         let layout = shape_bind_layout(ctx);
-        let pipeline = shape_pipeline(ctx, &layout);
+        let pipeline = shape_pipeline(ctx, &layout, format);
         let atlas = GlyphAtlas::default();
         let atlas_texture = atlas_texture(ctx, atlas.size);
         let atlas_view = atlas_texture.create_view(&Default::default());
@@ -107,9 +113,10 @@ impl Renderer {
         });
         Self {
             pipeline,
+            format,
             layout,
-            text_pipeline: TextPipeline::new(ctx),
-            effects: EffectPipelines::new(ctx),
+            text_pipeline: TextPipeline::with_format(ctx, format),
+            effects: EffectPipelines::with_format(ctx, format),
             image_cache: HashMap::new(),
             layers: LayerCache::default(),
             layer_viewport: None,
@@ -437,7 +444,11 @@ fn shape_bind_layout(ctx: &GpuContext) -> wgpu::BindGroupLayout {
         })
 }
 
-fn shape_pipeline(ctx: &GpuContext, layout: &wgpu::BindGroupLayout) -> wgpu::RenderPipeline {
+fn shape_pipeline(
+    ctx: &GpuContext,
+    layout: &wgpu::BindGroupLayout,
+    format: wgpu::TextureFormat,
+) -> wgpu::RenderPipeline {
     let shader = ctx
         .device
         .create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -472,7 +483,7 @@ fn shape_pipeline(ctx: &GpuContext, layout: &wgpu::BindGroupLayout) -> wgpu::Ren
                 entry_point: Some("fs_main"),
                 compilation_options: Default::default(),
                 targets: &[Some(wgpu::ColorTargetState {
-                    format: wgpu::TextureFormat::Rgba8UnormSrgb,
+                    format,
                     blend: Some(wgpu::BlendState::ALPHA_BLENDING),
                     write_mask: wgpu::ColorWrites::ALL,
                 })],

@@ -1,0 +1,28 @@
+[package]
+name = "ayas-desktop"
+description = "Native winit window host for Ayas scenes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+window-tests = []
+
+[dependencies]
+ayas-core = { path = "../ayas-core" }
+ayas-gpu = { path = "../ayas-gpu" }
+ayas-platform = { path = "../ayas-platform" }
+ayas-scene = { path = "../ayas-scene" }
+ayas-style = { path = "../ayas-style" }
+winit = { version = "0.30", default-features = false, features = ["x11", "rwh_06"] }
+
+[[bin]]
+name = "window_smoke"
+path = "src/bin/window_smoke.rs"
+required-features = ["window-tests"]

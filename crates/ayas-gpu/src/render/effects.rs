@@ -180,10 +180,10 @@ pub(super) struct EffectPipelines {
     pub image_sampler: wgpu::Sampler,
 }
 impl EffectPipelines {
-    pub fn new(ctx: &GpuContext) -> Self {
-        let (shadow_layout, shadow) = make_shadow_pipeline(ctx);
+    pub fn with_format(ctx: &GpuContext, format: wgpu::TextureFormat) -> Self {
+        let (shadow_layout, shadow) = make_shadow_pipeline(ctx, format);
         let image_layout = make_image_layout(ctx);
-        let image = make_image_pipeline(ctx, &image_layout);
+        let image = make_image_pipeline(ctx, &image_layout, format);
         let image_sampler = make_image_sampler(ctx);
         Self {
             shadow,
@@ -241,7 +241,10 @@ struct InstanceSpec<'a> {
     formats: &'a [wgpu::VertexFormat],
     stride: u64,
 }
-fn make_shadow_pipeline(ctx: &GpuContext) -> (wgpu::BindGroupLayout, wgpu::RenderPipeline) {
+fn make_shadow_pipeline(
+    ctx: &GpuContext,
+    format: wgpu::TextureFormat,
+) -> (wgpu::BindGroupLayout, wgpu::RenderPipeline) {
     let layout = uniform_layout(ctx, "ayas shadow uniforms");
     let shader = ctx
         .device
@@ -260,7 +263,7 @@ fn make_shadow_pipeline(ctx: &GpuContext) -> (wgpu::BindGroupLayout, wgpu::Rende
         ],
         stride: std::mem::size_of::<ShadowInstance>() as u64,
     };
-    let pipeline = instanced_pipeline(ctx, &layout, &shader, spec);
+    let pipeline = instanced_pipeline(ctx, &layout, &shader, spec, format);
     (layout, pipeline)
 }
 fn make_image_layout(ctx: &GpuContext) -> wgpu::BindGroupLayout {
@@ -297,7 +300,11 @@ fn make_image_layout(ctx: &GpuContext) -> wgpu::BindGroupLayout {
             ],
         })
 }
-fn make_image_pipeline(ctx: &GpuContext, layout: &wgpu::BindGroupLayout) -> wgpu::RenderPipeline {
+fn make_image_pipeline(
+    ctx: &GpuContext,
+    layout: &wgpu::BindGroupLayout,
+    format: wgpu::TextureFormat,
+) -> wgpu::RenderPipeline {
     let shader = ctx
         .device
         .create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -331,7 +338,7 @@ fn make_image_pipeline(ctx: &GpuContext, layout: &wgpu::BindGroupLayout) -> wgpu
                 entry_point: Some("fs_main"),
                 compilation_options: Default::default(),
                 targets: &[Some(wgpu::ColorTargetState {
-                    format: wgpu::TextureFormat::Rgba8UnormSrgb,
+                    format,
                     blend: Some(wgpu::BlendState::ALPHA_BLENDING),
                     write_mask: wgpu::ColorWrites::ALL,
                 })],
@@ -380,6 +387,7 @@ fn instanced_pipeline(
     layout: &wgpu::BindGroupLayout,
     shader: &wgpu::ShaderModule,
     spec: InstanceSpec<'_>,
+    format: wgpu::TextureFormat,
 ) -> wgpu::RenderPipeline {
     let pl = ctx
         .device
@@ -422,7 +430,7 @@ fn instanced_pipeline(
                 entry_point: Some("fs_main"),
                 compilation_options: Default::default(),
                 targets: &[Some(wgpu::ColorTargetState {
-                    format: wgpu::TextureFormat::Rgba8UnormSrgb,
+                    format,
                     blend: Some(wgpu::BlendState::ALPHA_BLENDING),
                     write_mask: wgpu::ColorWrites::ALL,
                 })],

@@ -132,8 +132,13 @@ pub struct TextPipeline {
 impl TextPipeline {
     /// Constructs the text pipeline for an sRGB target and R8Unorm atlas.
     pub fn new(ctx: &GpuContext) -> Self {
+        Self::with_format(ctx, wgpu::TextureFormat::Rgba8UnormSrgb)
+    }
+
+    /// Constructs the text pipeline for the requested render target format.
+    pub fn with_format(ctx: &GpuContext, format: wgpu::TextureFormat) -> Self {
         let layout = glyph_bind_layout(ctx);
-        let pipeline = glyph_pipeline(ctx, &layout);
+        let pipeline = glyph_pipeline(ctx, &layout, format);
         Self { pipeline, layout }
     }
 }
@@ -173,7 +178,11 @@ fn glyph_bind_layout(ctx: &GpuContext) -> wgpu::BindGroupLayout {
         })
 }
 
-fn glyph_pipeline(ctx: &GpuContext, layout: &wgpu::BindGroupLayout) -> wgpu::RenderPipeline {
+fn glyph_pipeline(
+    ctx: &GpuContext,
+    layout: &wgpu::BindGroupLayout,
+    format: wgpu::TextureFormat,
+) -> wgpu::RenderPipeline {
     let shader = ctx
         .device
         .create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -207,7 +216,7 @@ fn glyph_pipeline(ctx: &GpuContext, layout: &wgpu::BindGroupLayout) -> wgpu::Ren
                 entry_point: Some("fs_main"),
                 compilation_options: Default::default(),
                 targets: &[Some(wgpu::ColorTargetState {
-                    format: wgpu::TextureFormat::Rgba8UnormSrgb,
+                    format,
                     blend: Some(wgpu::BlendState::ALPHA_BLENDING),
                     write_mask: wgpu::ColorWrites::ALL,
                 })],

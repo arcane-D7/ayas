@@ -15,10 +15,14 @@ pub mod pipeline;
 pub mod plan;
 /// GPU display-list renderer.
 pub mod render;
+/// Native window surface setup and presentation.
+pub mod surface;
 /// Offscreen color target and readback helpers.
 pub mod target;
 /// Textured glyph pipeline and glyph quad construction.
 pub mod text;
+
+pub use surface::{SurfaceContext, SurfaceFrame};
 
 pub use context::{GpuContext, GpuError};
 pub use plan::{DrawBatch, SkipReason, plan_batches};
