@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | `sprint-planning/PLAN-M4.1.md`; M4 audit 2026-12-29 (item 5: damage diff and layers never used) |
 | **Depends On** | Sprints 66, 67 |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 595ff0c |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
