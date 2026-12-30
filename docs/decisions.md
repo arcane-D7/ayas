@@ -370,4 +370,9 @@ path separator, stubbed non-unix token entropy (`ayas-mcp` now uses
 `getrandom`), unix-only `mode 600` status assertion, and Linux-only font file
 paths in `ayas-scene` (now OS-specific discovery: DejaVu, Segoe UI/Arial,
 Arial; layout rect snapshot gated to Linux because font metrics differ by OS).
-macOS remains compile-check only.
+macOS remains compile-check only. A later full `cargo xtask ci` run on the same
+PC reached 12/12 PASS at `e5132d6` (`artifacts/m4/windows-gate.json`), after
+Windows tooling fixes: verbatim-prefix-free scaffold paths, CRLF-tolerant schema
+check, platform exe suffix, overlay/MCP path separator and JSON escaping
+matching, taskkill process-tree stop, report error-line preservation, and
+stopping the dev server before cache build smoke.

@@ -131,6 +131,17 @@ from `origin/main`:
   labels (Ayas Notes, File, Edit, Notes, New note, Delete note, 0 notes) render
   as readable Segoe UI glyphs, no tofu.
 
+Full gate on the PC at commit `e5132d6` (report copied to
+`artifacts/m4/windows-gate.json`): `cargo xtask ci` exited 0 with all 12 gates
+PASS (`FMT, CLIPPY, TEST, DEPS, SIZE, DENY, DOC, WASM, SNAP, SCHEMA, ISLANDS,
+CLI`, generated 2026-12-30T22:06:37Z). The CLI smoke on Windows went through
+`ayas new hello`, `ayas dev`, CSS hot-swap, HMR, error overlay, MCP
+`get_errors`, doctor, cache-hit build, agent CLI and process-tree shutdown.
+PC prerequisites for the full gate: `wasm32-unknown-unknown` target,
+`cargo-insta 1.49.0`, `wasm-bindgen-cli 0.2.131`, and temporarily disabling the
+user's `sccache` `rustc-wrapper` (it crashes spawning rustc for `web-sys`;
+config restored afterwards).
+
 Windows portability fixes found by this run and committed on `main`:
 `78eae60` (unused `Read` import, unix symlink test gated), `343b625` (real
 `process_alive` via OpenProcess/GetExitCodeProcess, portable clean-test path
@@ -139,7 +150,12 @@ Windows token entropy), `5666722` (portable token mode status assertion),
 `8ae82d1` (cross-platform default font discovery: DejaVu on Linux, Segoe UI
 then Arial on Windows, Arial on macOS, loaded family used for shaping),
 `2a338b0` (Linux-only font-metric rect snapshot, portable positive text rect
-assertion).
+assertion), `9df1cb9` (scaffold facade path without `\\?\` prefix, CRLF-tolerant
+schema check), `1b114c0` (`EXE_SUFFIX` for built app binaries), `0f4d37e`,
+`4fa7d72`, `071080f` (overlay/MCP path matching across Windows separators and
+JSON escaping), `1ffd299` (`taskkill /T /F` to stop dev tree on Windows),
+`6ee0a46` (xtask report keeps leading error line), `e5132d6` (stop dev server
+before cache build smoke to avoid the Windows exe lock).
 
 ## Environment notes
 
