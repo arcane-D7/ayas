@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (cross-check experiment by subagent batch) |
 | **Source** | `sprint-planning/PLAN-M4.1.md` |
 | **Depends On** | Sprints 65-71 |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 07716c2 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
