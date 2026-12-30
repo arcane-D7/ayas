@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | `sprint-planning/PLAN-M4.1.md`; M4 audit 2026-12-29 (FR-P2, FR-P4, a11y SetValue gap) |
 | **Depends On** | Sprints 56-64 |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 3cb1e71 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 

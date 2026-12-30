@@ -17,7 +17,7 @@ Status: active (started 2026-12-29). Source: M4 audit against PLAN-M4, PRD secti
 
 | Sprint | Name | Type | Exit evidence | Status |
 | --- | --- | --- | --- | --- |
-| 65 | Desktop platform services, shortcuts and a11y SetValue | feat | real DesktopPlatform (clipboard, validated open_url, notify-send, raw handle, theme mode) handed to the app via `on_platform`; `ShortcutMap` + `shortcuts`/`on_shortcut`; AccessKit `SetValue` via `on_node_value`; unit tests + Docker clipboard smoke | ✅ Complete |
+| 65 | Desktop platform services, shortcuts and a11y SetValue | feat | real DesktopPlatform (clipboard, validated open_url, notify-send, raw handle, theme mode) handed to the app via `on_platform`; `ShortcutMap` + `shortcuts`/`on_shortcut`; AccessKit `SetValue` via `on_node_value`; unit tests + Docker clipboard smoke | ✅ Complete, commit 3cb1e71 |
 | 66 | TextEdit v2 and scrolling | feat | caret, selection and focus ring painted in the scene; copy/cut/paste through the platform; MouseWheel + scroll container (clip, offset, scroll into view); tests | 🔄 Planned |
 | 67 | Menu bar | feat | `MenuBar` model/state rendered as scene nodes with pointer and keyboard (Alt+letter, arrows, Enter, Esc); exemplar integration; tests | 🔄 Planned |
 | 68 | Damage-driven redraw and layers | feat | display list diff drives dirty-rect rendering into a persistent frame target; scene emits `Layer` for scroll/clip containers; layer cache reused across frames; RenderStats + pixel checksum tests in Docker | 🔄 Planned |
