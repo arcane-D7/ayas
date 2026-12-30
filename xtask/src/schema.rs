@@ -228,7 +228,7 @@ pub fn check(root: &Path) -> Result<Outcome> {
     for (relative, text) in expected {
         let path = root.join(relative);
         match fs::read_to_string(&path) {
-            Ok(actual) if actual == text => {}
+            Ok(actual) if actual.replace("\r\n", "\n") == text => {}
             Ok(_) => stale.push(format!(
                 "{relative}: out of date (run `cargo xtask gen-schema`)"
             )),
@@ -285,6 +285,17 @@ mod tests {
         generate(&temp.path).expect("generate");
         let after = check(&temp.path).expect("check");
         assert!(after.ok, "{:?}", after.lines);
+    }
+
+    #[test]
+    fn check_passes_when_generated_file_has_crlf_line_endings() {
+        let temp = fixture();
+        generate(&temp.path).expect("generate");
+        let path = temp.path.join(ELEMENTS_OUT);
+        let text = fs::read_to_string(&path).expect("read generated");
+        fs::write(&path, text.replace('\n', "\r\n")).expect("write CRLF generated file");
+        let outcome = check(&temp.path).expect("check");
+        assert!(outcome.ok, "{:?}", outcome.lines);
     }
 
     #[test]

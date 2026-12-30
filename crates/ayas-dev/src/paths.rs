@@ -8,7 +8,16 @@ pub fn facade_path() -> PathBuf {
         return PathBuf::from(explicit);
     }
     let local = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../ayas");
-    local.canonicalize().unwrap_or(local)
+    local
+        .canonicalize()
+        .map(|canonical| PathBuf::from(strip_verbatim_prefix(&canonical.to_string_lossy())))
+        .unwrap_or(local)
+}
+
+fn strip_verbatim_prefix(path: &str) -> &str {
+    path.strip_prefix("\\\\?\\")
+        .or_else(|| path.strip_prefix("//?/"))
+        .unwrap_or(path)
 }
 
 /// Path of the project binary for the debug or release profile.
@@ -27,4 +36,25 @@ pub fn app_binary(root: &Path, name: &str, release: bool) -> PathBuf {
     target
         .join(if release { "release" } else { "debug" })
         .join(name)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn strips_windows_verbatim_prefix() {
+        assert_eq!(
+            strip_verbatim_prefix(r"\\?\C:\repo\crates\ayas"),
+            r"C:\repo\crates\ayas"
+        );
+    }
+
+    #[test]
+    fn facade_path_has_no_windows_verbatim_prefix() {
+        let path = facade_path();
+        let text = path.to_string_lossy();
+        assert!(!text.starts_with(r"\\?\"));
+        assert!(!text.starts_with("//?/"));
+    }
 }
