@@ -97,6 +97,15 @@ inline caret, Delete note button, status `1 note`.
   crates) and allows BSL-1.0 (Windows-only `clipboard-win`/`error-code` from
   arboard); zbus/zvariant pinned to patched 5.19.2/5.15.2.
 
+## Portability (sprint 72)
+
+`tools/m4-vm/cross-check.sh` prints PASS for `cargo check` of `ayas-desktop` and
+`desktop-notes` on `x86_64-pc-windows-gnu` and `aarch64-apple-darwin` (compile
+proof only; no Windows/macOS linker or runtime on this VM). winit builds with the
+`x11` and `wayland` features; host check, `cargo deny check`, `cargo test -p
+ayas-desktop` (29 tests) and the Docker Xvfb `window_smoke` (`frames_rendered=2
+status=presented`) pass with Wayland enabled.
+
 ## Environment notes
 
 - Only llvmpipe software Vulkan was exercised; no physical GPU, Windows or

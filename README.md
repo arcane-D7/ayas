@@ -2,7 +2,7 @@
 
 A Rust full-stack framework that renders one view tree on the web, on desktop and on mobile. Ayas serves HTML on the server, patches the DOM through WASM, and draws natively on the GPU, with routing, API routes, server functions and caching in the same project.
 
-Status: M0 to M4 complete (web, DX, reactive fibers and native desktop). `cargo xtask ci` is green (12 gates), the todo template runs with
+Status: M0 to M4.1 complete (web, DX, reactive fibers and native desktop). `cargo xtask ci` is green (12 gates), the todo template runs with
 PPR, HMR, error overlay, disk doctor, CAS cache and the read-only agent surface. Next
 milestone is M5 (mobile); see `sprint-planning/PLAN-M4.md`, `sprint-planning/PLAN-M3.7.md`, `sprint-planning/PLAN-M3.6.md`, `sprint-planning/PLAN-M3.5.md`, `sprint-planning/PLAN-M3.md`, `sprint-planning/PLAN.md`
 and `docs/PRD.md` section 12.
@@ -101,10 +101,29 @@ with selection and IME); exemplar `examples/desktop-notes` using the same `rsx!`
 JSON store. Verified in Docker (`tools/m4-vm/m4-docker.sh`, llvmpipe Vulkan, Xvfb):
 GPU pixel tests for rects/clips/alpha/text/shadows/images/layers with checksums,
 `window_smoke` presenting 2 frames, `notes_smoke` presenting 2 frames (a11y tree 16
-nodes, RGBA checksum d7a2d77d6ea03ef5). Run the notes app with
+nodes, RGBA checksum d7a2d77d6ea03ef5).
+
+M4.1 completion (sprints 65-72, `sprint-planning/PLAN-M4.1.md`, ADR D-22,
+`artifacts/m4/evidence.md`): real `DesktopPlatform` (arboard clipboard, validated
+`open_url`, `notify-send`, raw window handle, theme mode) handed to apps via
+`on_platform`; `ShortcutMap` + `on_shortcut`; AccessKit `SetValue` via
+`on_node_value`; decoration overlay (`on_layout` + `decorations`) with focus ring,
+caret and selection from shared shaping metrics, clipboard copy/cut/paste; wheel
+scrolling (`EventPayload::Scroll`, `overflow-y-auto`, clipped/shifted paint, hit
+test and a11y, scroll-into-view); menu bar model with absolute dropdown panels
+(`absolute`/`relative` insets); damage-driven redraw in the host (persistent frame,
+`diff_in`, `render_damage`, `blit_frame`, `on_frame_stats`) with scene `Layer`
+caching; scene fixes found by visual review (input value text, border ring,
+text style inheritance, row default flex, modifier keys ignored); the notes
+exemplar is a runnable `notes` binary with signal-backed search, responsive
+sidebar, File/Edit menus and proven Xvfb interaction (xdotool + xwd PNG,
+`artifacts/m4/notes-screenshot.png`). Run the notes app with
 `tools/m4-vm/m4-docker.sh --xvfb sh -c 'cd /work/ayas && cargo run -p desktop-notes'`
 (needs the Docker environment on this VM; a real desktop session with a GPU works
-directly with `cargo run -p desktop-notes`).
+directly with `cargo run -p desktop-notes`). Cross-target compile proof:
+`tools/m4-vm/cross-check.sh` (`cargo check` for `ayas-desktop` and `desktop-notes`
+on x86_64-pc-windows-gnu and aarch64-apple-darwin). winit now builds with X11 and
+Wayland.
 
 Limits carried out of M3 (see `sprint-planning/PLAN-M3.md`): handlers stay synchronous and
 PPR holes are evaluated eagerly before the streamed chunks are sent; async hole data is
@@ -114,10 +133,14 @@ v1; the full AYAS diagnostic code catalog is partial; async PPR is an explicit r
 (file-route templates still use the sync `page_ppr`); island state across HMR reloads
 is opt-in (`persisted_signal`); server hot state, web worker compute offload and wasm
 threads remain future work (D-19, D-20). Native limits: the VM has no hardware GPU
-(llvmpipe software Vulkan only), winit uses X11 only (Wayland feature omitted for the
-deny gate), no layer clipping corners or blur shadows beyond the SDF approximation,
-AccessKit needs an AT-SPI D-Bus session to be active (degrades gracefully otherwise),
-TextEdit cursor/selection painting and scroll containers are not drawn yet.
+(llvmpipe software Vulkan only); Windows and macOS are compile-checked only (no
+runtime proof on this VM); Wayland is compiled in but the Xvfb verification runs on
+X11; border strokes are four straight strips, so rounded corners are approximate; no
+blur shadows beyond the SDF approximation, no native animation timeline and no HDR;
+AccessKit needs an AT-SPI D-Bus session to be active (degrades gracefully otherwise);
+scrolling is vertical only and has no scrollbar and no inertial scroll; `open_url` and
+`notify` shell out to `xdg-open`/`notify-send` on the host; IME preedit is stored but
+not painted.
 
 M2 features remain: `app/**/route.rs` API routes, `#[controller]` + `#[openapi]`,
 middleware, SSE/WS, `ayas-cache`, ISR pages, `ayas-primitives` v0 (Dialog, Menu, Tabs,

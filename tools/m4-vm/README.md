@@ -36,3 +36,10 @@ Verified environment facts: image ID `sha256:2dbaa00...`; the wgpu probe exited
 reported a 1280x800 display. Rendering uses CPU lavapipe, not a hardware GPU.
 These checks validate the probe and virtual display, not a full winit window
 lifecycle test.
+
+## Cross-target checks
+
+From the repository root, run `./tools/m4-vm/cross-check.sh` to install the
+Windows GNU and macOS ARM Rust targets, then check `ayas-desktop` and the
+`desktop-notes` example for both targets. The script prints a PASS line after
+each completed target installation and cargo check.

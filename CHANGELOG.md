@@ -176,3 +176,10 @@ this project uses [Semantic Versioning](https://semver.org/).
   (wgpu 31 headless/surface, rounded rects, glyph atlas, shadows, layers, images),
   ayas-desktop (winit 0.30 host, event mapping, focus, AccessKit, TextEdit),
   examples/desktop-notes with rsx! and notes_smoke, Docker verification recipe.
+- M4.1 native completion (2026-12-30, sprints 65-72): desktop platform services and
+  shortcuts, AccessKit SetValue, decoration overlay with focus ring/caret/selection,
+  clipboard editing, wheel scrolling with clipped containers, menu bar with absolute
+  dropdowns, damage-driven redraw with persistent frame and scene layers, visual
+  scene/style fixes from screenshot review, runnable notes exemplar with signal
+  search and Xvfb xdotool interaction + PNG screenshot evidence, Wayland feature and
+  Windows/macOS cargo check script.

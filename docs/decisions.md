@@ -298,3 +298,60 @@ Owner: prefer a bespoke renderer; use existing parts as base, fine-tune for 100%
 - Exemplar `examples/desktop-notes` uses the same `rsx!` and signals, a JSON store
   with atomic saves, and `notes_smoke` proving two presented frames plus a headless
   RGBA checksum in Docker.
+
+## D-22: M4.1 native completion (2026-12-30)
+
+- Closed the gaps between the M4 plan and the delivered code before M5: desktop
+  platform services handed to apps (`on_platform`, arboard clipboard, validated
+  `open_url` restricted to http/https/mailto with `xdg-open`, best-effort
+  `notify-send`, `DesktopHandles` with `Arc<Window>`, theme mode); app shortcuts
+  (`ShortcutMap`, exact modifiers, repeat ignored, checked before focus dispatch);
+  AccessKit `SetValue` routed to `DesktopApp::on_node_value`.
+- Text editing and visuals: Host decoration overlay (`on_layout` plus (`on_layout` plus
+  `decorations` appended as `Op::Rect` above the scene) with a host focus ring,
+  caret and selection computed with the same shaping engine as text painting;
+  copy/cut/paste through the platform clipboard with Ctrl shortcuts; focus requests
+  (`take_focus_request`) so apps can move host focus after actions (Ctrl+N focuses
+  the title field).
+- Scrolling: `EventPayload::Scroll`, winit `MouseWheel` mapping, `overflow-y-auto`
+  style, `scroll-top` offset with clipped/shifted painting, hit testing and a11y
+  bounds, scroll-ancestor dispatch to `on_node_event`, `scroll_into_view`.
+- Menus: `ayas_desktop::menu` model and state machine with mnemonics, Alt+letter,
+  arrows, Enter, Escape and click handling; native `absolute`/`relative` with
+  `top/left/right/bottom` px/percent insets in taffy for dropdown panels; the notes
+  exemplar has File/Edit menus.
+- Damage rendering: scene emits `Op::Layer` for scroll containers; `ayas-gpu` has
+  `FrameTarget` (renderer format), `render_damage` (LoadOp::Load, per-damage-rect
+  scissor, partial clear, all op types), `blit_frame` (format-aware full-screen
+  quad) and `RenderStats { damage_rects, full_redraw }`; the desktop host keeps the
+  previous display list, uses `diff_in`, scales damage to physical pixels, renders
+  damaged or full into the persistent frame and blits/presents every redraw
+  (`on_frame_stats`). Unchanged frames skip GPU drawing but still present.
+  Evidence: `damage: checksum=6b4338ca9a226b0d equal=true`,
+  `blit: checksum=2a01f1d878ac319d equal=true`, damaged layer `cached=1 rendered=0`.
+- Scene/style bugs found by reviewing the real Xvfb screenshot and fixed: childless
+  `input`/`textarea` value promoted to text; text origin offset by border+padding;
+  `border` falls back to currentColor text colour and paints as a four-strip ring
+  (transparent interior); text shaping tolerance so single-line labels do not wrap
+  at the measured boundary; text `color`/`font_size`/`font_weight` inherited from
+  the parent element; flex-direction default is row (CSS default); modifier named
+  keys map to empty key text and `TextEdit` inserts only single-character keys
+  (Shift+letter works).
+- Exemplar: runnable `notes` binary (`cargo run -p desktop-notes`), signal-backed
+  search input (`ayas::signal`) filtering the sidebar, responsive sidebar
+  (`flex-1 min-h-0`, `flex-row`), status pluralisation, 30-note layout tests at
+  900x560 and 640x420, and an Xvfb interaction smoke (`tools/m4-vm/notes-interaction.sh`,
+  xdotool + xwd converted by `tools/m4-vm/xwd_to_png.py`, `m4-docker.sh --copy`)
+  with the screenshot committed at `artifacts/m4/notes-screenshot.png` and outputs
+  recorded in `artifacts/m4/evidence.md`.
+- Portability: winit builds with `x11` and `wayland` (host check, deny, tests and
+  Xvfb smoke pass); `tools/m4-vm/cross-check.sh` runs `cargo check` for
+  `ayas-desktop` and `desktop-notes` on x86_64-pc-windows-gnu and
+  aarch64-apple-darwin. Those are compile proofs only; runtime on Windows/macOS
+  needs the owner PC or CI.
+- Policy: `deny.toml` allows BSL-1.0 (Windows-only `clipboard-win`/`error-code` from
+  arboard) and keeps the zbus v5 unmaintained advisory ignores; zbus/zvariant are
+  on patched 5.19.2/5.15.2.
+- Limits: vertical scrolling only, no scrollbar or inertia, rounded border corners
+  approximate (straight strips), no animations timeline, no HDR, Windows/macOS
+  compile-only proof, AccessKit active only with an AT-SPI bus.
