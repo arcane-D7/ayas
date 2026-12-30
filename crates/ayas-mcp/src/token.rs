@@ -70,11 +70,7 @@ fn fill_entropy(buf: &mut [u8]) -> io::Result<()> {
     }
     #[cfg(not(unix))]
     {
-        let _ = buf;
-        Err(io::Error::new(
-            io::ErrorKind::Unsupported,
-            "secure entropy source is unavailable on this platform",
-        ))
+        getrandom::fill(buf).map_err(|error| io::Error::other(error.to_string()))
     }
 }
 
