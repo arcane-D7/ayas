@@ -1,12 +1,98 @@
 //! Desktop implementation of the platform capability contract.
 
 use ayas_platform::{Capabilities, Platform, PlatformError, SafeArea, ThemeMode};
-use std::any::Any;
+use std::{
+    any::Any,
+    process::{Command, Stdio},
+    sync::{Arc, RwLock},
+};
+use winit::window::Window;
 
-/// Capability provider for the current desktop host.
-#[derive(Debug, Default, Clone, Copy)]
-pub struct DesktopPlatform;
+/// Native handles exposed by a desktop platform.
+#[derive(Debug, Clone)]
+pub struct DesktopHandles {
+    /// Shared native window.
+    pub window: Arc<Window>,
+}
 
+/// Cloneable service handle for the current desktop host.
+#[derive(Clone)]
+pub struct DesktopPlatform {
+    inner: Arc<Inner>,
+}
+struct Inner {
+    handles: DesktopHandles,
+    theme: RwLock<ThemeMode>,
+}
+impl std::fmt::Debug for DesktopPlatform {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DesktopPlatform")
+            .field("theme", &self.theme())
+            .finish()
+    }
+}
+impl DesktopPlatform {
+    pub(crate) fn new(window: Arc<Window>, theme: ThemeMode) -> Self {
+        Self {
+            inner: Arc::new(Inner {
+                handles: DesktopHandles { window },
+                theme: RwLock::new(theme),
+            }),
+        }
+    }
+    pub(crate) fn set_theme(&self, theme: ThemeMode) {
+        if let Ok(mut current) = self.inner.theme.write() {
+            *current = theme;
+        }
+    }
+    /// Copies text to the system clipboard using the native clipboard backend.
+    pub fn clipboard_set(&self, text: &str) -> Result<(), PlatformError> {
+        arboard::Clipboard::new()
+            .and_then(|mut clipboard| clipboard.set_text(text.to_owned()))
+            .map_err(platform_error)
+    }
+    /// Reads text from the system clipboard using the native clipboard backend.
+    pub fn clipboard_get(&self) -> Result<String, PlatformError> {
+        arboard::Clipboard::new()
+            .and_then(|mut clipboard| clipboard.get_text())
+            .map_err(platform_error)
+    }
+}
+fn platform_error(error: impl std::fmt::Display) -> PlatformError {
+    PlatformError::Other(format!("desktop platform: {error}"))
+}
+
+/// Validates URL schemes accepted by the desktop opener.
+pub fn validate_open_url(url: &str) -> Result<(), PlatformError> {
+    if url.is_empty()
+        || url.trim().is_empty()
+        || url.chars().any(|c| c.is_control() || c.is_whitespace())
+    {
+        return Err(PlatformError::Other("invalid URL".into()));
+    }
+    let (scheme, rest) = url
+        .split_once(':')
+        .ok_or_else(|| PlatformError::Other("URL must be absolute".into()))?;
+    if rest.is_empty()
+        || !matches!(
+            scheme.to_ascii_lowercase().as_str(),
+            "http" | "https" | "mailto"
+        )
+    {
+        return Err(PlatformError::Other("unsupported URL scheme".into()));
+    }
+    Ok(())
+}
+fn spawn_detached(program: &str, args: &[&str]) -> Result<(), PlatformError> {
+    Command::new(program)
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map(|_| ())
+        .map_err(platform_error)
+}
 impl Platform for DesktopPlatform {
     fn name(&self) -> &'static str {
         "desktop"
@@ -16,6 +102,7 @@ impl Platform for DesktopPlatform {
             pointer: true,
             hover: true,
             ime: true,
+            notifications: true,
             ..Capabilities::default()
         }
     }
@@ -23,41 +110,75 @@ impl Platform for DesktopPlatform {
         SafeArea::default()
     }
     fn theme(&self) -> ThemeMode {
-        ThemeMode::Light
+        self.inner
+            .theme
+            .read()
+            .map_or(ThemeMode::Light, |theme| *theme)
     }
     fn clipboard_get(&self) -> Result<String, PlatformError> {
-        unsupported("clipboard")
+        DesktopPlatform::clipboard_get(self)
     }
-    fn clipboard_set(&self, _text: &str) -> Result<(), PlatformError> {
-        unsupported("clipboard")
+    fn clipboard_set(&self, text: &str) -> Result<(), PlatformError> {
+        DesktopPlatform::clipboard_set(self, text)
     }
-    fn notify(&self, _title: &str, _body: &str) -> Result<(), PlatformError> {
-        unsupported("notifications")
+    fn notify(&self, title: &str, body: &str) -> Result<(), PlatformError> {
+        spawn_detached("notify-send", &[title, body])
     }
-    fn open_url(&self, _url: &str) -> Result<(), PlatformError> {
-        unsupported("open_url")
+    fn open_url(&self, url: &str) -> Result<(), PlatformError> {
+        validate_open_url(url)?;
+        spawn_detached("xdg-open", &[url])
     }
     fn raw_handle(&self) -> Option<&(dyn Any + Send + Sync)> {
-        None
+        Some(&self.inner.handles)
     }
-}
-
-fn unsupported<T>(operation: &str) -> Result<T, PlatformError> {
-    Err(PlatformError::Unsupported(format!(
-        "desktop {operation} integration is not configured"
-    )))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn desktop_handle_is_send_and_sync() {
+        fn assert_traits<T: Send + Sync>() {}
+        assert_traits::<DesktopPlatform>();
+        assert_traits::<DesktopHandles>();
+    }
 
     #[test]
-    fn desktop_reports_supported_input_and_unsupported_services() {
-        let platform = DesktopPlatform;
-        let caps = platform.capabilities();
-        assert!(caps.pointer && caps.hover && caps.ime);
-        assert!(platform.clipboard_get().is_err());
-        assert!(platform.raw_handle().is_none());
+    fn url_validation_accepts_only_safe_absolute_schemes() {
+        for url in [
+            "https://example.com",
+            "http://localhost",
+            "mailto:a@example.com",
+        ] {
+            assert!(validate_open_url(url).is_ok());
+        }
+        for url in [
+            "",
+            "   ",
+            "/tmp/a",
+            "file:///tmp/a",
+            "javascript:alert(1)",
+            "https://bad host",
+        ] {
+            assert!(validate_open_url(url).is_err(), "{url}");
+        }
+    }
+}
+
+#[cfg(all(test, feature = "platform-tests"))]
+mod platform_test {
+    #[test]
+    fn clipboard_roundtrip_under_x11() {
+        let result = arboard::Clipboard::new().and_then(|mut clipboard| {
+            clipboard.set_text("ayas platform test")?;
+            clipboard.get_text()
+        });
+        match result {
+            Ok(value) => {
+                assert_eq!(value, "ayas platform test");
+                println!("platform: clipboard roundtrip ok");
+            }
+            Err(error) => panic!("platform: clipboard roundtrip failed: {error}"),
+        }
     }
 }

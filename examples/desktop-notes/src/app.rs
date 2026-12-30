@@ -179,7 +179,74 @@ impl DesktopApp for NotesApp {
             self.route_edit(event);
         }
     }
+    fn on_node_value(&mut self, node: SceneNodeId, value: &str) -> bool {
+        let field = if self.node_id("note-title") == Some(node) {
+            Field::Title
+        } else if self.node_id("note-body") == Some(node) {
+            Field::Body
+        } else {
+            return false;
+        };
+        let Some(id) = self.store.selected else {
+            return false;
+        };
+        let Some((title, body)) = self.edits.get_mut(&id) else {
+            return false;
+        };
+        match field {
+            Field::Title => {
+                title.set_value(value);
+                self.store.set_title(id, value);
+            }
+            Field::Body => {
+                body.set_value(value);
+                self.store.set_body(id, value);
+            }
+        }
+        self.persist();
+        true
+    }
     fn on_event(&mut self, event: &Event) {
         self.route_edit(event);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::NoteStore;
+    #[test]
+    fn accessibility_set_value_updates_note_and_edit_buffer() {
+        let path =
+            std::env::temp_dir().join(format!("ayas-notes-setvalue-{}.json", std::process::id()));
+        let mut store = NoteStore::new(&path);
+        let id = store.add("Old title");
+        store.set_body(id, "Old body");
+        let mut app = NotesApp::new(store);
+        let node = app.render();
+        let scene = ayas_scene::build_scene(
+            &node,
+            &ayas_style::StyleEngine::new(ayas_style::Theme::default()),
+            ayas_scene::Size {
+                width: 800.0,
+                height: 600.0,
+            },
+        );
+        app.on_scene(&scene);
+        let title_id = app
+            .node_id("note-title")
+            .unwrap_or(ayas_scene::SceneNodeId(0));
+        let body_id = app
+            .node_id("note-body")
+            .unwrap_or(ayas_scene::SceneNodeId(0));
+        assert!(app.on_node_value(title_id, "New title"));
+        assert!(app.on_node_value(body_id, "New body"));
+        assert_eq!(
+            app.store
+                .selected_note()
+                .map(|note| (&*note.title, &*note.body)),
+            Some(("New title", "New body"))
+        );
+        let _ = std::fs::remove_file(path);
     }
 }

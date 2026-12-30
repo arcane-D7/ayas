@@ -1,0 +1,31 @@
+# PLAN-M4.1: Ayas native completion (M4 gaps)
+
+Status: active (started 2026-12-29). Source: M4 audit against PLAN-M4, PRD sections
+9.5/9.6 and FR-C6, FR-P2, FR-P4 (sprints 56-64 closed, gaps still open before M5).
+
+## Rules
+
+- Same as PLAN-M4: one sprint = one `feat/fix` commit plus `docs(sprint-NN): record
+  completion hash`, push to `main`; every sprint closes with
+  `cargo xtask ci --report artifacts/m4/sprint-NN.json` green (12 gates);
+  GPU/window checks run in Docker (`tools/m4-vm/m4-docker.sh`); 100% of tickets;
+  one writer subagent per sprint; files <= 600 lines; English; no em/en dash.
+- Tests for every behaviour change. Evidence that only exists in chat does not count:
+  Docker outputs and screenshots go to `artifacts/m4/`.
+
+## Sprints
+
+| Sprint | Name | Type | Exit evidence | Status |
+| --- | --- | --- | --- | --- |
+| 65 | Desktop platform services, shortcuts and a11y SetValue | feat | real DesktopPlatform (clipboard, validated open_url, notify-send, raw handle, theme mode) handed to the app via `on_platform`; `ShortcutMap` + `shortcuts`/`on_shortcut`; AccessKit `SetValue` via `on_node_value`; unit tests + Docker clipboard smoke | ✅ Complete |
+| 66 | TextEdit v2 and scrolling | feat | caret, selection and focus ring painted in the scene; copy/cut/paste through the platform; MouseWheel + scroll container (clip, offset, scroll into view); tests | 🔄 Planned |
+| 67 | Menu bar | feat | `MenuBar` model/state rendered as scene nodes with pointer and keyboard (Alt+letter, arrows, Enter, Esc); exemplar integration; tests | 🔄 Planned |
+| 68 | Damage-driven redraw and layers | feat | display list diff drives dirty-rect rendering into a persistent frame target; scene emits `Layer` for scroll/clip containers; layer cache reused across frames; RenderStats + pixel checksum tests in Docker | 🔄 Planned |
+| 69 | Exemplar v2 and evidence | feat | notes app with signals, search, scroll, menu, shortcuts, clipboard and caret; synthetic-event interaction tests; Xvfb xdotool smoke; PNG screenshot committed; `artifacts/m4/evidence.md` | 🔄 Planned |
+| 70 | M4.1 close | docs/test | Windows/macOS `cargo check` (compile proof, VM has no linker), Wayland if deny allows, ADR D-22, README limits updated, PLAN-M4/M4.1 closed, `artifacts/m4/sprint-70.json` | 🔄 Planned |
+
+## Out of scope
+
+- Executing Windows/macOS binaries (needs the owner PC or CI runner).
+- Vello backend, hot-patching, HDR, native animations timeline, RTL/bidi beyond
+  parley defaults, soft keyboard (Android, M5).

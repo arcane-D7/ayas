@@ -23,6 +23,9 @@ allow = [
   "Zlib",
   # notify is published under the CC0 public-domain dedication.
   "CC0-1.0",
+  # clipboard-win and error-code (Windows-only deps of arboard) use the
+  # permissive Boost Software License 1.0.
+  "BSL-1.0",
 ]
 confidence-threshold = 0.9
 

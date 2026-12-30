@@ -11,14 +11,20 @@ mod host;
 /// Pure mapping from winit window events to Ayas events.
 pub mod input;
 mod platform;
+/// Application-level keyboard shortcut parsing and matching.
+pub mod shortcut;
 /// UTF-8 safe editable text buffer with selection and IME support.
 pub mod text_edit;
 
 pub use host::{Desktop, DesktopError, DesktopOptions, run, run_with_options};
-/// Desktop platform service implementation.
+/// Native desktop handles exposed through the platform service.
+pub use platform::DesktopHandles;
 pub use platform::DesktopPlatform;
+/// Validates URL schemes accepted by the desktop opener.
+pub use platform::validate_open_url;
 
 use ayas_core::{Event, Node};
+use shortcut::ShortcutBinding;
 
 /// Application contract for the desktop event and redraw loop.
 ///
@@ -31,6 +37,20 @@ pub trait DesktopApp: 'static {
     fn on_scene(&mut self, _scene: &ayas_scene::Scene) {}
     /// Receives mapped native input before the next redraw.
     fn on_event(&mut self, _event: &Event) {}
+    /// Receives the native platform service after host initialization.
+    fn on_platform(&mut self, _platform: DesktopPlatform) {}
+    /// Returns app-level keyboard shortcut bindings.
+    fn shortcuts(&self) -> Vec<ShortcutBinding> {
+        Vec::new()
+    }
+    /// Handles a matched app-level shortcut and reports whether it consumed the key.
+    fn on_shortcut(&mut self, _id: &str) -> bool {
+        false
+    }
+    /// Applies a value requested by an accessibility client.
+    fn on_node_value(&mut self, _node: ayas_scene::SceneNodeId, _value: &str) -> bool {
+        false
+    }
     /// Receives changes to keyboard focus.
     fn on_focus(&mut self, _focus: Option<ayas_scene::SceneNodeId>) {}
     /// Receives input targeted to a scene node, forwarding to `on_event` by default.

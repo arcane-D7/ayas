@@ -13,6 +13,7 @@ workspace = true
 [features]
 default = []
 window-tests = []
+platform-tests = []
 
 [dependencies]
 ayas-core = { path = "../ayas-core" }
@@ -23,6 +24,7 @@ ayas-style = { path = "../ayas-style" }
 accesskit = "0.25"
 accesskit_winit = { version = "0.34", default-features = false, features = ["rwh_06", "accesskit_unix", "async-io"] }
 winit = { version = "0.30", default-features = false, features = ["x11", "rwh_06"] }
+arboard = { version = "3", default-features = false }
 
 [[bin]]
 name = "window_smoke"
