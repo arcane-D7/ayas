@@ -25,6 +25,9 @@ ayas-assets = { path = "../ayas-assets" }
 ayas-mcp = { path = "../ayas-mcp" }
 ayas-router = { path = "../ayas-router" }
 
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading"] }
+
 [dev-dependencies]
 futures-util = "0.3"
 tokio-tungstenite = { version = "0.26", default-features = false, features = ["connect", "handshake"] }

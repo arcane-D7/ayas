@@ -89,17 +89,36 @@ fn remove_matching_lock(path: &Path, run_id: &str) {
     }
 }
 
+#[cfg(target_os = "linux")]
 fn process_alive(pid: u32) -> bool {
-    // Linux checks /proc. Other platforms fail closed and treat any owner as alive.
-    #[cfg(target_os = "linux")]
-    {
-        PathBuf::from("/proc").join(pid.to_string()).exists()
+    PathBuf::from("/proc").join(pid.to_string()).exists()
+}
+
+#[cfg(windows)]
+#[allow(unsafe_code)]
+fn process_alive(pid: u32) -> bool {
+    use windows_sys::Win32::Foundation::{CloseHandle, GetLastError};
+    use windows_sys::Win32::System::Threading::{
+        GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+
+    // SAFETY: OpenProcess returns either a null handle or an owned process handle.
+    // The successful handle is used only for querying its exit code and is closed once.
+    unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if handle.is_null() {
+            return GetLastError() == 5;
+        }
+        let mut code = 0;
+        let alive = GetExitCodeProcess(handle, &mut code) != 0 && code == 259;
+        CloseHandle(handle);
+        alive
     }
-    #[cfg(not(target_os = "linux"))]
-    {
-        let _ = pid;
-        true
-    }
+}
+
+#[cfg(not(any(target_os = "linux", windows)))]
+fn process_alive(_pid: u32) -> bool {
+    true
 }
 
 fn make_run_id() -> String {

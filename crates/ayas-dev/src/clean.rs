@@ -358,11 +358,12 @@ mod tests {
         .unwrap();
         assert_eq!(report.freed_bytes, 2);
         assert_eq!(report.removed_files, 1);
+        let needle = failed.display().to_string();
         assert!(
             report
                 .failures
                 .iter()
-                .any(|failure| failure.contains("target/a"))
+                .any(|failure| failure.contains(&needle))
         );
         assert!(failed.exists());
         let _ = fs::remove_dir_all(root);
