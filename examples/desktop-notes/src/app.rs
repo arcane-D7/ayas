@@ -1,11 +1,13 @@
 //! Native notes application state and desktop event routing.
 
+mod menu_ui;
+
 use crate::model::NoteStore;
 use ayas::{Node, prelude::*};
 use ayas_core::Event;
 use ayas_desktop::{DesktopApp, text_edit::TextEdit};
 use ayas_scene::{
-    Scene, SceneNode, SceneNodeId,
+    Scene, SceneNodeId,
     scroll::{clamp_scroll, content_extent, scroll_into_view},
 };
 use std::collections::HashMap;
@@ -28,6 +30,8 @@ pub struct NotesApp {
     scene: Option<Scene>,
     list_scroll: f32,
     platform: Option<Box<dyn ClipboardAccess>>,
+    menu_bar: ayas_desktop::menu::MenuBar,
+    menu_state: ayas_desktop::menu::MenuState,
 }
 trait ClipboardAccess {
     fn get(&self) -> Result<String, String>;
@@ -61,6 +65,8 @@ impl NotesApp {
             scene: None,
             list_scroll: 0.0,
             platform: None,
+            menu_bar: menu_ui::default_menu_bar(),
+            menu_state: ayas_desktop::menu::MenuState::default(),
         }
     }
     /// Adds a blank note and persists it.
@@ -179,7 +185,7 @@ impl NotesApp {
     }
     fn map_scene(&mut self, scene: &Scene) {
         self.ids.clear();
-        collect_ids(&scene.root, &mut self.ids);
+        menu_ui::collect_ids(&scene.root, &mut self.ids);
         self.scene = Some(scene.clone());
     }
     fn prepare_append_scroll(&mut self) {
@@ -270,18 +276,6 @@ fn edit_clipboard(edit: &mut TextEdit, action: &str, paste: Option<&str>) -> Cli
     }
 }
 
-fn collect_ids(node: &SceneNode, ids: &mut HashMap<String, SceneNodeId>) {
-    if let Some(key) = node.attrs.get("id") {
-        ids.insert(key.clone(), node.id);
-    }
-    if let Some(key) = node.attrs.get("data-note-id") {
-        ids.insert(format!("note-{key}"), node.id);
-    }
-    for child in &node.children {
-        collect_ids(child, ids);
-    }
-}
-
 impl DesktopApp for NotesApp {
     fn render(&mut self) -> Node {
         self.sync_edits();
@@ -313,7 +307,7 @@ impl DesktopApp for NotesApp {
             .last_error
             .clone()
             .unwrap_or_else(|| format!("{} notes", self.store.len()));
-        rsx! { <main class="flex h-full bg-[#f8fafc] text-[#0f172a]"><aside class="w-[260px] h-full bg-[#e2e8f0] p-3 gap-2 flex flex-col"><h1 class="text-lg font-bold">"Notes"</h1><button id="new-note" class="rounded bg-[#334155] text-[#ffffff] p-2">"New note"</button>{list}</aside><section class="flex-1 p-4 gap-3 flex flex-col"><input id="note-title" value={title} class="border rounded p-2"/><textarea id="note-body" class="flex-1 border rounded p-2">{body}</textarea><button id="delete-note" class="rounded bg-[#cbd5e1] p-2">"Delete note"</button><small>{status}</small></section></main> }
+        rsx! { <main class="flex h-full bg-[#f8fafc] text-[#0f172a]">{menu_ui::render_menu_bar(&self.menu_bar, &self.menu_state)}<div class="flex h-full"><aside class="w-[260px] h-full bg-[#e2e8f0] p-3 gap-2 flex flex-col"><h1 class="text-lg font-bold">"Notes"</h1><button id="new-note" class="rounded bg-[#334155] text-[#ffffff] p-2">"New note"</button>{list}</aside><section class="flex-1 p-4 gap-3 flex flex-col"><input id="note-title" value={title} class="border rounded p-2"/><textarea id="note-body" class="flex-1 border rounded p-2">{body}</textarea><button id="delete-note" class="rounded bg-[#cbd5e1] p-2">"Delete note"</button><small>{status}</small></section></div></main> }
     }
     fn on_scene(&mut self, scene: &Scene) {
         self.map_scene(scene);
@@ -354,7 +348,7 @@ impl DesktopApp for NotesApp {
         self.platform = Some(Box::new(platform));
     }
     fn shortcuts(&self) -> Vec<ayas_desktop::shortcut::ShortcutBinding> {
-        [
+        let mut bindings = [
             ("new-note", "ctrl+n"),
             ("copy", "ctrl+c"),
             ("cut", "ctrl+x"),
@@ -370,9 +364,14 @@ impl DesktopApp for NotesApp {
                     shortcut,
                 })
         })
-        .collect()
+        .collect::<Vec<_>>();
+        bindings.extend(self.menu_shortcuts());
+        bindings
     }
     fn on_shortcut(&mut self, id: &str) -> bool {
+        if self.handle_menu_shortcut(id) {
+            return true;
+        }
         if id == "new-note" {
             self.new_note();
             return true;
@@ -398,6 +397,9 @@ impl DesktopApp for NotesApp {
         };
     }
     fn on_node_event(&mut self, node: SceneNodeId, event: &Event) {
+        if menu_ui::route_menu_event(self, node, event) {
+            return;
+        }
         if let ayas_core::EventPayload::Scroll { dy, .. } = event.payload() {
             if self.node_id("note-list") == Some(node) {
                 self.set_scroll_by(*dy as f32);
@@ -459,6 +461,9 @@ impl DesktopApp for NotesApp {
         true
     }
     fn on_event(&mut self, event: &Event) {
+        if event.kind() == "pointerdown" && self.menu_state.is_open() {
+            self.menu_state.close();
+        }
         self.route_edit(event);
     }
 }

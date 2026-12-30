@@ -220,6 +220,33 @@ mod tests {
     use super::*;
 
     #[test]
+    fn lowers_absolute_position_and_inset_utilities_without_warnings() {
+        let engine = StyleEngine::new(Theme::default());
+        let classes = ["absolute", "left-0", "right-[12px]", "bottom-[25%]"]
+            .into_iter()
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+        let result = engine.compile_native(&classes);
+        assert!(result.unknown.is_empty());
+        assert!(result.unsupported.is_empty());
+        assert_eq!(result.style.position, Some(crate::Position::Absolute));
+        assert_eq!(result.style.inset[0], None);
+        assert_eq!(result.style.inset[1], Some(crate::Length::Px(12.0)));
+        assert_eq!(result.style.inset[2], Some(crate::Length::Percent(25.0)));
+        assert_eq!(result.style.inset[3], Some(crate::Length::Px(0.0)));
+    }
+
+    #[test]
+    fn lowers_inset_zero_and_full_positions() {
+        let engine = StyleEngine::new(Theme::default());
+        let fill = engine.compile_native(&["inset-0".into()]);
+        assert_eq!(fill.style.inset, [Some(crate::Length::Px(0.0)); 4]);
+        let full = engine.compile_native(&["relative".into(), "top-full".into()]);
+        assert_eq!(full.style.position, Some(crate::Position::Relative));
+        assert_eq!(full.style.inset[0], Some(crate::Length::Percent(100.0)));
+    }
+
+    #[test]
     fn splits_variants_outside_brackets() {
         assert_eq!(
             split_variants("md:hover:bg-primary"),

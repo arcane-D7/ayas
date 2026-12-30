@@ -8,6 +8,7 @@ type RuleFn = fn(&str, &Theme) -> Option<Decls>;
 
 const RULES: &[RuleFn] = &[
     simple,
+    positioned,
     overflow,
     text_size,
     font_weight,
@@ -119,6 +120,33 @@ const FONT_SIZES: &[(&str, &str, &str)] = &[
     ("4xl", "2.25rem", "2.5rem"),
     ("5xl", "3rem", "1"),
 ];
+
+fn positioned(base: &str, _theme: &Theme) -> Option<Decls> {
+    if base == "inset-0" {
+        return Some(
+            ["top", "right", "bottom", "left"]
+                .into_iter()
+                .map(|side| (side.to_owned(), "0px".to_owned()))
+                .collect(),
+        );
+    }
+    for (prefix, property) in [
+        ("top-", "top"),
+        ("right-", "right"),
+        ("bottom-", "bottom"),
+        ("left-", "left"),
+    ] {
+        if let Some(raw) = base.strip_prefix(prefix) {
+            let value = match raw {
+                "0" => "0px".to_owned(),
+                "full" => "100%".to_owned(),
+                _ => arbitrary(raw)?,
+            };
+            return one(property, value);
+        }
+    }
+    None
+}
 
 fn overflow(base: &str, _theme: &Theme) -> Option<Decls> {
     let value = match base {

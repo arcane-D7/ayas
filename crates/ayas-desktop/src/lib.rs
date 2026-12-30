@@ -10,6 +10,8 @@ pub mod focus;
 mod host;
 /// Pure mapping from winit window events to Ayas events.
 pub mod input;
+/// Pure menu models and keyboard/pointer state transitions.
+pub mod menu;
 /// Paint-only host decorations, which do not participate in layout or hit testing.
 pub mod overlay;
 mod platform;

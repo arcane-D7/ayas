@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use ayas_style::{
-    AlignItems, Display, Edges, FlexDirection, FlexWrap, JustifyContent, Length,
+    AlignItems, Display, Edges, FlexDirection, FlexWrap, JustifyContent, Length, Position,
     Style as NativeStyle,
 };
 use taffy::prelude::{
@@ -122,6 +122,11 @@ fn map_style(native: &NativeStyle) -> TaffyStyle {
         _ => TaffyDisplay::Block,
     };
     let mut style = TaffyStyle {
+        position: match native.position.unwrap_or(Position::Static) {
+            Position::Absolute => taffy::Position::Absolute,
+            _ => taffy::Position::Relative,
+        },
+        inset: inset_lpa(native.inset),
         display,
         gap: TaffySize {
             width: length(native.gap),
@@ -197,6 +202,20 @@ fn min_dimension(value: Option<Length>) -> LengthPercentageAuto {
         Some(Length::Auto) | None => auto(),
     }
 }
+fn inset_lpa(values: [Option<Length>; 4]) -> taffy::geometry::Rect<LengthPercentageAuto> {
+    let value = |entry| match entry {
+        Some(Length::Px(px_value)) => length(px_value),
+        Some(Length::Percent(percent_value)) => percent(percent_value / 100.0),
+        Some(Length::Auto) | None => auto(),
+    };
+    taffy::geometry::Rect {
+        top: value(values[0]),
+        right: value(values[1]),
+        bottom: value(values[2]),
+        left: value(values[3]),
+    }
+}
+
 fn edge_lp(v: Edges) -> taffy::geometry::Rect<LengthPercentage> {
     taffy::geometry::Rect {
         top: length(v.top),
@@ -396,6 +415,105 @@ mod tests {
     use crate::Size;
     use ayas_core::Node;
     use ayas_style::{StyleEngine, Theme};
+
+    fn rect_by_id(scene: &Scene, layout: &Layout, key: &str) -> Rect {
+        let id = scene
+            .root
+            .children
+            .iter()
+            .find(|node| node.attrs.get("id").is_some_and(|value| value == key))
+            .map(|node| node.id)
+            .unwrap_or(crate::SceneNodeId(0));
+        layout.get(id).unwrap_or_default()
+    }
+
+    #[test]
+    fn absolute_children_use_parent_insets_without_affecting_flow_or_hit_testing() {
+        let node = Node::element("main")
+            .attr_text("class", "flex flex-col")
+            .child(
+                Node::element("section")
+                    .attr_text("id", "parent")
+                    .attr_text("class", "relative w-[200px] h-[100px]")
+                    .child(
+                        Node::element("button")
+                            .attr_text("id", "dropdown")
+                            .attr_text(
+                                "class",
+                                "absolute top-full left-0 w-[40px] h-[20px] bg-[#ffffff]",
+                            )
+                            .build(),
+                    )
+                    .build(),
+            )
+            .child(
+                Node::element("div")
+                    .attr_text("id", "following")
+                    .attr_text("class", "ml-[100px] w-[10px] h-[10px]")
+                    .build(),
+            )
+            .build();
+        let scene = crate::build_scene(
+            &node,
+            &StyleEngine::new(Theme::default()),
+            Size {
+                width: 300.0,
+                height: 240.0,
+            },
+        );
+        let layout = layout_scene(&scene);
+        let parent = rect_by_id(&scene, &layout, "parent");
+        let popup_node = scene.root.children[0].children[0].id;
+        let popup = layout.get(popup_node).unwrap_or_default();
+        let following = rect_by_id(&scene, &layout, "following");
+        assert_eq!(
+            (popup.x, popup.y, popup.width, popup.height),
+            (parent.x, parent.bottom(), 40.0, 20.0)
+        );
+        assert_eq!(following.y, parent.bottom());
+        assert_eq!(
+            crate::interact::hit_test(
+                &scene,
+                &layout,
+                Point {
+                    x: popup.x + 2.0,
+                    y: popup.y + 2.0
+                }
+            ),
+            Some(popup_node)
+        );
+    }
+
+    #[test]
+    fn percent_insets_resolve_against_the_positioned_parent() {
+        let percent = Node::element("main")
+            .child(
+                Node::element("div")
+                    .attr_text("class", "relative w-[200px] h-[100px]")
+                    .child(
+                        Node::element("div")
+                            .attr_text("id", "percent")
+                            .attr_text("class", "absolute top-[50%] left-[25%] w-[10px] h-[10px]")
+                            .build(),
+                    )
+                    .build(),
+            )
+            .build();
+        let scene = crate::build_scene(
+            &percent,
+            &StyleEngine::new(Theme::default()),
+            Size {
+                width: 240.0,
+                height: 140.0,
+            },
+        );
+        let layout = layout_scene(&scene);
+        let child = layout
+            .get(scene.root.children[0].children[0].id)
+            .unwrap_or_default();
+        let parent = layout.get(scene.root.children[0].id).unwrap_or_default();
+        assert_eq!((child.x, child.y), (parent.x + 50.0, parent.y + 50.0));
+    }
 
     #[test]
     fn lays_out_a_padded_column_and_builds_positioned_text_ops() {

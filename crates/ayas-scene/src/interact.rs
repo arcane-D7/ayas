@@ -33,9 +33,7 @@ fn hit_node(
         y: rect.y - offset,
         ..rect
     };
-    if !visible.contains(point) {
-        return None;
-    }
+    let inside = visible.contains(point);
     let next_clip = if node.overflow_y == Overflow::Visible {
         clip
     } else {
@@ -59,7 +57,7 @@ fn hit_node(
             return Some(id);
         }
     }
-    Some(node.id)
+    if inside { Some(node.id) } else { None }
 }
 
 /// Return focusable nodes in positive-tabindex order then document order.

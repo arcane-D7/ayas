@@ -57,6 +57,16 @@ fn apply_layout(s: &mut Style, p: &str, v: &str) -> Result<bool, String> {
     if apply_overflow(s, p, v)? || apply_display(s, p, v)? || apply_flex(s, p, v)? {
         return Ok(true);
     }
+    if matches!(p, "top" | "right" | "bottom" | "left") {
+        let index = match p {
+            "top" => 0,
+            "right" => 1,
+            "bottom" => 2,
+            _ => 3,
+        };
+        s.inset[index] = Some(parse_length(v).ok_or_else(|| format!("unsupported value for {p}"))?);
+        return Ok(true);
+    }
     if matches!(p, "gap" | "row-gap" | "column-gap") {
         s.gap = px(v).ok_or_else(|| format!("unsupported value for {p}"))?;
         return Ok(true);

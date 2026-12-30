@@ -191,6 +191,8 @@ pub struct Style {
     pub display: Option<Display>,
     /// Positioning mode.
     pub position: Option<Position>,
+    /// CSS insets in top, right, bottom, left order.
+    pub inset: [Option<Length>; 4],
     /// Flex grow factor.
     pub flex_grow: Option<f32>,
     /// Flex main-axis direction.
