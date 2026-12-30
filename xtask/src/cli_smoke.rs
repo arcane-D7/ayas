@@ -468,7 +468,7 @@ fn run_in_temp(root: &Path, temp: &Path) -> Result<Vec<String>> {
         "ayas new hello created the template".to_owned(),
         format!("ayas dev served styled HTML ({checks})"),
         agent,
-        "SIGINT stopped the dev server and its app process".to_owned(),
+        "dev server and its app process stopped".to_owned(),
     ])
 }
 
@@ -497,11 +497,7 @@ fn verify_pages(addr: SocketAddr) -> Result<String, String> {
 }
 
 fn stop_dev(child: &mut Child) {
-    let _ = Command::new("kill")
-        .args(["-INT", &child.id().to_string()])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status();
+    crate::cli_smoke_process::send_stop_signal(child);
     let deadline = Instant::now() + Duration::from_secs(10);
     loop {
         match child.try_wait() {

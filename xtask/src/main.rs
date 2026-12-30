@@ -3,6 +3,7 @@
 mod check;
 mod ci;
 mod cli_smoke;
+mod cli_smoke_process;
 mod deps;
 mod islands;
 mod report;
