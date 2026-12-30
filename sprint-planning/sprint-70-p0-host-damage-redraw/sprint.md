@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | `sprint-planning/PLAN-M4.1.md`; M4 audit 2026-12-29 (item 5: host rebuilds and full-renders every event) |
 | **Depends On** | Sprint 69 |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 73e263e |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
