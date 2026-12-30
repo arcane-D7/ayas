@@ -35,7 +35,7 @@ pub fn app_binary(root: &Path, name: &str, release: bool) -> PathBuf {
     };
     target
         .join(if release { "release" } else { "debug" })
-        .join(name)
+        .join(format!("{name}{}", std::env::consts::EXE_SUFFIX))
 }
 
 #[cfg(test)]
@@ -48,6 +48,17 @@ mod tests {
             strip_verbatim_prefix(r"\\?\C:\repo\crates\ayas"),
             r"C:\repo\crates\ayas"
         );
+    }
+
+    #[test]
+    fn app_binary_uses_platform_executable_suffix_for_both_profiles() {
+        let root = Path::new("synthetic-project-root");
+        let expected_name = format!("hello{}", std::env::consts::EXE_SUFFIX);
+
+        for (release, profile) in [(false, "debug"), (true, "release")] {
+            let path = app_binary(root, "hello", release);
+            assert!(path.ends_with(Path::new(profile).join(&expected_name)));
+        }
     }
 
     #[test]
