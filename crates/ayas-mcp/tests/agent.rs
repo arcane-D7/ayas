@@ -134,7 +134,10 @@ fn agent_status_log_and_off_reflect_filesystem_state() {
     let status = agent::status(&root.0);
     assert!(status.contains("running: host=127.0.0.1"));
     assert!(status.contains("mcp_port=4567"));
+    #[cfg(unix)]
     assert!(status.contains("mode 600"));
+    #[cfg(not(unix))]
+    assert!(status.contains("token: present"));
     assert!(status.contains("audit entries: 1"));
     assert!(agent::log(&root.0).contains("get_routes"));
     agent::off(&root.0).unwrap();
