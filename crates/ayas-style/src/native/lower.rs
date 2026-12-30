@@ -54,7 +54,7 @@ pub(crate) fn apply(
 }
 
 fn apply_layout(s: &mut Style, p: &str, v: &str) -> Result<bool, String> {
-    if apply_display(s, p, v)? || apply_flex(s, p, v)? {
+    if apply_overflow(s, p, v)? || apply_display(s, p, v)? || apply_flex(s, p, v)? {
         return Ok(true);
     }
     if matches!(p, "gap" | "row-gap" | "column-gap") {
@@ -62,6 +62,19 @@ fn apply_layout(s: &mut Style, p: &str, v: &str) -> Result<bool, String> {
         return Ok(true);
     }
     Ok(false)
+}
+
+fn apply_overflow(s: &mut Style, p: &str, v: &str) -> Result<bool, String> {
+    if p != "overflow-y" {
+        return Ok(false);
+    }
+    s.overflow_y = Some(match v {
+        "visible" => Overflow::Visible,
+        "hidden" => Overflow::Hidden,
+        "scroll" => Overflow::Scroll,
+        _ => return Err(p.into()),
+    });
+    Ok(true)
 }
 
 fn apply_display(s: &mut Style, p: &str, v: &str) -> Result<bool, String> {
@@ -96,6 +109,12 @@ fn apply_display(s: &mut Style, p: &str, v: &str) -> Result<bool, String> {
 }
 fn apply_flex(s: &mut Style, p: &str, v: &str) -> Result<bool, String> {
     match p {
+        "flex-grow" => {
+            s.flex_grow = Some(
+                v.parse::<f32>()
+                    .map_err(|_| format!("unsupported value for {p}"))?,
+            )
+        }
         "flex-direction" => {
             s.flex_direction = Some(match v {
                 "row" => FlexDirection::Row,

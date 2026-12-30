@@ -171,13 +171,28 @@ pub enum TextTransform {
     Capitalize,
 }
 
+/// Vertical overflow behaviour.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Overflow {
+    /// Content extends visibly beyond its bounds.
+    Visible,
+    /// Content is clipped without scrolling.
+    Hidden,
+    /// Content is clipped and can be scrolled.
+    Scroll,
+}
+
 /// Native subset produced by lowering utility classes.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Style {
+    /// Vertical overflow behaviour, absent means visible.
+    pub overflow_y: Option<Overflow>,
     /// Display mode.
     pub display: Option<Display>,
     /// Positioning mode.
     pub position: Option<Position>,
+    /// Flex grow factor.
+    pub flex_grow: Option<f32>,
     /// Flex main-axis direction.
     pub flex_direction: Option<FlexDirection>,
     /// Flex wrapping mode.

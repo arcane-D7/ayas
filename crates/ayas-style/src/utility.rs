@@ -8,6 +8,7 @@ type RuleFn = fn(&str, &Theme) -> Option<Decls>;
 
 const RULES: &[RuleFn] = &[
     simple,
+    overflow,
     text_size,
     font_weight,
     font_family,
@@ -118,6 +119,17 @@ const FONT_SIZES: &[(&str, &str, &str)] = &[
     ("4xl", "2.25rem", "2.5rem"),
     ("5xl", "3rem", "1"),
 ];
+
+fn overflow(base: &str, _theme: &Theme) -> Option<Decls> {
+    let value = match base {
+        "overflow-hidden" => "hidden",
+        "overflow-visible" => "visible",
+        "overflow-y-auto" | "overflow-y-scroll" => return one("overflow-y", "scroll"),
+        "flex-1" => return one("flex-grow", "1"),
+        _ => return None,
+    };
+    one("overflow-y", value)
+}
 
 fn text_size(base: &str, _theme: &Theme) -> Option<Decls> {
     let raw = base.strip_prefix("text-")?;

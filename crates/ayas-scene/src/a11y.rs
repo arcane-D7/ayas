@@ -25,7 +25,7 @@ pub struct SceneA11yNode {
 
 /// Build an accessibility tree. Bounds require a prior `layout_scene` call.
 pub fn build_a11y_tree(scene: &Scene, layout: &Layout) -> SceneA11yNode {
-    build_node(&scene.root, layout).unwrap_or_else(|| SceneA11yNode {
+    build_node(&scene.root, layout, 0.0, None).unwrap_or_else(|| SceneA11yNode {
         id: scene.root.id,
         role: "generic".into(),
         name: String::new(),
@@ -37,15 +37,61 @@ pub fn build_a11y_tree(scene: &Scene, layout: &Layout) -> SceneA11yNode {
     })
 }
 
-fn build_node(node: &SceneNode, layout: &Layout) -> Option<SceneA11yNode> {
+fn build_node(
+    node: &SceneNode,
+    layout: &Layout,
+    offset: f32,
+    clip: Option<Rect>,
+) -> Option<SceneA11yNode> {
     if is_hidden(node) {
         return None;
     }
-    let mut children = Vec::new();
-    for child in &node.children {
-        if let Some(item) = build_node(child, layout) {
-            children.push(item);
-        }
+    let raw = layout.get(node.id).unwrap_or_default();
+    let shifted = Rect {
+        y: raw.y - offset,
+        ..raw
+    };
+    let bounds = clip.map_or(shifted, |clip_rect| {
+        shifted.intersection(clip_rect).unwrap_or(Rect {
+            x: clip_rect.x,
+            y: clip_rect.y,
+            width: 0.0,
+            height: 0.0,
+        })
+    });
+    let next_clip = if node.overflow_y == ayas_style::Overflow::Visible {
+        clip
+    } else {
+        Some(clip.map_or(shifted, |outer| {
+            outer.intersection(shifted).unwrap_or(Rect {
+                x: outer.x,
+                y: outer.y,
+                width: 0.0,
+                height: 0.0,
+            })
+        }))
+    };
+    let next_offset = offset
+        + if node.overflow_y == ayas_style::Overflow::Scroll {
+            node.scroll_offset
+        } else {
+            0.0
+        };
+    let children = node
+        .children
+        .iter()
+        .filter_map(|child| build_node(child, layout, next_offset, next_clip))
+        .collect();
+    build_semantics(node, bounds, children)
+}
+
+fn build_semantics(
+    node: &SceneNode,
+    bounds: Rect,
+    children: Vec<SceneA11yNode>,
+) -> Option<SceneA11yNode> {
+    if is_hidden(node) {
+        return None;
     }
     let tag = node.tag.as_deref().unwrap_or("generic");
     let role = role(node, tag);
@@ -80,7 +126,7 @@ fn build_node(node: &SceneNode, layout: &Layout) -> Option<SceneA11yNode> {
         role,
         name,
         value: node.attrs.get("value").cloned(),
-        bounds: layout.get(node.id).unwrap_or_default(),
+        bounds,
         focusable: focusable(node, tag),
         states,
         children,

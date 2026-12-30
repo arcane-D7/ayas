@@ -15,6 +15,8 @@ pub mod geometry;
 pub mod interact;
 /// Taffy layout and absolute scene bounds.
 pub mod layout;
+/// Scroll range, ancestor lookup, and visibility helpers.
+pub mod scroll;
 /// Scene text shaping and font catalog.
 pub mod text;
 /// Scene tree construction from core nodes.

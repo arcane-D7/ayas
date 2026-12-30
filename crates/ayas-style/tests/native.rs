@@ -110,6 +110,24 @@ fn assert_native_values(result: &ayas_style::NativeCompiled) {
 }
 
 #[test]
+fn lowers_native_overflow_utilities_without_warnings() {
+    let engine = StyleEngine::new(Theme::new());
+    let compiled = engine.compile_native(&[
+        "h-[200px]".into(),
+        "overflow-y-auto".into(),
+        "flex-1".into(),
+    ]);
+    assert_eq!(compiled.style.height, Some(Length::Px(200.0)));
+    assert_eq!(
+        compiled.style.overflow_y,
+        Some(ayas_style::Overflow::Scroll)
+    );
+    assert_eq!(compiled.style.flex_grow, Some(1.0));
+    assert!(compiled.unknown.is_empty());
+    assert!(compiled.warnings().is_empty());
+}
+
+#[test]
 fn style_edges_and_corners_default_to_zero() {
     let style = ayas_style::Style::default();
     assert_eq!(style.padding.top, 0.0);

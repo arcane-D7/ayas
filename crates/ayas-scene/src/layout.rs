@@ -134,6 +134,7 @@ fn map_style(native: &NativeStyle) -> TaffyStyle {
             width: dimension(native.width),
             height: dimension(native.height),
         },
+        flex_grow: native.flex_grow.unwrap_or(0.0),
         min_size: TaffySize {
             width: min_dimension(native.min_width),
             height: min_dimension(native.min_height),
@@ -277,7 +278,7 @@ fn collect_layout(
 pub fn build_display_list(scene: &Scene, layout: &Layout) -> DisplayList {
     let mut list = DisplayList::default();
     let mut text_engine = crate::text::TextEngine::default();
-    paint_node(&scene.root, layout, &mut list, &mut text_engine);
+    paint_node(&scene.root, layout, &mut list, &mut text_engine, 0.0);
     list
 }
 
@@ -286,16 +287,38 @@ fn paint_node(
     layout: &Layout,
     list: &mut DisplayList,
     text_engine: &mut crate::text::TextEngine,
+    offset: f32,
 ) {
     let Some(rect) = layout.get(node.id) else {
         return;
     };
-    paint_box(node, rect, list);
+    let visible_rect = Rect {
+        y: rect.y - offset,
+        ..rect
+    };
+    paint_box(node, visible_rect, list);
     if let Some(text) = &node.text {
-        paint_text(node, rect, text, list, text_engine);
+        paint_text(node, visible_rect, text, list, text_engine);
     }
+    let mut children = Vec::new();
+    let child_offset = offset
+        + if node.overflow_y == ayas_style::Overflow::Scroll {
+            node.scroll_offset
+        } else {
+            0.0
+        };
     for child in &node.children {
-        paint_node(child, layout, list, text_engine);
+        let mut nested = DisplayList::default();
+        paint_node(child, layout, &mut nested, text_engine, child_offset);
+        children.extend(nested.ops);
+    }
+    if node.overflow_y != ayas_style::Overflow::Visible && !children.is_empty() {
+        list.ops.push(Op::Clip {
+            rect: visible_rect,
+            children,
+        });
+    } else {
+        list.ops.extend(children);
     }
 }
 

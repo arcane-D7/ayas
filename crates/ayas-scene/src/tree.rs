@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use ayas_core::{Node, NodeData};
-use ayas_style::{Display, Style, StyleEngine};
+use ayas_style::{Display, Overflow, Style, StyleEngine};
 
 use crate::{SceneNodeId, Size};
 
@@ -24,6 +24,10 @@ pub struct SceneNode {
     pub attrs: BTreeMap<String, String>,
     /// Resolved native style.
     pub style: Style,
+    /// Vertical scroll offset in logical pixels.
+    pub scroll_offset: f32,
+    /// Effective vertical overflow mode.
+    pub overflow_y: Overflow,
     /// Child scene nodes.
     pub children: Vec<SceneNode>,
 }
@@ -57,6 +61,8 @@ pub fn build_scene(node: &Node, engine: &StyleEngine, viewport: Size) -> Scene {
             text: None,
             attrs: BTreeMap::new(),
             style: Style::default(),
+            scroll_offset: 0.0,
+            overflow_y: Overflow::Visible,
             children: roots,
         }
     };
@@ -96,41 +102,62 @@ impl Builder<'_> {
                 attrs,
                 children,
                 ..
-            } => {
-                if is_head_only(tag) {
-                    return Vec::new();
-                }
-                let mut classes = Vec::new();
-                let mut scene_attrs = BTreeMap::new();
-                for attr in attrs {
-                    let value = attr.value.resolve_text();
-                    if let Some(value) = &value {
-                        scene_attrs.insert(attr.name.to_owned(), value.to_string());
-                    }
-                    if attr.name == "class" {
-                        if let Some(value) = value {
-                            classes.extend(value.split_whitespace().map(str::to_owned));
-                        }
-                    } else if attr.name == "style" {
-                        self.warnings
-                            .insert(format!("inline style ignored on <{tag}>"));
-                    }
-                }
-                let style = self.resolve_classes(&classes, tag);
-                let id = self.allocate();
-                let children = children
-                    .iter()
-                    .flat_map(|child| self.visit(child))
-                    .collect();
-                vec![SceneNode {
-                    id,
-                    tag: Some((*tag).to_owned()),
-                    text: None,
-                    attrs: scene_attrs,
-                    style,
-                    children,
-                }]
+            } => self.visit_element(tag, attrs, children),
+        }
+    }
+
+    fn visit_element(
+        &mut self,
+        tag: &str,
+        attrs: &[ayas_core::Attr],
+        children: &[Node],
+    ) -> Vec<SceneNode> {
+        if is_head_only(tag) {
+            return Vec::new();
+        }
+        let mut classes = Vec::new();
+        let mut scene_attrs = BTreeMap::new();
+        for attr in attrs {
+            self.read_attribute(attr, tag, &mut classes, &mut scene_attrs);
+        }
+        let style = self.resolve_classes(&classes, tag);
+        let scroll_offset = scroll_offset(&style, &scene_attrs);
+        let overflow_y = style.overflow_y.unwrap_or(Overflow::Visible);
+        let id = self.allocate();
+        let children = children
+            .iter()
+            .flat_map(|child| self.visit(child))
+            .collect();
+        vec![SceneNode {
+            id,
+            tag: Some(tag.to_owned()),
+            text: None,
+            attrs: scene_attrs,
+            style,
+            scroll_offset,
+            overflow_y,
+            children,
+        }]
+    }
+
+    fn read_attribute(
+        &mut self,
+        attr: &ayas_core::Attr,
+        tag: &str,
+        classes: &mut Vec<String>,
+        attrs: &mut BTreeMap<String, String>,
+    ) {
+        let value = attr.value.resolve_text();
+        if let Some(value) = &value {
+            attrs.insert(attr.name.to_owned(), value.to_string());
+        }
+        if attr.name == "class" {
+            if let Some(value) = value {
+                classes.extend(value.split_whitespace().map(str::to_owned));
             }
+        } else if attr.name == "style" {
+            self.warnings
+                .insert(format!("inline style ignored on <{tag}>"));
         }
     }
 
@@ -141,6 +168,8 @@ impl Builder<'_> {
             text: Some(text),
             attrs: BTreeMap::new(),
             style: Style::default(),
+            scroll_offset: 0.0,
+            overflow_y: Overflow::Visible,
             children: Vec::new(),
         }
     }
@@ -167,6 +196,18 @@ impl Builder<'_> {
         }
         style
     }
+}
+
+fn scroll_offset(style: &Style, attrs: &BTreeMap<String, String>) -> f32 {
+    if style.overflow_y != Some(Overflow::Scroll) {
+        return 0.0;
+    }
+    attrs
+        .get("scroll-top")
+        .or_else(|| attrs.get("data-scroll-top"))
+        .and_then(|value| value.parse::<f32>().ok())
+        .filter(|value| value.is_finite() && *value >= 0.0)
+        .unwrap_or(0.0)
 }
 
 fn is_head_only(tag: &str) -> bool {

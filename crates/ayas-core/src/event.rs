@@ -34,6 +34,17 @@ pub enum EventPayload {
         /// Modifier keys held during the event.
         modifiers: Modifiers,
     },
+    /// Wheel or trackpad scroll at a logical window position. Positive `dy` scrolls down.
+    Scroll {
+        /// Cursor x position in logical window coordinates.
+        x: f64,
+        /// Cursor y position in logical window coordinates.
+        y: f64,
+        /// Horizontal scroll distance in logical pixels.
+        dx: f64,
+        /// Vertical scroll distance in logical pixels, positive toward content end.
+        dy: f64,
+    },
     /// Pointer coordinates and button.
     Pointer {
         /// Horizontal client coordinate.

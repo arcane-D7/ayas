@@ -19,7 +19,12 @@ use winit::{
 };
 
 use crate::{DesktopApp, input::InputMapper};
-
+#[path = "host_helpers.rs"]
+mod host_helpers;
+use host_helpers::{
+    AccessibilityAction, accessibility_action_kind, accessibility_bus_available, dispatch_scroll,
+    find_a11y,
+};
 #[derive(Debug)]
 enum HostEvent {
     Accessibility(accesskit_winit::Event),
@@ -280,6 +285,9 @@ impl<A: DesktopApp> Desktop<A> {
     }
 
     fn dispatch_event(&mut self, event: &ayas_core::Event) {
+        if dispatch_scroll(&mut self.app, &self.scene, &self.layout, event) {
+            return;
+        }
         if let (Some(scene), Some(layout), ayas_core::EventPayload::Pointer { x, y, .. }) =
             (&self.scene, &self.layout, event.payload())
         {
@@ -420,52 +428,12 @@ fn publish_accessibility(
         adapter.update_if_active(|| update);
     }
 }
-fn accessibility_bus_available() -> bool {
-    #[cfg(target_os = "linux")]
-    {
-        std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_some()
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        true
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum AccessibilityAction {
-    Focus,
-    Click,
-    SetValue(String),
-}
-fn accessibility_action_kind(
-    action: accesskit::Action,
-    data: Option<accesskit::ActionData>,
-) -> Option<AccessibilityAction> {
-    match action {
-        accesskit::Action::Focus => Some(AccessibilityAction::Focus),
-        accesskit::Action::Click => Some(AccessibilityAction::Click),
-        accesskit::Action::SetValue => match data {
-            Some(accesskit::ActionData::Value(value)) => {
-                Some(AccessibilityAction::SetValue(value.into()))
-            }
-            _ => None,
-        },
-        _ => None,
-    }
-}
 fn window_theme(window: &Window) -> ayas_platform::ThemeMode {
     if window.theme() == Some(winit::window::Theme::Dark) {
         ayas_platform::ThemeMode::Dark
     } else {
         ayas_platform::ThemeMode::Light
     }
-}
-
-fn find_a11y(node: &SceneA11yNode, id: ayas_scene::SceneNodeId) -> Option<&SceneA11yNode> {
-    if node.id == id {
-        return Some(node);
-    }
-    node.children.iter().find_map(|child| find_a11y(child, id))
 }
 
 impl<A: DesktopApp> ApplicationHandler<HostEvent> for Desktop<A> {

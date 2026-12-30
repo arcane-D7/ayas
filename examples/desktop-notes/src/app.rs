@@ -4,7 +4,10 @@ use crate::model::NoteStore;
 use ayas::{Node, prelude::*};
 use ayas_core::Event;
 use ayas_desktop::{DesktopApp, text_edit::TextEdit};
-use ayas_scene::{Scene, SceneNode, SceneNodeId};
+use ayas_scene::{
+    Scene, SceneNode, SceneNodeId,
+    scroll::{clamp_scroll, content_extent, scroll_into_view},
+};
 use std::collections::HashMap;
 
 /// The two editable note fields.
@@ -22,6 +25,8 @@ pub struct NotesApp {
     ids: HashMap<String, SceneNodeId>,
     focused: Option<Field>,
     layout: Option<ayas_scene::Layout>,
+    scene: Option<Scene>,
+    list_scroll: f32,
     platform: Option<Box<dyn ClipboardAccess>>,
 }
 trait ClipboardAccess {
@@ -53,11 +58,14 @@ impl NotesApp {
             ids: HashMap::new(),
             focused: None,
             layout: None,
+            scene: None,
+            list_scroll: 0.0,
             platform: None,
         }
     }
     /// Adds a blank note and persists it.
     pub fn new_note(&mut self) {
+        self.prepare_append_scroll();
         let id = self.store.add("Untitled note");
         self.sync_edits();
         self.persist();
@@ -172,6 +180,54 @@ impl NotesApp {
     fn map_scene(&mut self, scene: &Scene) {
         self.ids.clear();
         collect_ids(&scene.root, &mut self.ids);
+        self.scene = Some(scene.clone());
+    }
+    fn prepare_append_scroll(&mut self) {
+        let (Some(scene), Some(layout), Some(container), Some(last)) = (
+            &self.scene,
+            &self.layout,
+            self.node_id("note-list"),
+            self.store.notes.last(),
+        ) else {
+            return;
+        };
+        let (_, _, max_offset) = content_extent(scene, layout, container);
+        let row_height = self
+            .node_id(&format!("note-{}", last.id))
+            .and_then(|id| layout.get(id))
+            .map(|rect| rect.height)
+            .unwrap_or(40.0);
+        self.list_scroll = max_offset + row_height + 8.0;
+    }
+
+    fn set_scroll_by(&mut self, dy: f32) {
+        let (Some(scene), Some(layout), Some(container)) =
+            (&self.scene, &self.layout, self.node_id("note-list"))
+        else {
+            return;
+        };
+        let (_, _, max_offset) = content_extent(scene, layout, container);
+        self.list_scroll = clamp_scroll(self.list_scroll + dy, max_offset);
+    }
+    fn ensure_visible(&mut self, item: SceneNodeId) {
+        let (Some(layout), Some(container)) = (&self.layout, self.node_id("note-list")) else {
+            return;
+        };
+        let (Some(view), Some(rect)) = (layout.get(container), layout.get(item)) else {
+            return;
+        };
+        let max_offset = self
+            .scene
+            .as_ref()
+            .map(|scene| content_extent(scene, layout, container).2)
+            .unwrap_or(0.0);
+        self.list_scroll = scroll_into_view(
+            self.list_scroll,
+            max_offset,
+            view.height,
+            rect.y - view.y,
+            rect.bottom() - view.y,
+        );
     }
 }
 struct ClipboardResult {
@@ -230,6 +286,19 @@ impl DesktopApp for NotesApp {
     fn render(&mut self) -> Node {
         self.sync_edits();
         let notes = self.store.notes.iter().map(|note| { let selected = self.store.selected == Some(note.id); let style = if selected { "bg-[#cbd5e1] rounded p-2" } else { "bg-[#e2e8f0] rounded p-2" }; rsx! { <button id={format!("note-{}", note.id)} data-note-id={note.id.to_string()} class={style}>{note.title.clone()}</button> } }).collect::<Vec<_>>();
+        let list = notes
+            .into_iter()
+            .fold(
+                Node::element("div")
+                    .attr_text("id", "note-list")
+                    .attr_text(
+                        "class",
+                        "flex-1 h-[460px] overflow-y-auto gap-2 flex flex-col",
+                    )
+                    .attr_text("scroll-top", self.list_scroll.to_string()),
+                |container, note| container.child(note),
+            )
+            .build();
         let selected = self.store.selected_note().cloned();
         let title = selected
             .as_ref()
@@ -244,13 +313,20 @@ impl DesktopApp for NotesApp {
             .last_error
             .clone()
             .unwrap_or_else(|| format!("{} notes", self.store.len()));
-        rsx! { <main class="flex h-full bg-[#f8fafc] text-[#0f172a]"><aside class="w-[260px] bg-[#e2e8f0] p-3 gap-2 flex flex-col"><h1 class="text-lg font-bold">"Notes"</h1><button id="new-note" class="rounded bg-[#334155] text-[#ffffff] p-2">"New note"</button>{notes}</aside><section class="flex-1 p-4 gap-3 flex flex-col"><input id="note-title" value={title} class="border rounded p-2"/><textarea id="note-body" class="flex-1 border rounded p-2">{body}</textarea><button id="delete-note" class="rounded bg-[#cbd5e1] p-2">"Delete note"</button><small>{status}</small></section></main> }
+        rsx! { <main class="flex h-full bg-[#f8fafc] text-[#0f172a]"><aside class="w-[260px] h-full bg-[#e2e8f0] p-3 gap-2 flex flex-col"><h1 class="text-lg font-bold">"Notes"</h1><button id="new-note" class="rounded bg-[#334155] text-[#ffffff] p-2">"New note"</button>{list}</aside><section class="flex-1 p-4 gap-3 flex flex-col"><input id="note-title" value={title} class="border rounded p-2"/><textarea id="note-body" class="flex-1 border rounded p-2">{body}</textarea><button id="delete-note" class="rounded bg-[#cbd5e1] p-2">"Delete note"</button><small>{status}</small></section></main> }
     }
     fn on_scene(&mut self, scene: &Scene) {
         self.map_scene(scene);
     }
     fn on_layout(&mut self, _scene: &Scene, layout: &ayas_scene::Layout) {
         self.layout = Some(layout.clone());
+        if let Some(id) = self
+            .store
+            .selected
+            .and_then(|id| self.node_id(&format!("note-{id}")))
+        {
+            self.ensure_visible(id);
+        }
     }
     fn decorations(&self) -> Vec<ayas_scene::Decoration> {
         let (Some(field), Some(id), Some(layout), Some(note_id)) = (
@@ -304,6 +380,15 @@ impl DesktopApp for NotesApp {
         self.apply_clipboard(id)
     }
     fn on_focus(&mut self, focus: Option<SceneNodeId>) {
+        if let Some(id) = focus {
+            let is_note = self
+                .ids
+                .iter()
+                .any(|(key, value)| key.starts_with("note-") && *value == id);
+            if is_note {
+                self.ensure_visible(id);
+            }
+        }
         self.focused = if focus == self.node_id("note-title") {
             Some(Field::Title)
         } else if focus == self.node_id("note-body") {
@@ -313,6 +398,12 @@ impl DesktopApp for NotesApp {
         };
     }
     fn on_node_event(&mut self, node: SceneNodeId, event: &Event) {
+        if let ayas_core::EventPayload::Scroll { dy, .. } = event.payload() {
+            if self.node_id("note-list") == Some(node) {
+                self.set_scroll_by(*dy as f32);
+            }
+            return;
+        }
         if event.kind() == "click" && self.node_id("new-note") == Some(node) {
             self.new_note();
             return;
@@ -329,6 +420,9 @@ impl DesktopApp for NotesApp {
                 {
                     self.store.select(note_id);
                     self.sync_edits();
+                    if let Some(selected) = self.node_id(&format!("note-{note_id}")) {
+                        self.ensure_visible(selected);
+                    }
                     return;
                 }
             }
@@ -385,6 +479,9 @@ mod tests {
             Ok(())
         }
     }
+
+    #[path = "scroll_tests.rs"]
+    mod scroll_tests;
 
     #[allow(
         clippy::expect_used,

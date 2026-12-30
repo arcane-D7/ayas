@@ -1,7 +1,7 @@
 //! Winit event conversion kept independent of window creation for host tests.
 
 use ayas_core::{Event, EventPayload, Modifiers};
-use winit::event::{ElementState, Ime, MouseButton, WindowEvent};
+use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::keyboard::{Key, ModifiersState, NamedKey, PhysicalKey};
 
 /// Maps native input events while retaining cursor and modifier state.
@@ -18,6 +18,18 @@ impl InputMapper {
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor = (position.x, position.y);
                 Some(pointer_event("pointermove", self.cursor, -1))
+            }
+            WindowEvent::MouseWheel { delta, .. } => {
+                let (dx, dy) = wheel_delta(delta);
+                Some(Event::with_payload(
+                    "scroll",
+                    EventPayload::Scroll {
+                        x: self.cursor.0,
+                        y: self.cursor.1,
+                        dx,
+                        dy,
+                    },
+                ))
             }
             WindowEvent::MouseInput { state, button, .. } => {
                 let kind = if *state == ElementState::Pressed {
@@ -44,6 +56,14 @@ impl InputMapper {
             )),
             _ => None,
         }
+    }
+}
+
+/// Convert wheel deltas to logical pixels. Pixel deltas follow winit's platform convention.
+pub fn wheel_delta(delta: &MouseScrollDelta) -> (f64, f64) {
+    match delta {
+        MouseScrollDelta::LineDelta(x, y) => (-f64::from(*x) * 40.0, -f64::from(*y) * 40.0),
+        MouseScrollDelta::PixelDelta(position) => (position.x, position.y),
     }
 }
 
@@ -120,6 +140,19 @@ fn logical_key(key: &Key) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wheel_delta_maps_line_and_pixel_signs() {
+        assert_eq!(
+            wheel_delta(&MouseScrollDelta::LineDelta(2.0, -3.0)),
+            (-80.0, 120.0)
+        );
+        let pixels = winit::dpi::PhysicalPosition::new(-7.0, 11.0);
+        assert_eq!(
+            wheel_delta(&MouseScrollDelta::PixelDelta(pixels)),
+            (-7.0, 11.0)
+        );
+    }
 
     #[test]
     fn physical_scaling_rounds_and_clamps() {

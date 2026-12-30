@@ -1,5 +1,6 @@
 //! Hit testing and keyboard focus traversal.
-use crate::{Layout, Point, Scene, SceneNode, SceneNodeId};
+use crate::{Layout, Point, Rect, Scene, SceneNode, SceneNodeId};
+use ayas_style::Overflow;
 
 /// Return the deepest last-painted visible node containing `point`.
 /// Outside the viewport returns `None`; empty space inside root returns root.
@@ -11,15 +12,50 @@ pub fn hit_test(scene: &Scene, layout: &Layout, point: Point) -> Option<SceneNod
     {
         return None;
     }
-    hit_node(&scene.root, layout, point).or(Some(scene.root.id))
+    hit_node(&scene.root, layout, point, 0.0, None).or(Some(scene.root.id))
 }
-fn hit_node(node: &SceneNode, layout: &Layout, point: Point) -> Option<SceneNodeId> {
+fn hit_node(
+    node: &SceneNode,
+    layout: &Layout,
+    point: Point,
+    offset: f32,
+    clip: Option<Rect>,
+) -> Option<SceneNodeId> {
     let rect = layout.get(node.id)?;
-    if hidden(node) || node.text.is_some() || rect.area() <= 0.0 || !rect.contains(point) {
+    if clip.is_some_and(|bounds| !bounds.contains(point))
+        || hidden(node)
+        || node.text.is_some()
+        || rect.area() <= 0.0
+    {
         return None;
     }
+    let visible = Rect {
+        y: rect.y - offset,
+        ..rect
+    };
+    if !visible.contains(point) {
+        return None;
+    }
+    let next_clip = if node.overflow_y == Overflow::Visible {
+        clip
+    } else {
+        Some(clip.map_or(visible, |outer| {
+            outer.intersection(visible).unwrap_or(Rect {
+                x: outer.x,
+                y: outer.y,
+                width: 0.0,
+                height: 0.0,
+            })
+        }))
+    };
+    let next_offset = offset
+        + if node.overflow_y == Overflow::Scroll {
+            node.scroll_offset
+        } else {
+            0.0
+        };
     for child in node.children.iter().rev() {
-        if let Some(id) = hit_node(child, layout, point) {
+        if let Some(id) = hit_node(child, layout, point, next_offset, next_clip) {
             return Some(id);
         }
     }

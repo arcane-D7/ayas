@@ -72,6 +72,67 @@ fn accessibility_roles_and_bounds_are_derived_from_scene() {
     assert!(!section.children[0].focusable);
 }
 
+fn scroll_fixture() -> (ayas_scene::Scene, ayas_scene::Layout) {
+    let list = Node::element("div")
+        .attr_text("class", "h-[100px] overflow-y-auto")
+        .attr_text("scroll-top", "50")
+        .child(
+            Node::element("div")
+                .attr_text("class", "h-[80px] bg-[#ffffff]")
+                .build(),
+        )
+        .child(
+            Node::element("div")
+                .attr_text("class", "h-[80px] bg-[#ffffff]")
+                .build(),
+        )
+        .child(
+            Node::element("div")
+                .attr_text("class", "h-[80px] bg-[#ffffff]")
+                .build(),
+        )
+        .build();
+    build(&Node::element("main").child(list).build())
+}
+
+#[test]
+fn scroll_container_clips_paint_and_hits_shifted_children() {
+    let (scene, layout) = scroll_fixture();
+    let container = &scene.root.children[0];
+    let has_clip = ayas_scene::build_display_list(&scene, &layout).ops.iter().any(|op| matches!(op, ayas_scene::Op::Clip { rect, children } if rect.height == 100.0 && children.iter().any(|item| matches!(item, ayas_scene::Op::Rect { rect, .. } if rect.y == 30.0))));
+    assert!(has_clip);
+    assert_eq!(
+        hit_test(&scene, &layout, Point { x: 10.0, y: 40.0 }),
+        Some(container.children[1].id)
+    );
+    assert_eq!(
+        hit_test(&scene, &layout, Point { x: 10.0, y: 110.0 }),
+        Some(scene.root.id)
+    );
+}
+
+#[test]
+fn scrolled_accessibility_bounds_and_helpers_are_clamped() {
+    let (scene, layout) = scroll_fixture();
+    let container = &scene.root.children[0];
+    assert_eq!(container.scroll_offset, 50.0);
+    let (_, viewport, max_offset) =
+        ayas_scene::scroll::content_extent(&scene, &layout, container.id);
+    assert_eq!((viewport, max_offset), (100.0, 140.0));
+    assert_eq!(
+        ayas_scene::scroll::scroll_ancestor(&scene, container.children[1].id),
+        Some(container.id)
+    );
+    let a11y = build_a11y_tree(&scene, &layout);
+    assert_eq!(
+        (
+            a11y.children[0].children[1].bounds.y,
+            a11y.children[0].children[1].bounds.height
+        ),
+        (30.0, 70.0)
+    );
+}
+
 #[test]
 fn aria_label_overrides_text_and_hidden_subtrees_are_excluded() {
     let (scene, layout) = build(&card_node());
