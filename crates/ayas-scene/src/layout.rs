@@ -509,6 +509,15 @@ mod tests {
                 if text_preview == "A measured line of text" && !glyphs.is_empty()
                     && layout.fonts.fonts.iter().any(|entry| entry.id == *font))
         ));
+        let text_node = &scene.root.children[0].children[0];
+        assert!(
+            layout
+                .rects
+                .iter()
+                .any(|(id, rect)| { *id == text_node.id && rect.width > 0.0 && rect.height > 0.0 })
+        );
+        // Rect snapshot is anchored to Linux DejaVu font metrics.
+        #[cfg(target_os = "linux")]
         insta::assert_debug_snapshot!(layout.rects);
     }
 }
