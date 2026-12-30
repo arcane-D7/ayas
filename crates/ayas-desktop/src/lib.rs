@@ -37,6 +37,10 @@ use shortcut::ShortcutBinding;
 pub trait DesktopApp: 'static {
     /// Produces the current root node for layout and rendering.
     fn render(&mut self) -> Node;
+    /// Receives statistics for the work that produced each presented frame.
+    /// Cached presentations report `damage_rects = 0` and `full_redraw = false`;
+    /// their layer counters are zero because no render work was performed.
+    fn on_frame_stats(&mut self, _stats: &ayas_gpu::RenderStats) {}
     /// Receives the resolved scene after each render, for mapping app ids to scene ids.
     fn on_scene(&mut self, _scene: &ayas_scene::Scene) {}
     /// Receives the resolved scene and layout before app decorations are collected.

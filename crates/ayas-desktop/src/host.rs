@@ -2,7 +2,12 @@
 
 use std::{error::Error, fmt, panic::AssertUnwindSafe, sync::Arc};
 
-use ayas_gpu::{GpuError, Renderer, SurfaceContext};
+use ayas_gpu::{FrameTarget, GpuError, Renderer, SurfaceContext};
+use host_render::{SurfaceRender, render_surface};
+#[path = "host_damage.rs"]
+mod host_damage;
+#[path = "host_render.rs"]
+mod host_render;
 use ayas_scene::{
     Layout, Point, Scene, Size,
     a11y::{SceneA11yNode, build_a11y_tree},
@@ -93,6 +98,9 @@ pub struct Desktop<A: DesktopApp> {
     window: Option<Arc<Window>>,
     surface: Option<SurfaceContext>,
     renderer: Option<Renderer>,
+    frame: Option<FrameTarget>,
+    frame_size: (u32, u32),
+    last_list: Option<ayas_scene::DisplayList>,
     input: InputMapper,
     focus: crate::focus::FocusManager,
     scene: Option<Scene>,
@@ -116,6 +124,9 @@ impl<A: DesktopApp> Desktop<A> {
             window: None,
             surface: None,
             renderer: None,
+            frame: None,
+            frame_size: (0, 0),
+            last_list: None,
             input: InputMapper::default(),
             focus: crate::focus::FocusManager::new(),
             scene: None,
@@ -205,10 +216,7 @@ impl<A: DesktopApp> Desktop<A> {
     }
 
     fn redraw(&mut self, event_loop: &ActiveEventLoop) {
-        let Some(window) = self.window.as_ref() else {
-            return;
-        };
-        let (Some(surface), Some(renderer)) = (&mut self.surface, &mut self.renderer) else {
+        let Some(window) = self.window.clone() else {
             return;
         };
         let size = window.inner_size();
@@ -217,6 +225,48 @@ impl<A: DesktopApp> Desktop<A> {
             width: size.width as f32 / scale as f32,
             height: size.height as f32 / scale as f32,
         };
+        let (list, layout) = self.build_redraw_content(logical, scale);
+        let (Some(surface), Some(renderer)) = (&mut self.surface, &mut self.renderer) else {
+            return;
+        };
+        match render_surface(
+            surface,
+            renderer,
+            &mut self.frame,
+            &mut self.frame_size,
+            SurfaceRender {
+                size,
+                scale: scale as f32,
+                list: &list,
+                previous: self.last_list.as_ref(),
+                layout: &layout,
+            },
+        ) {
+            Ok(stats) => {
+                self.last_list = Some(list);
+                self.app.on_frame_stats(&stats);
+                self.frames = self.frames.saturating_add(1);
+                if self.frame_limit_reached() {
+                    event_loop.exit();
+                } else if self.options.max_frames.is_some() {
+                    window.request_redraw();
+                }
+            }
+            Err(GpuError::Surface(message)) if message.contains("reconfigured") => {
+                window.request_redraw()
+            }
+            Err(error) => {
+                self.error = Some(error.into());
+                event_loop.exit();
+            }
+        }
+    }
+
+    fn build_redraw_content(
+        &mut self,
+        logical: Size,
+        scale: f64,
+    ) -> (ayas_scene::DisplayList, Layout) {
         let (scene, layout, mut list, a11y) = build_scene_data(&self.app.render(), logical);
         self.app.on_scene(&scene);
         self.app.on_layout(&scene, &layout);
@@ -235,23 +285,7 @@ impl<A: DesktopApp> Desktop<A> {
             scale,
             self.focus.focused(),
         );
-        match render_surface(surface, renderer, size, &list, &layout) {
-            Ok(()) => {
-                self.frames = self.frames.saturating_add(1);
-                if self.frame_limit_reached() {
-                    event_loop.exit();
-                } else if self.options.max_frames.is_some() {
-                    window.request_redraw();
-                }
-            }
-            Err(GpuError::Surface(message)) if message.contains("reconfigured") => {
-                window.request_redraw()
-            }
-            Err(error) => {
-                self.error = Some(error.into());
-                event_loop.exit();
-            }
-        }
+        (list, layout)
     }
 
     fn accessibility_action(&mut self, request: accesskit::ActionRequest) {
@@ -374,33 +408,6 @@ impl<A: DesktopApp> Desktop<A> {
     }
 }
 
-fn render_surface(
-    surface: &mut SurfaceContext,
-    renderer: &mut Renderer,
-    size: winit::dpi::PhysicalSize<u32>,
-    list: &ayas_scene::DisplayList,
-    layout: &Layout,
-) -> Result<(), GpuError> {
-    let frame = surface.acquire()?;
-    renderer.render_frame(
-        &surface.gpu,
-        &frame.view,
-        size.width.max(1),
-        size.height.max(1),
-        ayas_scene::Color {
-            r: 0,
-            g: 0,
-            b: 0,
-            a: 255,
-        },
-        list,
-        &layout.fonts,
-        None,
-    )?;
-    frame.present();
-    Ok(())
-}
-
 fn build_scene_data(
     node: &ayas_core::Node,
     viewport: Size,
@@ -460,6 +467,7 @@ impl<A: DesktopApp> ApplicationHandler<HostEvent> for Desktop<A> {
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::Resized(size) => {
+                self.last_list = None;
                 if let Some(surface) = &mut self.surface {
                     surface.resize(size.width, size.height);
                 }
@@ -468,6 +476,7 @@ impl<A: DesktopApp> ApplicationHandler<HostEvent> for Desktop<A> {
                 }
             }
             WindowEvent::ScaleFactorChanged { .. } => {
+                self.last_list = None;
                 if let Some(window) = &self.window {
                     let size = window.inner_size();
                     if let Some(surface) = &mut self.surface {

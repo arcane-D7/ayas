@@ -32,6 +32,7 @@ pub struct NotesApp {
     platform: Option<Box<dyn ClipboardAccess>>,
     menu_bar: ayas_desktop::menu::MenuBar,
     menu_state: ayas_desktop::menu::MenuState,
+    frame_stats_count: usize,
 }
 trait ClipboardAccess {
     fn get(&self) -> Result<String, String>;
@@ -67,6 +68,7 @@ impl NotesApp {
             platform: None,
             menu_bar: menu_ui::default_menu_bar(),
             menu_state: ayas_desktop::menu::MenuState::default(),
+            frame_stats_count: 0,
         }
     }
     /// Adds a blank note and persists it.
@@ -277,6 +279,18 @@ fn edit_clipboard(edit: &mut TextEdit, action: &str, paste: Option<&str>) -> Cli
 }
 
 impl DesktopApp for NotesApp {
+    fn on_frame_stats(&mut self, stats: &ayas_gpu::RenderStats) {
+        self.frame_stats_count += 1;
+        println!(
+            "notes_smoke: stats frame={} full_redraw={} damage_rects={} layers_cached={} layers_rendered={}",
+            self.frame_stats_count,
+            stats.full_redraw,
+            stats.damage_rects,
+            stats.layers_cached,
+            stats.layers_rendered
+        );
+    }
+
     fn render(&mut self) -> Node {
         self.sync_edits();
         let notes = self.store.notes.iter().map(|note| { let selected = self.store.selected == Some(note.id); let style = if selected { "bg-[#cbd5e1] rounded p-2" } else { "bg-[#e2e8f0] rounded p-2" }; rsx! { <button id={format!("note-{}", note.id)} data-note-id={note.id.to_string()} class={style}>{note.title.clone()}</button> } }).collect::<Vec<_>>();
