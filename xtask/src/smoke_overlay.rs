@@ -33,7 +33,7 @@ pub fn verify_overlay(project: &Path, addr: SocketAddr) -> Result<String, String
 }
 
 fn mentions_page(text: &str) -> bool {
-    text.contains("app/page.rs") || text.contains("app\\page.rs")
+    text.contains("app/page.rs") || text.contains("app\\page.rs") || text.contains("app\\\\page.rs")
 }
 
 fn wait_for(
@@ -96,6 +96,7 @@ mod tests {
     fn mentions_page_accepts_both_path_separator_styles() {
         assert!(mentions_page("error in app/page.rs"));
         assert!(mentions_page("error in app\\page.rs"));
+        assert!(mentions_page(r#"error in app\\page.rs"#));
         assert!(!mentions_page("error in app\\other.rs"));
     }
 }
