@@ -455,13 +455,12 @@ fn run_in_temp(root: &Path, temp: &Path) -> Result<Vec<String>> {
             crate::smoke_doctor::verify_doctor(&project, &ayas)
                 .map(|doctor| format!("{checks}; {doctor}"))
         })
-        .and_then(|checks| {
-            crate::smoke_cache::verify_cache(root, &project)
-                .map(|cache| format!("{checks}; {cache}"))
-        })
         .map_err(|message| log_error(message, &log_path));
     stop_dev(&mut child);
     let checks = checks?;
+    let cache = crate::smoke_cache::verify_cache(root, &project)
+        .map_err(|message| log_error(message, &log_path))?;
+    let checks = format!("{checks}; {cache}");
     let agent = crate::smoke_mcp_stdio::verify_agent_cli(root, &project)
         .map_err(|message| log_error(message, &log_path))?;
     Ok(vec![
