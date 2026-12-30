@@ -106,10 +106,46 @@ proof only; no Windows/macOS linker or runtime on this VM). winit builds with th
 ayas-desktop` (29 tests) and the Docker Xvfb `window_smoke` (`frames_rendered=2
 status=presented`) pass with Wayland enabled.
 
+## Native Windows verification (2026-12-30, PC over A2A)
+
+Verified on the owner's PC (Windows 11 x86_64, Intel Arc B390 GPU, Vulkan,
+Hermes v1.1.2) at commit `2a338b0` in `C:/Users/mafsc/projects/ayas`, cloned
+from `origin/main`:
+
+- `cargo fmt --all -- --check`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: exit 0.
+- `cargo test --workspace --no-fail-fast`: 475 passed, 0 failed, 0 ignored
+  (60 suites).
+- `window_smoke.exe`: exit 0, adapter `Intel(R) Arc(TM) B390 GPU`, Vulkan,
+  `a11y: tree nodes=2` (Windows UIA active), `window_smoke: stats frame=1
+  full_redraw=true ... frame=2 full_redraw=false damage_rects=0`,
+  `window_smoke: frames_rendered=2 status=presented`.
+- `notes_smoke.exe`: exit 0, same adapter, `a11y: tree nodes=26`,
+  frame 2 `damage_rects=1 layers_cached=1 layers_rendered=0`,
+  `notes_smoke: frames_rendered=2 status=presented notes=1`,
+  `notes_smoke: rgba checksum=4e87c6b038d0e141` (GPU AA and real Segoe UI
+  glyphs; differs from the llvmpipe checksum by design).
+- Visual proof on a real Windows desktop: `notes.exe` window 900x560 client
+  area, horizontal File/Edit menu bar, sidebar with white-on-dark New note
+  button, search box, note list, bordered title input and body textarea; all
+  labels (Ayas Notes, File, Edit, Notes, New note, Delete note, 0 notes) render
+  as readable Segoe UI glyphs, no tofu.
+
+Windows portability fixes found by this run and committed on `main`:
+`78eae60` (unused `Read` import, unix symlink test gated), `343b625` (real
+`process_alive` via OpenProcess/GetExitCodeProcess, portable clean-test path
+message), `ee74ffa` (clean test per-component joins), `d8e716d` (getrandom for
+Windows token entropy), `5666722` (portable token mode status assertion),
+`8ae82d1` (cross-platform default font discovery: DejaVu on Linux, Segoe UI
+then Arial on Windows, Arial on macOS, loaded family used for shaping),
+`2a338b0` (Linux-only font-metric rect snapshot, portable positive text rect
+assertion).
+
 ## Environment notes
 
-- Only llvmpipe software Vulkan was exercised; no physical GPU, Windows or
-  macOS runtime was tested in M4.1 (compile checks are recorded in sprint 72).
+- llvmpipe software Vulkan was used in the Docker Xvfb runs; the Windows PC
+  above adds a hardware Vulkan (Intel Arc B390) and native UIA run. macOS
+  remains compile-check only (`tools/m4-vm/cross-check.sh`).
 - Xvfb has no AT-SPI session; adapter activation was proven separately with
   `dbus-run-session`.
 - Border painting uses four straight strips, so rounded borders are approximate.

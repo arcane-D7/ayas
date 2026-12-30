@@ -355,3 +355,19 @@ Owner: prefer a bespoke renderer; use existing parts as base, fine-tune for 100%
 - Limits: vertical scrolling only, no scrollbar or inertia, rounded border corners
   approximate (straight strips), no animations timeline, no HDR, Windows/macOS
   compile-only proof, AccessKit active only with an AT-SPI bus.
+
+### D-22 addendum: native Windows verification (2026-12-30)
+
+The PC agent (`hermes-MF-PC`, reached over A2A at `127.0.0.1:9910`) cloned
+`main` on Windows 11 and ran the real suite and smokes: fmt and clippy clean,
+475 tests passed, `window_smoke` and `notes_smoke` presented frames on the
+Intel Arc B390 Vulkan adapter with UIA a11y trees (2 and 26 nodes) and readable
+Segoe UI text in a 900x560 notes window. This replaced the compile-only Windows
+claim and surfaced seven Windows-only defects now fixed on `main`: unused
+`Read` import (`ayas-mcp`), unguarded unix symlink test (`ayas-dev`),
+`process_alive` always true outside Linux (`ayas-dev` owner lock), clean-test
+path separator, stubbed non-unix token entropy (`ayas-mcp` now uses
+`getrandom`), unix-only `mode 600` status assertion, and Linux-only font file
+paths in `ayas-scene` (now OS-specific discovery: DejaVu, Segoe UI/Arial,
+Arial; layout rect snapshot gated to Linux because font metrics differ by OS).
+macOS remains compile-check only.
