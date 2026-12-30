@@ -318,8 +318,8 @@ mod tests {
     fn reports_failed_file_removal_and_counts_only_successes() {
         let root = project("remove-file");
         fs::create_dir_all(root.join("target")).unwrap();
-        fs::write(root.join("target/a"), "123").unwrap();
-        fs::write(root.join("target/b"), "12").unwrap();
+        fs::write(root.join("target").join("a"), "123").unwrap();
+        fs::write(root.join("target").join("b"), "12").unwrap();
         struct OneFailure {
             failed: PathBuf,
         }
@@ -341,7 +341,7 @@ mod tests {
                 fs::remove_dir(p)
             }
         }
-        let failed = root.join("target/a");
+        let failed = root.join("target").join("a");
         let mut ops = OneFailure {
             failed: failed.clone(),
         };
