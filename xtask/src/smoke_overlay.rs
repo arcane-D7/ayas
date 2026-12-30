@@ -32,8 +32,25 @@ pub fn verify_overlay(project: &Path, addr: SocketAddr) -> Result<String, String
     ))
 }
 
+fn normalize_paths(text: &str) -> String {
+    let mut normalized = String::with_capacity(text.len());
+    let mut in_backslashes = false;
+    for ch in text.chars() {
+        if ch == '\\' {
+            if !in_backslashes {
+                normalized.push('/');
+                in_backslashes = true;
+            }
+        } else {
+            normalized.push(ch);
+            in_backslashes = false;
+        }
+    }
+    normalized
+}
+
 fn mentions_page(text: &str) -> bool {
-    text.contains("app/page.rs") || text.contains("app\\page.rs") || text.contains("app\\\\page.rs")
+    normalize_paths(text).contains("app/page.rs")
 }
 
 fn wait_for(
@@ -93,10 +110,11 @@ mod tests {
     use super::mentions_page;
 
     #[test]
-    fn mentions_page_accepts_both_path_separator_styles() {
+    fn mentions_page_normalizes_backslash_runs() {
         assert!(mentions_page("error in app/page.rs"));
-        assert!(mentions_page("error in app\\page.rs"));
-        assert!(mentions_page(r#"error in app\\page.rs"#));
-        assert!(!mentions_page("error in app\\other.rs"));
+        assert!(mentions_page(r"error in app\page.rs"));
+        assert!(mentions_page(r"error in app\\page.rs"));
+        assert!(mentions_page(r"error in app\\\\page.rs"));
+        assert!(!mentions_page(r"error in app\\\\other.rs"));
     }
 }
