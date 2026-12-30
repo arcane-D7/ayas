@@ -71,15 +71,21 @@ impl Report {
     }
 }
 
-/// Last [`MAX_LINES`] non-empty lines of a gate output.
+/// First and last [`MAX_LINES`] non-empty lines of a gate output.
 pub fn tail(lines: &[String]) -> Vec<String> {
     let non_empty: Vec<String> = lines
         .iter()
         .map(|line| line.trim_end().to_owned())
         .filter(|line| !line.trim().is_empty())
         .collect();
-    let start = non_empty.len().saturating_sub(MAX_LINES);
-    non_empty[start..].to_vec()
+    if non_empty.len() <= MAX_LINES {
+        return non_empty;
+    }
+
+    let tail_start = non_empty.len() - (MAX_LINES - 1);
+    std::iter::once(non_empty[0].clone())
+        .chain(non_empty[tail_start..].iter().cloned())
+        .collect()
 }
 
 fn epoch_secs() -> u64 {
@@ -149,11 +155,12 @@ mod tests {
     }
 
     #[test]
-    fn keeps_only_the_last_lines_of_tail() {
+    fn keeps_first_and_last_lines_of_tail() {
         let lines: Vec<String> = (0..MAX_LINES + 5).map(|i| format!("line {i}")).collect();
         let kept = tail(&lines);
         assert_eq!(kept.len(), MAX_LINES);
-        assert_eq!(kept[0], "line 5");
+        assert_eq!(kept[0], "line 0");
+        assert_eq!(kept[1], "line 6");
         assert_eq!(kept[MAX_LINES - 1], format!("line {}", MAX_LINES + 4));
     }
 
