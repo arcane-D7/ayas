@@ -10,6 +10,8 @@ pub mod focus;
 mod host;
 /// Pure mapping from winit window events to Ayas events.
 pub mod input;
+/// Paint-only host decorations, which do not participate in layout or hit testing.
+pub mod overlay;
 mod platform;
 /// Application-level keyboard shortcut parsing and matching.
 pub mod shortcut;
@@ -35,6 +37,14 @@ pub trait DesktopApp: 'static {
     fn render(&mut self) -> Node;
     /// Receives the resolved scene after each render, for mapping app ids to scene ids.
     fn on_scene(&mut self, _scene: &ayas_scene::Scene) {}
+    /// Receives the resolved scene and layout before app decorations are collected.
+    /// The host calls `on_scene` first, then `on_layout`, so layout consumers can use
+    /// scene ids discovered in the same redraw.
+    fn on_layout(&mut self, _scene: &ayas_scene::Scene, _layout: &ayas_scene::Layout) {}
+    /// Returns paint-only overlays, appended above scene content and the focus ring.
+    fn decorations(&self) -> Vec<ayas_scene::Decoration> {
+        Vec::new()
+    }
     /// Receives mapped native input before the next redraw.
     fn on_event(&mut self, _event: &Event) {}
     /// Receives the native platform service after host initialization.

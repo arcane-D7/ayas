@@ -21,6 +21,7 @@ ayas = { path = "../../crates/ayas" }
 ayas-core = { path = "../../crates/ayas-core" }
 ayas-desktop = { path = "../../crates/ayas-desktop" }
 ayas-gpu = { path = "../../crates/ayas-gpu" }
+ayas-platform = { path = "../../crates/ayas-platform" }
 ayas-scene = { path = "../../crates/ayas-scene" }
 ayas-style = { path = "../../crates/ayas-style" }
 serde = { version = "1", features = ["derive"] }

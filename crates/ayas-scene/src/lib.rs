@@ -27,7 +27,7 @@ pub use ayas_style::Corners;
 /// Style crate edge values shared by scene layout APIs.
 pub use ayas_style::Edges;
 pub use diff::{Damage, diff, diff_in};
-pub use display::{DisplayList, Op, SceneNodeId};
+pub use display::{Decoration, DisplayList, Op, SceneNodeId};
 pub use geometry::{Point, Rect, Size};
 pub use layout::{Layout, build_display_list, layout_scene};
 pub use tree::{Scene, SceneNode, build_scene};

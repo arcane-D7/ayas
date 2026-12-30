@@ -1,5 +1,8 @@
 //! Parley-backed text measurement and glyph shaping.
 
+mod metrics;
+pub use metrics::{caret_rect, selection_rects};
+
 use std::sync::Arc;
 
 use parley::fontique::Blob;

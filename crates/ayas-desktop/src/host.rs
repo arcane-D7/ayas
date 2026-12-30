@@ -212,9 +212,14 @@ impl<A: DesktopApp> Desktop<A> {
             width: size.width as f32 / scale as f32,
             height: size.height as f32 / scale as f32,
         };
-        let (scene, layout, list, a11y) = build_scene_data(&self.app.render(), logical);
+        let (scene, layout, mut list, a11y) = build_scene_data(&self.app.render(), logical);
         self.app.on_scene(&scene);
+        self.app.on_layout(&scene, &layout);
         let _ = self.focus.update_order(&focus_order(&scene, &layout));
+        if let Some(rect) = self.focus.focused().and_then(|id| layout.get(id)) {
+            crate::overlay::append_decorations(&mut list, crate::overlay::focus_ring(rect));
+        }
+        crate::overlay::append_decorations(&mut list, self.app.decorations());
         self.scene = Some(scene.clone());
         self.layout = Some(layout.clone());
         self.a11y = Some(a11y.clone());

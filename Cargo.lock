@@ -923,6 +923,7 @@ dependencies = [
  "ayas-core",
  "ayas-desktop",
  "ayas-gpu",
+ "ayas-platform",
  "ayas-scene",
  "ayas-style",
  "serde",

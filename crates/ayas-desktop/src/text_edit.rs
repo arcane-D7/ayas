@@ -1,5 +1,8 @@
 //! UTF-8 safe editable text buffer with character-indexed selection and IME.
 
+mod decorations;
+pub use decorations::field_decorations;
+
 use ayas_core::{Event, EventPayload};
 
 /// Editable text whose cursor and selection use Unicode scalar-value indices.
@@ -60,6 +63,21 @@ impl TextEdit {
     pub fn selection_range(&self) -> Option<(usize, usize)> {
         let anchor = self.anchor?;
         (anchor != self.cursor).then(|| (anchor.min(self.cursor), anchor.max(self.cursor)))
+    }
+    /// Returns selected committed text, or `None` when there is no selection.
+    pub fn copy(&self) -> Option<String> {
+        let (start, end) = self.selection_range()?;
+        Some(self.value[self.byte_at(start)..self.byte_at(end)].to_owned())
+    }
+    /// Removes the selection and returns its text, or `None` without a selection.
+    pub fn cut(&mut self) -> Option<String> {
+        let text = self.copy()?;
+        self.remove_selection();
+        Some(text)
+    }
+    /// Inserts text at the cursor, replacing any current selection.
+    pub fn paste(&mut self, text: &str) {
+        self.insert(text);
     }
     /// Selects all committed text.
     pub fn select_all(&mut self) {
@@ -227,6 +245,21 @@ mod tests {
         e.insert("ok");
         assert_eq!(e.value(), "ok");
     }
+    #[test]
+    fn clipboard_selection_handles_unicode_and_insertion() {
+        let mut edit = TextEdit::new("aé🙂z");
+        edit.move_home(false);
+        edit.move_right(true);
+        edit.move_right(true);
+        assert_eq!(edit.copy().as_deref(), Some("aé"));
+        assert_eq!(edit.cut().as_deref(), Some("aé"));
+        assert_eq!(edit.value(), "🙂z");
+        assert_eq!(edit.cursor(), 0);
+        edit.paste("ø");
+        assert_eq!(edit.value(), "ø🙂z");
+        assert_eq!(edit.copy(), None);
+    }
+
     #[test]
     fn keys_and_composition_work() {
         let mut e = TextEdit::new("ab");

@@ -2,6 +2,33 @@
 
 use crate::{Color, Corners, Point, Rect};
 
+/// A paint-only rectangle added after normal scene operations.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Decoration {
+    /// Rectangle bounds in logical pixels.
+    pub rect: Rect,
+    /// Fill color.
+    pub color: Color,
+    /// Uniform corner radius.
+    pub radius: f32,
+}
+
+impl From<Decoration> for Op {
+    fn from(decoration: Decoration) -> Self {
+        Self::Rect {
+            node: None,
+            rect: decoration.rect,
+            color: decoration.color,
+            radius: Corners {
+                top_left: decoration.radius,
+                top_right: decoration.radius,
+                bottom_right: decoration.radius,
+                bottom_left: decoration.radius,
+            },
+        }
+    }
+}
+
 /// Stable identity of a source scene node.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct SceneNodeId(pub u64);

@@ -21,7 +21,22 @@ pub struct NotesApp {
     edits: HashMap<u64, (TextEdit, TextEdit)>,
     ids: HashMap<String, SceneNodeId>,
     focused: Option<Field>,
+    layout: Option<ayas_scene::Layout>,
+    platform: Option<Box<dyn ClipboardAccess>>,
 }
+trait ClipboardAccess {
+    fn get(&self) -> Result<String, String>;
+    fn set(&self, value: &str) -> Result<(), String>;
+}
+impl ClipboardAccess for ayas_desktop::DesktopPlatform {
+    fn get(&self) -> Result<String, String> {
+        ayas_platform::Platform::clipboard_get(self).map_err(|error| error.to_string())
+    }
+    fn set(&self, value: &str) -> Result<(), String> {
+        ayas_platform::Platform::clipboard_set(self, value).map_err(|error| error.to_string())
+    }
+}
+
 impl NotesApp {
     /// Loads notes from the configured file or `notes.json`.
     pub fn from_environment() -> Self {
@@ -37,6 +52,8 @@ impl NotesApp {
             edits: HashMap::new(),
             ids: HashMap::new(),
             focused: None,
+            layout: None,
+            platform: None,
         }
     }
     /// Adds a blank note and persists it.
@@ -58,10 +75,9 @@ impl NotesApp {
     fn sync_edits(&mut self) {
         for note in &self.store.notes {
             self.edits.entry(note.id).or_insert_with(|| {
-                (
-                    TextEdit::new(note.title.clone()),
-                    TextEdit::new(note.body.clone()),
-                )
+                let mut title = TextEdit::new(note.title.clone());
+                title.single_line = true;
+                (title, TextEdit::new(note.body.clone()))
             });
         }
     }
@@ -105,11 +121,99 @@ impl NotesApp {
             self.persist();
         }
     }
+    fn apply_clipboard(&mut self, action: &str) -> bool {
+        let Some(id) = self.store.selected else {
+            return false;
+        };
+        let paste_value = if action == "paste" {
+            match self.platform.as_ref() {
+                Some(platform) => match platform.get() {
+                    Ok(value) => Some(value),
+                    Err(error) => {
+                        self.store.last_error = Some(error);
+                        return true;
+                    }
+                },
+                None => return true,
+            }
+        } else {
+            None
+        };
+        let result = {
+            let Some((title, body)) = self.edits.get_mut(&id) else {
+                return false;
+            };
+            let edit = match self.focused {
+                Some(Field::Title) => title,
+                Some(Field::Body) => body,
+                None => return false,
+            };
+            edit_clipboard(edit, action, paste_value.as_deref())
+        };
+        if !result.handled {
+            return false;
+        }
+        if let Some(value) = result.copy
+            && let Some(platform) = &self.platform
+            && let Err(error) = platform.set(&value)
+        {
+            self.store.last_error = Some(error);
+        }
+        if let Some(value) = result.changed {
+            match self.focused {
+                Some(Field::Title) => self.store.set_title(id, &value),
+                Some(Field::Body) => self.store.set_body(id, &value),
+                None => {}
+            }
+            self.persist();
+        }
+        true
+    }
     fn map_scene(&mut self, scene: &Scene) {
         self.ids.clear();
         collect_ids(&scene.root, &mut self.ids);
     }
 }
+struct ClipboardResult {
+    handled: bool,
+    copy: Option<String>,
+    changed: Option<String>,
+}
+fn edit_clipboard(edit: &mut TextEdit, action: &str, paste: Option<&str>) -> ClipboardResult {
+    let (copy, changed) = match action {
+        "copy" => (edit.copy(), None),
+        "cut" => {
+            let value = edit.cut();
+            let changed = value.as_ref().map(|_| edit.value().to_owned());
+            (value, changed)
+        }
+        "paste" => {
+            if let Some(value) = paste {
+                edit.paste(value);
+                (None, Some(edit.value().to_owned()))
+            } else {
+                (None, None)
+            }
+        }
+        "select-all" => {
+            edit.select_all();
+            (None, None)
+        }
+        _ => {
+            return ClipboardResult {
+                handled: false,
+                copy: None,
+                changed: None,
+            };
+        }
+    };
+    ClipboardResult {
+        handled: true,
+        copy,
+        changed,
+    }
+}
+
 fn collect_ids(node: &SceneNode, ids: &mut HashMap<String, SceneNodeId>) {
     if let Some(key) = node.attrs.get("id") {
         ids.insert(key.clone(), node.id);
@@ -144,6 +248,60 @@ impl DesktopApp for NotesApp {
     }
     fn on_scene(&mut self, scene: &Scene) {
         self.map_scene(scene);
+    }
+    fn on_layout(&mut self, _scene: &Scene, layout: &ayas_scene::Layout) {
+        self.layout = Some(layout.clone());
+    }
+    fn decorations(&self) -> Vec<ayas_scene::Decoration> {
+        let (Some(field), Some(id), Some(layout), Some(note_id)) = (
+            self.focused,
+            self.node_id(match self.focused {
+                Some(Field::Title) => "note-title",
+                Some(Field::Body) => "note-body",
+                None => return Vec::new(),
+            }),
+            self.layout.as_ref(),
+            self.store.selected,
+        ) else {
+            return Vec::new();
+        };
+        let (Some(rect), Some((title, body))) = (layout.get(id), self.edits.get(&note_id)) else {
+            return Vec::new();
+        };
+        let edit = match field {
+            Field::Title => title,
+            Field::Body => body,
+        };
+        ayas_desktop::text_edit::field_decorations(edit, rect, 16.0, 400, (rect.x, rect.y))
+    }
+    fn on_platform(&mut self, platform: ayas_desktop::DesktopPlatform) {
+        self.platform = Some(Box::new(platform));
+    }
+    fn shortcuts(&self) -> Vec<ayas_desktop::shortcut::ShortcutBinding> {
+        [
+            ("new-note", "ctrl+n"),
+            ("copy", "ctrl+c"),
+            ("cut", "ctrl+x"),
+            ("paste", "ctrl+v"),
+            ("select-all", "ctrl+a"),
+        ]
+        .into_iter()
+        .filter_map(|(id, shortcut)| {
+            ayas_desktop::shortcut::Shortcut::parse(shortcut)
+                .ok()
+                .map(|shortcut| ayas_desktop::shortcut::ShortcutBinding {
+                    id: id.into(),
+                    shortcut,
+                })
+        })
+        .collect()
+    }
+    fn on_shortcut(&mut self, id: &str) -> bool {
+        if id == "new-note" {
+            self.new_note();
+            return true;
+        }
+        self.apply_clipboard(id)
     }
     fn on_focus(&mut self, focus: Option<SceneNodeId>) {
         self.focused = if focus == self.node_id("note-title") {
@@ -214,7 +372,53 @@ impl DesktopApp for NotesApp {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::NoteStore;
+    use std::cell::RefCell;
+
+    #[derive(Default)]
+    struct MockClipboard(RefCell<String>);
+    impl ClipboardAccess for MockClipboard {
+        fn get(&self) -> Result<String, String> {
+            Ok(self.0.borrow().clone())
+        }
+        fn set(&self, value: &str) -> Result<(), String> {
+            *self.0.borrow_mut() = value.to_owned();
+            Ok(())
+        }
+    }
+
+    #[allow(
+        clippy::expect_used,
+        reason = "the test asserts its setup was synchronized"
+    )]
+    #[test]
+    fn clipboard_shortcuts_edit_focused_field_with_mock_platform() {
+        let file =
+            std::env::temp_dir().join(format!("ayas-notes-clipboard-{}.json", std::process::id()));
+        let mut store = NoteStore::new(&file);
+        let id = store.add("é🙂");
+        let mut app = NotesApp::new(store);
+        app.sync_edits();
+        app.focused = Some(Field::Title);
+        app.platform = Some(Box::new(MockClipboard::default()));
+        let (title, _) = app.edits.get_mut(&id).expect("synced edit");
+        title.move_home(false);
+        title.move_right(true);
+        assert!(app.apply_clipboard("copy"));
+        assert!(app.apply_clipboard("cut"));
+        assert_eq!(
+            app.store.selected_note().map(|note| note.title.as_str()),
+            Some("🙂")
+        );
+        assert!(app.apply_clipboard("paste"));
+        assert_eq!(
+            app.store.selected_note().map(|note| note.title.as_str()),
+            Some("é🙂")
+        );
+        app.focused = None;
+        assert!(!app.apply_clipboard("copy"));
+        let _ = std::fs::remove_file(file);
+    }
+
     #[test]
     fn accessibility_set_value_updates_note_and_edit_buffer() {
         let path =
