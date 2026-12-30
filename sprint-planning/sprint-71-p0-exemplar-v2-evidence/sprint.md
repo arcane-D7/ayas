@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | `sprint-planning/PLAN-M4.1.md`; M4 audit 2026-12-29 (items 1 and 7: signals, search, responsive scroll, screenshot artifact, evidence) |
 | **Depends On** | Sprints 65-70 |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit 1621be5 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
