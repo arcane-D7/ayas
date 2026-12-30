@@ -15,6 +15,7 @@ pub mod geometry;
 pub mod interact;
 /// Taffy layout and absolute scene bounds.
 pub mod layout;
+mod layout_paint;
 /// Scroll range, ancestor lookup, and visibility helpers.
 pub mod scroll;
 /// Scene text shaping and font catalog.
@@ -31,5 +32,6 @@ pub use ayas_style::Edges;
 pub use diff::{Damage, diff, diff_in};
 pub use display::{Decoration, DisplayList, Op, SceneNodeId};
 pub use geometry::{Point, Rect, Size};
-pub use layout::{Layout, build_display_list, layout_scene};
+pub use layout::{Layout, layout_scene};
+pub use layout_paint::build_display_list;
 pub use tree::{Scene, SceneNode, build_scene};

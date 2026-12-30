@@ -1,7 +1,7 @@
 #![cfg(feature = "gpu-tests")]
 
 //! Pixel and cache proofs for offscreen layers.
-use ayas_gpu::{GpuContext, Renderer, image::checksum_rgba};
+use ayas_gpu::{FrameTarget, GpuContext, Renderer, image::checksum_rgba};
 use ayas_scene::{Color, Corners, DisplayList, Op, Rect};
 
 fn color(r: u8, g: u8, b: u8) -> Color {
@@ -179,4 +179,62 @@ fn blends_transparent_layer_over_parent() {
     );
     assert_eq!(stats.layers_rendered, 1);
     println!("layer alpha rgba checksum: {:016x}", checksum_rgba(&pixels));
+}
+
+#[test]
+fn cached_layer_is_reused_during_damaged_frame() {
+    let context = GpuContext::headless().expect("headless GPU adapter");
+    let list = DisplayList {
+        ops: vec![Op::Layer {
+            id: 91,
+            children: vec![rect(
+                Rect {
+                    x: 8.0,
+                    y: 8.0,
+                    width: 20.0,
+                    height: 18.0,
+                },
+                color(30, 180, 90),
+            )],
+        }],
+    };
+    let mut renderer = Renderer::new(&context);
+    let frame = FrameTarget::new(&context.device, 40, 32, wgpu::TextureFormat::Rgba8UnormSrgb)
+        .expect("frame target");
+    renderer
+        .render_frame(
+            &context,
+            frame.view(),
+            40,
+            32,
+            color(0, 0, 0),
+            &list,
+            &ayas_scene::text::FontCatalog::default(),
+            None,
+        )
+        .expect("initial layer frame");
+    let stats = renderer
+        .render_damage(
+            &context,
+            frame.view(),
+            40,
+            32,
+            color(0, 0, 0),
+            &list,
+            &ayas_scene::text::FontCatalog::default(),
+            None,
+            &[Rect {
+                x: 7.0,
+                y: 7.0,
+                width: 22.0,
+                height: 20.0,
+            }],
+        )
+        .expect("damaged layer frame");
+    println!(
+        "damage layer cache: cached={} rendered={}",
+        stats.layers_cached, stats.layers_rendered
+    );
+    assert!(stats.layers_cached >= 1);
+    assert_eq!(stats.layers_rendered, 0);
 }

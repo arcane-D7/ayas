@@ -99,7 +99,15 @@ fn scroll_fixture() -> (ayas_scene::Scene, ayas_scene::Layout) {
 fn scroll_container_clips_paint_and_hits_shifted_children() {
     let (scene, layout) = scroll_fixture();
     let container = &scene.root.children[0];
-    let has_clip = ayas_scene::build_display_list(&scene, &layout).ops.iter().any(|op| matches!(op, ayas_scene::Op::Clip { rect, children } if rect.height == 100.0 && children.iter().any(|item| matches!(item, ayas_scene::Op::Rect { rect, .. } if rect.y == 30.0))));
+    let has_clip = ayas_scene::build_display_list(&scene, &layout)
+        .ops
+        .iter()
+        .any(|op| {
+            matches!(op, ayas_scene::Op::Layer { children, .. }
+            if children.iter().any(|item| matches!(item, ayas_scene::Op::Clip { rect, children }
+                if rect.height == 100.0 && children.iter().any(|item|
+                    matches!(item, ayas_scene::Op::Rect { rect, .. } if rect.y == 30.0)))))
+        });
     assert!(has_clip);
     assert_eq!(
         hit_test(&scene, &layout, Point { x: 10.0, y: 40.0 }),

@@ -169,7 +169,10 @@ impl Op {
                     width: 0.0,
                     height: 0.0,
                 }),
-            Self::Layer { children, .. } => children_bounds(children).unwrap_or_default(),
+            Self::Layer { children, .. } => match children.as_slice() {
+                [Self::Clip { rect, .. }] => *rect,
+                _ => children_bounds(children).unwrap_or_default(),
+            },
         }
     }
 }

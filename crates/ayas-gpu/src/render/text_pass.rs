@@ -256,6 +256,7 @@ pub(super) fn text_bind_group(
 pub(super) struct DrawResources<'a> {
     pub(super) ctx: &'a GpuContext,
     pub(super) shape: &'a wgpu::RenderPipeline,
+    pub(super) clear_shape: &'a wgpu::RenderPipeline,
     pub(super) text: &'a TextPipeline,
     pub(super) effects: &'a EffectPipelines,
     pub(super) target: &'a wgpu::TextureView,
@@ -266,6 +267,66 @@ pub(super) struct DrawResources<'a> {
     pub(super) shadow_group: &'a wgpu::BindGroup,
     pub(super) images: &'a HashMap<String, ImageGpu>,
     pub(super) layers: &'a LayerCache,
+}
+
+pub(super) fn submit_damage(
+    resources: DrawResources<'_>,
+    clear: Color,
+    draws: &[FrameDraw],
+    damage: &[Rect],
+) {
+    let mut encoder =
+        resources
+            .ctx
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("ayas damaged frame"),
+            });
+    {
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("ayas damaged pass"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: resources.target,
+                depth_slice: None,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Load,
+                    store: wgpu::StoreOp::Store,
+                },
+            })],
+            depth_stencil_attachment: None,
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        let viewport = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: resources.width as f32,
+            height: resources.height as f32,
+        };
+        let clear_instance = Instance::from_rect(viewport, clear, [0.0; 4]);
+        for rect in damage {
+            set_scissor(&mut pass, Some(*rect), resources.width, resources.height);
+            pass.set_pipeline(resources.clear_shape);
+            pass.set_bind_group(0, resources.shape_group, &[]);
+            let buffer =
+                resources
+                    .ctx
+                    .device
+                    .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                        label: Some("ayas damage clear"),
+                        contents: cast_slice(std::slice::from_ref(&clear_instance)),
+                        usage: wgpu::BufferUsages::VERTEX,
+                    });
+            pass.set_vertex_buffer(0, buffer.slice(..));
+            pass.draw(0..6, 0..1);
+            for draw in draws {
+                draw_one(&mut pass, &resources, draw, Some(*rect));
+            }
+        }
+    }
+    resources.ctx.queue.submit(Some(encoder.finish()));
 }
 
 pub(super) fn submit(resources: DrawResources<'_>, clear: Color, draws: &[FrameDraw]) {
@@ -294,26 +355,54 @@ pub(super) fn submit(resources: DrawResources<'_>, clear: Color, draws: &[FrameD
             multiview_mask: None,
         });
         for draw in draws {
-            draw_one(&mut pass, &resources, draw);
+            draw_one(&mut pass, &resources, draw, None);
         }
     }
     resources.ctx.queue.submit(Some(encoder.finish()));
 }
 
-fn draw_one(pass: &mut wgpu::RenderPass<'_>, r: &DrawResources<'_>, draw: &FrameDraw) {
+fn draw_one(
+    pass: &mut wgpu::RenderPass<'_>,
+    r: &DrawResources<'_>,
+    draw: &FrameDraw,
+    damage: Option<Rect>,
+) {
+    if let Some(damage) = damage
+        && draw_scissor(draw).is_some_and(|clip| clip.intersection(damage).is_none())
+    {
+        return;
+    }
+    let scoped = |scissor: Option<Rect>| {
+        damage.map_or(scissor, |rect| {
+            scissor
+                .and_then(|clip| clip.intersection(rect))
+                .or(Some(rect))
+        })
+    };
     match draw {
-        FrameDraw::Rect { instances, scissor } => draw_rect(pass, r, instances, *scissor),
-        FrameDraw::Text { geometry, scissor } => draw_text(pass, r, geometry, *scissor),
-        FrameDraw::Shadow { instance, scissor } => draw_shadow(pass, r, instance, *scissor),
+        FrameDraw::Rect { instances, scissor } => draw_rect(pass, r, instances, scoped(*scissor)),
+        FrameDraw::Text { geometry, scissor } => draw_text(pass, r, geometry, scoped(*scissor)),
+        FrameDraw::Shadow { instance, scissor } => draw_shadow(pass, r, instance, scoped(*scissor)),
         FrameDraw::Image {
             source,
             rect,
             scissor,
-        } => draw_image(pass, r, source, *rect, *scissor),
+        } => draw_image(pass, r, source, *rect, scoped(*scissor)),
         FrameDraw::LayerComposite { id, rect, scissor } => {
-            draw_layer(pass, r, *id, *rect, *scissor)
+            draw_layer(pass, r, *id, *rect, scoped(*scissor))
         }
         FrameDraw::Layer { .. } => {}
+    }
+}
+
+fn draw_scissor(draw: &FrameDraw) -> Option<Rect> {
+    match draw {
+        FrameDraw::Rect { scissor, .. }
+        | FrameDraw::Text { scissor, .. }
+        | FrameDraw::Shadow { scissor, .. }
+        | FrameDraw::Image { scissor, .. }
+        | FrameDraw::LayerComposite { scissor, .. } => *scissor,
+        FrameDraw::Layer { .. } => None,
     }
 }
 

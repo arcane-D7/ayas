@@ -21,9 +21,10 @@ Status: active (started 2026-12-29). Source: M4 audit against PLAN-M4, PRD secti
 | 66 | TextEdit v2: caret, selection, focus ring, clipboard editing | feat | `on_layout` + `Decorations` overlay in the host; caret and selection rects from shared shaping metrics; host focus ring; copy/cut/paste through Platform + shortcuts; tests + Docker check | ✅ Complete, commit a2f0b74 |
 | 67 | Scrolling | feat | `EventPayload::Scroll`, MouseWheel mapping, `overflow-y-auto` style, scroll-top offset with clip in paint/a11y/hit-test, scroll-ancestor dispatch to `on_node_event`, scroll-into-view helper; tests | ✅ Complete, commit 928d29d |
 | 68 | Menu bar | feat | `MenuBar` model/state rendered as scene nodes with pointer and keyboard (Alt+letter, arrows, Enter, Esc); exemplar integration; tests | ✅ Complete, commit 34af028 |
-| 69 | Damage-driven redraw and layers | feat | display list diff drives dirty-rect rendering into a persistent frame target; scene emits `Layer` for scroll/clip containers; layer cache reused across frames; RenderStats + pixel checksum tests in Docker | 🔄 Planned |
-| 70 | Exemplar v2 and evidence | feat | notes app with signals, search, scroll, menu, shortcuts, clipboard and caret; synthetic-event interaction tests; Xvfb xdotool smoke; PNG screenshot committed; `artifacts/m4/evidence.md` | 🔄 Planned |
-| 71 | M4.1 close | docs/test | Windows/macOS `cargo check` (compile proof, VM has no linker), Wayland if deny allows, ADR D-22, README limits updated, PLAN-M4/M4.1 closed, `artifacts/m4/sprint-71.json` | 🔄 Planned |
+| 69 | Damage rendering substrate and scene layers | feat | scene emits `Layer` for scroll/clip containers; `ayas-gpu` persistent frame target + `render_damage` (scissored per damage rect with partial clear) + `blit_frame`; `RenderStats { damage_rects, full_redraw }`; Docker GPU tests prove damaged frame checksum equals a fresh full render and layer reuse across frames | ✅ Complete |
+| 70 | Host damage-driven redraw | feat | desktop host keeps the previous display list, uses `diff_in`, renders damaged into a persistent frame, blits to the surface every frame (unchanged frame presents cached pixels), `DesktopApp::on_frame_stats`, smokes print stats; Docker smokes + gate | 🔄 Planned |
+| 71 | Exemplar v2 and evidence | feat | notes app with signals, search, responsive scroll height, Xvfb xdotool interaction smoke, PNG screenshot committed; `artifacts/m4/evidence.md` | 🔄 Planned |
+| 72 | M4.1 close | docs/test | Windows/macOS `cargo check` (compile proof, VM has no linker), Wayland if deny allows, ADR D-22, README limits updated, PLAN-M4/M4.1 closed, `artifacts/m4/sprint-72.json` | 🔄 Planned |
 
 ## Out of scope
 

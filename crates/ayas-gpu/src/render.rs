@@ -2,13 +2,14 @@ use crate::{
     atlas::GlyphAtlas,
     context::{GpuContext, GpuError},
     image::TextureStore,
-    pipeline::{Instance, linear_color},
+    pipeline::Instance,
     render::{
         effects::{EffectPipelines, ImageGpu},
         layer::LayerCache,
         layer_pass::LayerContext,
+        pipelines::{atlas_texture, shape_bind_layout, shape_pipeline, viewport_bind_group},
         shape_pass::submit_batches,
-        text_pass::{DrawResources, FrameDraw, prepare, submit, text_bind_group},
+        text_pass::{DrawResources, FrameDraw, prepare, submit, submit_damage, text_bind_group},
     },
     target::OffscreenTarget,
     text::TextPipeline,
@@ -17,13 +18,16 @@ use ayas_scene::{Color, DisplayList, Rect, text::FontCatalog};
 use bytemuck::{Pod, Zeroable};
 use std::collections::HashMap;
 
-use wgpu::util::DeviceExt;
-
+mod blit;
+mod damage;
 mod effects;
 mod layer;
 mod layer_pass;
+mod pipelines;
 mod shape_pass;
 mod text_pass;
+
+pub(super) use pipelines::clear_load;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -56,6 +60,10 @@ pub struct RenderStats {
     pub images: usize,
     /// Number of missing image references.
     pub missing_images: usize,
+    /// Number of clipped damage rectangles painted into a persistent frame.
+    pub damage_rects: usize,
+    /// Whether this frame repainted the complete target.
+    pub full_redraw: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -73,6 +81,8 @@ pub(super) struct FrameRequest<'a> {
 /// Instanced rounded-rectangle and glyph renderer for sRGB targets.
 pub struct Renderer {
     pipeline: wgpu::RenderPipeline,
+    clear_pipeline: wgpu::RenderPipeline,
+    blits: HashMap<wgpu::TextureFormat, blit::BlitPipeline>,
     format: wgpu::TextureFormat,
     layout: wgpu::BindGroupLayout,
     text_pipeline: TextPipeline,
@@ -96,7 +106,8 @@ impl Renderer {
     /// Creates rendering pipelines compatible with a specific render target format.
     pub fn with_format(ctx: &GpuContext, format: wgpu::TextureFormat) -> Self {
         let layout = shape_bind_layout(ctx);
-        let pipeline = shape_pipeline(ctx, &layout, format);
+        let pipeline = shape_pipeline(ctx, &layout, format, true);
+        let clear_pipeline = shape_pipeline(ctx, &layout, format, false);
         let atlas = GlyphAtlas::default();
         let atlas_texture = atlas_texture(ctx, atlas.size);
         let atlas_view = atlas_texture.create_view(&Default::default());
@@ -113,6 +124,8 @@ impl Renderer {
         });
         Self {
             pipeline,
+            clear_pipeline,
+            blits: HashMap::new(),
             format,
             layout,
             text_pipeline: TextPipeline::with_format(ctx, format),
@@ -126,6 +139,11 @@ impl Renderer {
             atlas_sampler,
             uploaded_rasterizations: 0,
         }
+    }
+
+    /// Returns the output format configured for this renderer.
+    pub fn format(&self) -> wgpu::TextureFormat {
+        self.format
     }
 
     /// Returns the number of glyphs currently cached in the atlas.
@@ -159,7 +177,7 @@ impl Renderer {
             self.layers.clear();
             self.layer_viewport = Some(next_viewport);
         }
-        self.render_frame_depth(
+        let mut stats = self.render_frame_depth(
             ctx,
             FrameRequest {
                 target: target_view,
@@ -171,7 +189,158 @@ impl Renderer {
                 textures,
                 depth: 0,
             },
+        )?;
+        stats.full_redraw = true;
+        Ok(stats)
+    }
+
+    /// Repaints clipped damage rectangles into a previously initialized frame target.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "matches the documented incremental frame API"
+    )]
+    pub fn render_damage(
+        &mut self,
+        ctx: &GpuContext,
+        frame_view: &wgpu::TextureView,
+        width: u32,
+        height: u32,
+        clear: Color,
+        list: &DisplayList,
+        catalog: &FontCatalog,
+        textures: Option<&TextureStore>,
+        rects: &[Rect],
+    ) -> Result<RenderStats, GpuError> {
+        if width == 0 || height == 0 {
+            return Err(GpuError::Unsupported(
+                "render dimensions must be non-zero".into(),
+            ));
+        }
+        let damage = damage::pixel_damage(rects, width, height);
+        if damage.is_empty() {
+            return Ok(RenderStats::default());
+        }
+        let next_viewport = [width, height];
+        if self.layer_viewport != Some(next_viewport) {
+            self.layers.clear();
+            self.layer_viewport = Some(next_viewport);
+        }
+        let viewport = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: width as f32,
+            height: height as f32,
+        };
+        let mut prepared = prepare(&mut self.atlas, catalog, list, viewport, textures);
+        layer_pass::resolve(
+            self,
+            &mut prepared,
+            LayerContext {
+                ctx,
+                catalog,
+                textures,
+                viewport,
+                depth: 0,
+            },
+        )?;
+        self.submit_damage_prepared(
+            ctx,
+            FrameRequest {
+                target: frame_view,
+                width,
+                height,
+                clear,
+                list,
+                catalog,
+                textures,
+                depth: 0,
+            },
+            &damage,
+            prepared,
         )
+    }
+
+    fn submit_damage_prepared(
+        &mut self,
+        ctx: &GpuContext,
+        frame: FrameRequest<'_>,
+        damage: &[Rect],
+        prepared: crate::render::text_pass::PreparedFrame,
+    ) -> Result<RenderStats, GpuError> {
+        let FrameRequest {
+            target,
+            width,
+            height,
+            clear,
+            textures,
+            ..
+        } = frame;
+        if self.atlas.rasterizations != self.uploaded_rasterizations {
+            self.upload_atlas(ctx);
+        }
+        if let Some(textures) = textures {
+            self.upload_images(ctx, textures, &prepared.draws);
+        }
+        let shape_group = viewport_bind_group(ctx, &self.layout, width, height);
+        let text_group = text_bind_group(
+            ctx,
+            &self.text_pipeline.layout,
+            &self.atlas_view,
+            &self.atlas_sampler,
+            width,
+            height,
+        );
+        let shadow_group = viewport_bind_group(ctx, &self.effects.shadow_layout, width, height);
+        submit_damage(
+            DrawResources {
+                ctx,
+                shape: &self.pipeline,
+                clear_shape: &self.clear_pipeline,
+                text: &self.text_pipeline,
+                effects: &self.effects,
+                target,
+                width,
+                height,
+                shape_group: &shape_group,
+                text_group: &text_group,
+                shadow_group: &shadow_group,
+                images: &self.image_cache,
+                layers: &self.layers,
+            },
+            clear,
+            &prepared.draws,
+            damage,
+        );
+        let mut stats = prepared.stats;
+        stats.damage_rects = damage.len();
+        Ok(stats)
+    }
+
+    /// Blits a frame texture to a target with matching surface format.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "matches the documented surface blit API"
+    )]
+    pub fn blit_frame(
+        &mut self,
+        ctx: &GpuContext,
+        target_view: &wgpu::TextureView,
+        width: u32,
+        height: u32,
+        frame_view: &wgpu::TextureView,
+        frame_format: wgpu::TextureFormat,
+    ) -> Result<(), GpuError> {
+        self.blits
+            .entry(self.format)
+            .or_insert_with(|| blit::BlitPipeline::new(ctx, self.format))
+            .render(blit::BlitRequest {
+                ctx,
+                target: target_view,
+                width,
+                height,
+                frame: frame_view,
+                frame_format,
+            })
     }
 
     fn render_frame_depth(
@@ -249,6 +418,7 @@ impl Renderer {
             DrawResources {
                 ctx,
                 shape: &self.pipeline,
+                clear_shape: &self.clear_pipeline,
                 text: &self.text_pipeline,
                 effects: &self.effects,
                 target,
@@ -424,131 +594,5 @@ impl Renderer {
             &FontCatalog::default(),
             None,
         )
-    }
-}
-
-fn shape_bind_layout(ctx: &GpuContext) -> wgpu::BindGroupLayout {
-    ctx.device
-        .create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("ayas viewport layout"),
-            entries: &[wgpu::BindGroupLayoutEntry {
-                binding: 0,
-                visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
-                ty: wgpu::BindingType::Buffer {
-                    ty: wgpu::BufferBindingType::Uniform,
-                    has_dynamic_offset: false,
-                    min_binding_size: None,
-                },
-                count: None,
-            }],
-        })
-}
-
-fn shape_pipeline(
-    ctx: &GpuContext,
-    layout: &wgpu::BindGroupLayout,
-    format: wgpu::TextureFormat,
-) -> wgpu::RenderPipeline {
-    let shader = ctx
-        .device
-        .create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("ayas rounded rectangle shader"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("shader.wgsl").into()),
-        });
-    let pl = ctx
-        .device
-        .create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("ayas pipeline layout"),
-            bind_group_layouts: &[Some(layout)],
-            immediate_size: 0,
-        });
-    let attrs =
-        wgpu::vertex_attr_array![0 => Float32x4, 1 => Float32x4, 2 => Float32x4, 3 => Float32x4];
-    ctx.device
-        .create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("ayas rounded rectangle pipeline"),
-            layout: Some(&pl),
-            vertex: wgpu::VertexState {
-                module: &shader,
-                entry_point: Some("vs_main"),
-                compilation_options: Default::default(),
-                buffers: &[Some(wgpu::VertexBufferLayout {
-                    array_stride: std::mem::size_of::<Instance>() as u64,
-                    step_mode: wgpu::VertexStepMode::Instance,
-                    attributes: &attrs,
-                })],
-            },
-            fragment: Some(wgpu::FragmentState {
-                module: &shader,
-                entry_point: Some("fs_main"),
-                compilation_options: Default::default(),
-                targets: &[Some(wgpu::ColorTargetState {
-                    format,
-                    blend: Some(wgpu::BlendState::ALPHA_BLENDING),
-                    write_mask: wgpu::ColorWrites::ALL,
-                })],
-            }),
-            primitive: wgpu::PrimitiveState {
-                topology: wgpu::PrimitiveTopology::TriangleList,
-                cull_mode: None,
-                ..Default::default()
-            },
-            depth_stencil: None,
-            multisample: Default::default(),
-            multiview_mask: None,
-            cache: None,
-        })
-}
-
-fn atlas_texture(ctx: &GpuContext, size: u32) -> wgpu::Texture {
-    ctx.device.create_texture(&wgpu::TextureDescriptor {
-        label: Some("ayas glyph atlas"),
-        size: wgpu::Extent3d {
-            width: size,
-            height: size,
-            depth_or_array_layers: 1,
-        },
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
-        texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
-        format: wgpu::TextureFormat::R8Unorm,
-        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-        view_formats: &[],
-    })
-}
-
-fn viewport_bind_group(
-    ctx: &GpuContext,
-    layout: &wgpu::BindGroupLayout,
-    width: u32,
-    height: u32,
-) -> wgpu::BindGroup {
-    let buffer = ctx
-        .device
-        .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("ayas viewport"),
-            contents: bytemuck::bytes_of(&Viewport {
-                size: [width as f32, height as f32],
-            }),
-            usage: wgpu::BufferUsages::UNIFORM,
-        });
-    ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {
-        label: Some("ayas viewport bind group"),
-        layout,
-        entries: &[wgpu::BindGroupEntry {
-            binding: 0,
-            resource: buffer.as_entire_binding(),
-        }],
-    })
-}
-
-pub(super) fn clear_load(color: Color) -> wgpu::Color {
-    let linear = linear_color(color);
-    wgpu::Color {
-        r: f64::from(linear[0]),
-        g: f64::from(linear[1]),
-        b: f64::from(linear[2]),
-        a: f64::from(linear[3]),
     }
 }

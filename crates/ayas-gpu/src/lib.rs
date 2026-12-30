@@ -7,6 +7,8 @@
 pub mod atlas;
 /// GPU context creation and adapter metadata.
 pub mod context;
+/// Persistent frame render target.
+pub mod frame;
 /// Validated image source store and checksums.
 pub mod image;
 /// Rounded-rectangle pipeline instance representation.
@@ -25,5 +27,6 @@ pub mod text;
 pub use surface::{SurfaceContext, SurfaceFrame};
 
 pub use context::{GpuContext, GpuError};
+pub use frame::FrameTarget;
 pub use plan::{DrawBatch, SkipReason, plan_batches};
 pub use render::{RenderStats, Renderer};

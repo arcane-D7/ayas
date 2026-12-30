@@ -8,15 +8,38 @@ pub struct OffscreenTarget {
     pub height: u32,
     /// Renderable texture view.
     pub view: wgpu::TextureView,
+    /// Storage format used by this target.
+    pub format: wgpu::TextureFormat,
     texture: wgpu::Texture,
 }
 
 impl OffscreenTarget {
     /// Creates a non-zero sRGB texture with render and copy usage.
     pub fn new(device: &wgpu::Device, width: u32, height: u32) -> Result<Self, GpuError> {
+        Self::with_format(device, width, height, wgpu::TextureFormat::Rgba8UnormSrgb)
+    }
+
+    /// Creates an offscreen texture in the requested color format.
+    pub fn with_format(
+        device: &wgpu::Device,
+        width: u32,
+        height: u32,
+        format: wgpu::TextureFormat,
+    ) -> Result<Self, GpuError> {
         if width == 0 || height == 0 {
             return Err(GpuError::Unsupported(
                 "offscreen dimensions must be non-zero".into(),
+            ));
+        }
+        if !matches!(
+            format,
+            wgpu::TextureFormat::Rgba8UnormSrgb
+                | wgpu::TextureFormat::Bgra8UnormSrgb
+                | wgpu::TextureFormat::Rgba8Unorm
+                | wgpu::TextureFormat::Bgra8Unorm
+        ) {
+            return Err(GpuError::Unsupported(
+                "offscreen format must be an 8-bit RGBA/BGRA format".into(),
             ));
         }
         let texture = device.create_texture(&wgpu::TextureDescriptor {
@@ -29,8 +52,10 @@ impl OffscreenTarget {
             mip_level_count: 1,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
-            format: wgpu::TextureFormat::Rgba8UnormSrgb,
-            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+            format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+                | wgpu::TextureUsages::COPY_SRC
+                | wgpu::TextureUsages::TEXTURE_BINDING,
             view_formats: &[],
             texture_binding_view_dimension: None,
         });
@@ -39,6 +64,7 @@ impl OffscreenTarget {
             width,
             height,
             view,
+            format,
             texture,
         })
     }
@@ -54,60 +80,82 @@ impl OffscreenTarget {
             .checked_mul(4)
             .ok_or_else(|| GpuError::Readback("row size overflow".into()))?;
         let padded = align_copy_row(row_bytes);
-        let size = u64::from(padded) * u64::from(self.height);
-        let buffer = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("ayas readback"),
-            size,
-            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-            mapped_at_creation: false,
-        });
-        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-            label: Some("ayas readback encoder"),
-        });
-        encoder.copy_texture_to_buffer(
-            wgpu::TexelCopyTextureInfo {
-                texture: &self.texture,
-                mip_level: 0,
-                origin: wgpu::Origin3d::ZERO,
-                aspect: wgpu::TextureAspect::All,
-            },
-            wgpu::TexelCopyBufferInfo {
-                buffer: &buffer,
-                layout: wgpu::TexelCopyBufferLayout {
-                    offset: 0,
-                    bytes_per_row: Some(padded),
-                    rows_per_image: Some(self.height),
-                },
-            },
-            wgpu::Extent3d {
-                width: self.width,
-                height: self.height,
-                depth_or_array_layers: 1,
-            },
-        );
+        let (encoder, buffer) =
+            readback_encoder(device, &self.texture, self.width, self.height, padded)?;
         queue.submit(Some(encoder.finish()));
-        let slice = buffer.slice(..);
-        let (sender, receiver) = std::sync::mpsc::channel();
-        slice.map_async(wgpu::MapMode::Read, move |result| {
-            let _ = sender.send(result);
-        });
-        device
-            .poll(wgpu::PollType::wait_indefinitely())
-            .map_err(|error| GpuError::Readback(error.to_string()))?;
-        receiver
-            .recv()
-            .map_err(|error| GpuError::Readback(error.to_string()))?
-            .map_err(|error| GpuError::Readback(error.to_string()))?;
-        let bytes = slice
-            .get_mapped_range()
-            .map_err(|error| GpuError::Readback(error.to_string()))?;
-        let result = strip_padding(&bytes, self.width, self.height, padded)?;
-        drop(bytes);
+        let bytes = map_readback(device, &buffer)?;
+        let mut result = strip_padding(&bytes, self.width, self.height, padded)?;
+        if matches!(
+            self.format,
+            wgpu::TextureFormat::Bgra8UnormSrgb | wgpu::TextureFormat::Bgra8Unorm
+        ) {
+            for i in (0..result.len()).step_by(4) {
+                result.swap(i, i + 2);
+            }
+        }
         buffer.unmap();
         Ok(result)
     }
 }
 
+fn readback_encoder(
+    device: &wgpu::Device,
+    texture: &wgpu::Texture,
+    width: u32,
+    height: u32,
+    padded: u32,
+) -> Result<(wgpu::CommandEncoder, wgpu::Buffer), GpuError> {
+    let buffer = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("ayas readback"),
+        size: u64::from(padded) * u64::from(height),
+        usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+        mapped_at_creation: false,
+    });
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("ayas readback encoder"),
+    });
+    encoder.copy_texture_to_buffer(
+        wgpu::TexelCopyTextureInfo {
+            texture,
+            mip_level: 0,
+            origin: wgpu::Origin3d::ZERO,
+            aspect: wgpu::TextureAspect::All,
+        },
+        wgpu::TexelCopyBufferInfo {
+            buffer: &buffer,
+            layout: wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(padded),
+                rows_per_image: Some(height),
+            },
+        },
+        wgpu::Extent3d {
+            width,
+            height,
+            depth_or_array_layers: 1,
+        },
+    );
+    Ok((encoder, buffer))
+}
+
+fn map_readback(device: &wgpu::Device, buffer: &wgpu::Buffer) -> Result<Vec<u8>, GpuError> {
+    let slice = buffer.slice(..);
+    let (sender, receiver) = std::sync::mpsc::channel();
+    slice.map_async(wgpu::MapMode::Read, move |result| {
+        let _ = sender.send(result);
+    });
+    device
+        .poll(wgpu::PollType::wait_indefinitely())
+        .map_err(|error| GpuError::Readback(error.to_string()))?;
+    receiver
+        .recv()
+        .map_err(|error| GpuError::Readback(error.to_string()))?
+        .map_err(|error| GpuError::Readback(error.to_string()))?;
+    let mapped = slice
+        .get_mapped_range()
+        .map_err(|error| GpuError::Readback(error.to_string()))?;
+    Ok(mapped.to_vec())
+}
 /// Aligns a row byte count to the wgpu copy-buffer boundary.
 pub fn align_copy_row(bytes: u32) -> u32 {
     bytes.div_ceil(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT) * wgpu::COPY_BYTES_PER_ROW_ALIGNMENT
