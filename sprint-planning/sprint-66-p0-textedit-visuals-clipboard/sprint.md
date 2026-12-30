@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (implementation by subagent batch) |
 | **Source** | `sprint-planning/PLAN-M4.1.md`; M4 audit 2026-12-29 (item 5) |
 | **Depends On** | Sprint 65 |
-| **Status** | ✅ Complete |
+| **Status** | ✅ Complete, commit a2f0b74 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
