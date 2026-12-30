@@ -67,16 +67,18 @@ pub struct TextEngine {
     font_cx: FontContext,
     layout_cx: LayoutContext,
     catalog: FontCatalog,
+    family: String,
 }
 
 impl Default for TextEngine {
     fn default() -> Self {
         let mut font_cx = FontContext::new();
-        let catalog = register_dejavu(&mut font_cx);
+        let (catalog, family) = register_system_fonts(&mut font_cx);
         Self {
             font_cx,
             layout_cx: LayoutContext::new(),
             catalog,
+            family,
         }
     }
 }
@@ -88,6 +90,7 @@ impl TextEngine {
             font_cx: FontContext::new(),
             layout_cx: LayoutContext::new(),
             catalog: FontCatalog::default(),
+            family: "sans-serif".into(),
         }
     }
 
@@ -111,7 +114,7 @@ impl TextEngine {
             .layout_cx
             .ranged_builder(&mut self.font_cx, text, 1.0, true);
         builder.push_default(StyleProperty::FontSize(size.max(1.0)));
-        builder.push_default(StyleProperty::FontFamily("DejaVu Sans".into()));
+        builder.push_default(StyleProperty::FontFamily(self.family.as_str().into()));
         builder.push_default(StyleProperty::FontWeight(FontWeight::new(f32::from(
             weight,
         ))));
@@ -208,16 +211,57 @@ fn fallback(text: &str, size: f32, max_width: Option<f32>) -> ShapedText {
     }
 }
 
-fn register_dejavu(font_cx: &mut FontContext) -> FontCatalog {
-    let paths = [
-        ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 400),
-        ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 700),
-    ];
+#[cfg(target_os = "linux")]
+fn system_font_candidates() -> &'static [(&'static str, &'static str, u16)] {
+    &[
+        (
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "DejaVu Sans",
+            400,
+        ),
+        (
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "DejaVu Sans",
+            700,
+        ),
+    ]
+}
+
+#[cfg(target_os = "windows")]
+fn system_font_candidates() -> &'static [(&'static str, &'static str, u16)] {
+    &[
+        (r"C:\Windows\Fonts\segoeui.ttf", "Segoe UI", 400),
+        (r"C:\Windows\Fonts\segoeuib.ttf", "Segoe UI", 700),
+        (r"C:\Windows\Fonts\arial.ttf", "Arial", 400),
+        (r"C:\Windows\Fonts\arialbd.ttf", "Arial", 700),
+    ]
+}
+
+#[cfg(target_os = "macos")]
+fn system_font_candidates() -> &'static [(&'static str, &'static str, u16)] {
+    &[
+        ("/System/Library/Fonts/Supplemental/Arial.ttf", "Arial", 400),
+        (
+            "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+            "Arial",
+            700,
+        ),
+    ]
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
+fn system_font_candidates() -> &'static [(&'static str, &'static str, u16)] {
+    &[]
+}
+
+fn register_system_fonts(font_cx: &mut FontContext) -> (FontCatalog, String) {
     let mut fonts = Vec::new();
-    for (path, weight) in paths {
+    let mut family = None;
+    for &(path, font_family, weight) in system_font_candidates() {
         let Ok(bytes) = std::fs::read(path) else {
             continue;
         };
+        family.get_or_insert_with(|| font_family.to_owned());
         font_cx
             .collection
             .register_fonts(Blob::new(Arc::new(bytes.clone())), None);
@@ -227,18 +271,34 @@ fn register_dejavu(font_cx: &mut FontContext) -> FontCatalog {
         });
         fonts.push(FontEntry {
             id: FontId(fonts.len() as u32 + 1),
-            family: "DejaVu Sans".into(),
+            family: font_family.into(),
             weight,
             data,
             hash,
         });
     }
-    FontCatalog { fonts }
+    let family = family.unwrap_or_else(|| "sans-serif".into());
+    (FontCatalog { fonts }, family)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn default_engine_discovers_fonts() {
+        let mut engine = TextEngine::default();
+        assert!(!engine.catalog().fonts.is_empty());
+        let shaped = engine.shape("Hello Ayas", 16.0, 400, None);
+        assert!(!shaped.glyphs.is_empty());
+        assert!(
+            engine
+                .catalog()
+                .fonts
+                .iter()
+                .any(|entry| entry.id == shaped.font)
+        );
+    }
 
     #[test]
     fn parley_shapes_with_monotonic_glyphs_and_wraps() {
