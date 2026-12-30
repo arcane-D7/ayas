@@ -1,7 +1,9 @@
 //! Per-project bearer-token storage.
 
 use std::fs;
-use std::io::{self, Read};
+use std::io;
+#[cfg(unix)]
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
 /// Returns the private token file path for a project root.

@@ -396,6 +396,7 @@ mod tests {
         let _ = fs::remove_dir_all(root);
     }
 
+    #[cfg(unix)]
     #[test]
     fn refuses_symlinked_roots_and_skips_nested_symlinks() {
         use std::os::unix::fs::symlink;
