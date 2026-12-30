@@ -130,6 +130,20 @@ fn logical_key(key: &Key) -> String {
             NamedKey::ArrowDown => "arrowdown",
             NamedKey::ArrowLeft => "arrowleft",
             NamedKey::ArrowRight => "arrowright",
+            NamedKey::Shift
+            | NamedKey::Control
+            | NamedKey::Alt
+            | NamedKey::AltGraph
+            | NamedKey::Super
+            | NamedKey::Meta
+            | NamedKey::CapsLock
+            | NamedKey::NumLock
+            | NamedKey::ScrollLock
+            | NamedKey::Fn
+            | NamedKey::FnLock
+            | NamedKey::Hyper
+            | NamedKey::Symbol
+            | NamedKey::SymbolLock => return String::new(),
             _ => return format!("{named:?}").to_lowercase(),
         }
         .to_owned(),
@@ -165,6 +179,20 @@ mod tests {
         assert_eq!(mouse_button(MouseButton::Left), 0);
         assert_eq!(mouse_button(MouseButton::Right), 1);
         assert_eq!(mouse_button(MouseButton::Middle), 2);
+    }
+
+    #[test]
+    fn named_modifier_keys_are_not_text() {
+        for key in [
+            NamedKey::Shift,
+            NamedKey::Control,
+            NamedKey::Alt,
+            NamedKey::Super,
+            NamedKey::Meta,
+            NamedKey::CapsLock,
+        ] {
+            assert_eq!(logical_key(&Key::Named(key)), "");
+        }
     }
 
     #[test]

@@ -1,0 +1,106 @@
+# M4 and M4.1 verification evidence
+
+Recorded on the Oracle ARM64 VM (no hardware GPU, no display). Native GPU/window
+checks ran in Docker image `ayas-m4-env:latest` (Debian trixie, Mesa llvmpipe
+llvmpipe Vulkan, Xvfb 1280x800) through `tools/m4-vm/m4-docker.sh`.
+
+Every sprint closed with `cargo xtask ci --report artifacts/m4/sprint-NN.json`:
+twelve gates (FMT, CLIPPY, TEST, DEPS, SIZE, DENY, DOC, WASM, SNAP, SCHEMA,
+ISLANDS, CLI) all `ok`. Reports 56-71 are committed in this directory.
+
+## GPU pixel tests (`cargo test -p ayas-gpu --features gpu-tests`)
+
+23 tests pass on llvmpipe Vulkan. Recorded checksum proofs:
+
+- text `2746647e099e2cc9`
+- shadow `3e1e5a01b4734385`
+- image `e83bfc47a11d8ec5`
+- layer cache `3f9430f05ba88c05`
+- layer alpha `d9111120b102ce71`
+- nested layer `474819ae2387b525`
+- damage equivalence: `damage: checksum=6b4338ca9a226b0d equal=true`
+  (damaged render of a mutated list equals a fresh full render, including a
+  removed op area)
+- blit equivalence: `blit: checksum=2a01f1d878ac319d equal=true`
+  (persistent frame blitted to a surface-format target equals direct render)
+- damaged layer cache: `cached=1 rendered=0`
+
+## Window smokes (`tools/m4-vm/m4-docker.sh --xvfb`)
+
+`cargo run -p ayas-desktop --features window-tests --bin window_smoke`:
+
+```text
+surface capabilities formats: [Bgra8UnormSrgb, Bgra8Unorm]
+surface chosen format: Bgra8UnormSrgb
+desktop adapter: llvmpipe (LLVM 19.1.7, 128 bits), Vulkan, Cpu
+window_smoke: stats frame=1 full_redraw=true damage_rects=0 layers_cached=0 layers_rendered=0
+window_smoke: stats frame=2 full_redraw=false damage_rects=0 layers_cached=0 layers_rendered=0
+window_smoke: frames_rendered=2 status=presented
+```
+
+With `dbus-run-session -- window_smoke` the AccessKit adapter activates on
+`org.a11y.Bus` and prints `a11y: tree nodes=2` with no inactive warning; without
+a bus it prints `accessibility: adapter inactive (no AT-SPI D-Bus session)` and
+still presents both frames.
+
+## Notes exemplar (`examples/desktop-notes`)
+
+`cargo run -p desktop-notes --features smoke --bin notes_smoke` (final, sprint 71):
+
+```text
+a11y: tree nodes=26
+notes_smoke: stats frame=1 full_redraw=true damage_rects=0 layers_cached=0 layers_rendered=1
+notes_smoke: stats frame=2 full_redraw=false damage_rects=1 layers_cached=1 layers_rendered=0
+notes_smoke: frames_rendered=2 status=presented notes=1
+notes_smoke: rgba checksum=c75f54076a90dbc1
+```
+
+The second frame performs one damaged rect repaint and reuses the cached scroll
+layer instead of redrawing it.
+
+### Real interaction under Xvfb (xdotool)
+
+Command (run twice, identical output):
+
+```bash
+tools/m4-vm/m4-docker.sh --xvfb --copy /tmp/notes-screenshot.png:/opt/data/cache/scratch/m4-notes-screenshot.png \
+  sh -c 'cd /work/ayas && cargo build -p desktop-notes --bin notes >/dev/null 2>&1 && bash tools/m4-vm/notes-interaction.sh'
+```
+
+Output:
+
+```text
+notes-interaction: json ok notes=1
+notes-interaction: screenshot bytes=18007 size=1280x800
+m4-docker: copied /tmp/notes-screenshot.png -> /opt/data/cache/scratch/m4-notes-screenshot.png bytes=18007
+```
+
+The script starts the real `notes` window, presses Ctrl+N, types the uppercase
+title `Interaction Test`, tabs to the body and types `Body interaction line`,
+then verifies `/tmp/notes-it.json` and captures the X root window with `xwd`.
+`tools/m4-vm/xwd_to_png.py` converts the XWD capture to PNG.
+
+Artifact: [notes-screenshot.png](notes-screenshot.png) (18007 bytes, 1280x800;
+the 900x560 window on the 1280x800 Xvfb root, rest black). Reviewed visually:
+horizontal File/Edit menu bar, Notes sidebar with New note button (white label),
+search box, selected note row, bordered title input, bordered body textarea with
+inline caret, Delete note button, status `1 note`.
+
+## Platform and accessibility
+
+- Docker test with feature `platform-tests` (Xvfb): 17 passed, prints
+  `platform: clipboard roundtrip ok`.
+- Desktop host shortcuts (`ShortcutMap`), `on_platform` (clipboard, validated
+  `open_url`, `notify-send`, raw window handle, theme mode), AccessKit
+  `SetValue` -> `on_node_value`, focus requests (`take_focus_request`).
+- `deny.toml`: ignores RUSTSEC-2026-0370/0371/0372 (unmaintained zbus v5 split
+  crates) and allows BSL-1.0 (Windows-only `clipboard-win`/`error-code` from
+  arboard); zbus/zvariant pinned to patched 5.19.2/5.15.2.
+
+## Environment notes
+
+- Only llvmpipe software Vulkan was exercised; no physical GPU, Windows or
+  macOS runtime was tested in M4.1 (compile checks are recorded in sprint 72).
+- Xvfb has no AT-SPI session; adapter activation was proven separately with
+  `dbus-run-session`.
+- Border painting uses four straight strips, so rounded borders are approximate.

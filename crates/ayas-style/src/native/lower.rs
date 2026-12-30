@@ -125,6 +125,10 @@ fn apply_flex(s: &mut Style, p: &str, v: &str) -> Result<bool, String> {
                     .map_err(|_| format!("unsupported value for {p}"))?,
             )
         }
+        "flex-basis" => {
+            s.flex_basis =
+                Some(parse_length(v).ok_or_else(|| format!("unsupported value for {p}"))?)
+        }
         "flex-direction" => {
             s.flex_direction = Some(match v {
                 "row" => FlexDirection::Row,

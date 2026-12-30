@@ -66,6 +66,32 @@ mod tests {
     use super::*;
 
     #[test]
+    fn caret_and_selection_respect_content_inset() {
+        let mut edit = TextEdit::new("Body");
+        edit.select_all();
+        let content = Rect {
+            x: 109.0,
+            y: 59.0,
+            width: 102.0,
+            height: 12.0,
+        };
+        let decorations = field_decorations(&edit, content, 16.0, 400, (content.x, content.y));
+        assert!(decorations.len() >= 2);
+        assert!(decorations[0].rect.x >= content.x);
+        assert!(decorations[0].rect.y >= content.y);
+        assert!(
+            decorations
+                .last()
+                .is_some_and(|caret| caret.rect.x > content.x)
+        );
+        assert!(
+            decorations
+                .iter()
+                .all(|d| d.rect.right() <= content.right() && d.rect.bottom() <= content.bottom())
+        );
+    }
+
+    #[test]
     fn decorates_selection_then_caret_and_clips_to_field() {
         let mut edit = TextEdit::new("hello world");
         edit.move_home(false);

@@ -22,7 +22,7 @@ expression: layout.rects
             x: 16.0,
             y: 16.0,
             width: 208.0,
-            height: 19.0,
+            height: 42.0,
         },
     ),
     (
@@ -33,7 +33,7 @@ expression: layout.rects
             x: 16.0,
             y: 16.0,
             width: 208.0,
-            height: 19.0,
+            height: 42.0,
         },
     ),
 ]

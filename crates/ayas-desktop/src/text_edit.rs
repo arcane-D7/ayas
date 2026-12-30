@@ -179,7 +179,7 @@ impl TextEdit {
             _ if !modifiers.ctrl
                 && !modifiers.meta
                 && !modifiers.alt
-                && key.chars().count() > 0
+                && key.chars().count() == 1
                 && !key.chars().any(char::is_control) =>
             {
                 self.insert(key)
@@ -235,6 +235,27 @@ mod tests {
             },
         )
     }
+    #[test]
+    fn modifier_key_text_is_ignored_and_shifted_character_is_inserted() {
+        let mut edit = TextEdit::default();
+        assert!(!edit.handle_event(&key("shift", false, false)));
+        assert_eq!(edit.value(), "");
+        let shifted = Event::with_payload(
+            "keydown",
+            EventPayload::Key {
+                key: "A".into(),
+                code: "KeyA".into(),
+                repeat: false,
+                modifiers: Modifiers {
+                    shift: true,
+                    ..Modifiers::default()
+                },
+            },
+        );
+        assert!(edit.handle_event(&shifted));
+        assert_eq!(edit.value(), "A");
+    }
+
     #[test]
     fn selection_editing_is_utf8_safe() {
         let mut e = TextEdit::new("aé🙂");

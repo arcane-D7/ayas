@@ -63,20 +63,27 @@ fn paint_node(
 }
 
 fn paint_box(node: &SceneNode, rect: Rect, list: &mut DisplayList) {
-    if let Some(color) = node
-        .style
-        .border_color
-        .filter(|_| edges_positive(node.style.border_width))
-    {
-        list.ops.push(Op::Rect {
-            node: Some(node.id),
-            rect,
-            color,
-            radius: node.style.radius,
+    let border = node.style.border_width;
+    if edges_positive(border) {
+        let color = node.style.border_color.unwrap_or_else(|| {
+            node.style.color.unwrap_or(crate::Color {
+                r: 0,
+                g: 0,
+                b: 0,
+                a: 255,
+            })
         });
+        for strip in border_strips(rect, border) {
+            list.ops.push(Op::Rect {
+                node: Some(node.id),
+                rect: strip,
+                color,
+                radius: crate::Corners::default(),
+            });
+        }
     }
     if let Some(color) = node.style.background {
-        let inset = node.style.border_width;
+        let inset = border;
         let inner = Rect {
             x: rect.x + inset.left,
             y: rect.y + inset.top,
@@ -103,12 +110,26 @@ fn paint_text(
 ) {
     let size = node.style.font_size.unwrap_or(16.0);
     let weight = node.style.font_weight.unwrap_or(400);
-    let shaped = engine.shape(text, size, weight, Some(rect.width));
-    list.ops.push(Op::TextRun {
+    let inset = Edges {
+        left: node.style.border_width.left + node.style.padding.left,
+        right: node.style.border_width.right + node.style.padding.right,
+        top: node.style.border_width.top + node.style.padding.top,
+        bottom: node.style.border_width.bottom + node.style.padding.bottom,
+    };
+    let content = Rect {
+        x: rect.x + inset.left,
+        y: rect.y + inset.top,
+        width: (rect.width - inset.left - inset.right).max(0.0),
+        height: (rect.height - inset.top - inset.bottom).max(0.0),
+    };
+    let single_line = node.tag.as_deref() == Some("input") || node.tag.is_none();
+    let max_width = content.width + if single_line { 0.5 } else { 0.0 };
+    let shaped = engine.shape(text, size, weight, Some(max_width));
+    let run = Op::TextRun {
         node: Some(node.id),
         origin: Point {
-            x: rect.x,
-            y: rect.y,
+            x: content.x,
+            y: content.y,
         },
         text_preview: text.to_owned(),
         size,
@@ -123,7 +144,45 @@ fn paint_text(
         glyphs: shaped.glyphs,
         width: shaped.width,
         height: shaped.height,
-    });
+    };
+    if inset.left > 0.0 || inset.right > 0.0 || inset.top > 0.0 || inset.bottom > 0.0 {
+        list.ops.push(Op::Clip {
+            rect: content,
+            children: vec![run],
+        });
+    } else {
+        list.ops.push(run);
+    }
+}
+
+fn border_strips(rect: Rect, border: Edges) -> [Rect; 4] {
+    let top = border.top.min(rect.height).max(0.0);
+    let bottom = border.bottom.min((rect.height - top).max(0.0)).max(0.0);
+    let left = border.left.min(rect.width).max(0.0);
+    let right = border.right.min((rect.width - left).max(0.0)).max(0.0);
+    [
+        Rect {
+            height: top,
+            ..rect
+        },
+        Rect {
+            y: rect.bottom() - bottom,
+            height: bottom,
+            ..rect
+        },
+        Rect {
+            y: rect.y + top,
+            width: left,
+            height: (rect.height - top - bottom).max(0.0),
+            ..rect
+        },
+        Rect {
+            x: rect.right() - right,
+            y: rect.y + top,
+            width: right,
+            height: (rect.height - top - bottom).max(0.0),
+        },
+    ]
 }
 
 fn edges_positive(edges: Edges) -> bool {

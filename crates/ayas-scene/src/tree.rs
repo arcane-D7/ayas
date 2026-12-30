@@ -124,14 +124,18 @@ impl Builder<'_> {
         let scroll_offset = scroll_offset(&style, &scene_attrs);
         let overflow_y = style.overflow_y.unwrap_or(Overflow::Visible);
         let id = self.allocate();
-        let children = children
+        let mut children = children
             .iter()
             .flat_map(|child| self.visit(child))
-            .collect();
+            .collect::<Vec<_>>();
+        inherit_text_properties(&mut children, &style);
+        let text = (matches!(tag, "input" | "textarea") && children.is_empty())
+            .then(|| scene_attrs.get("value").cloned())
+            .flatten();
         vec![SceneNode {
             id,
             tag: Some(tag.to_owned()),
-            text: None,
+            text,
             attrs: scene_attrs,
             style,
             scroll_offset,
@@ -195,6 +199,15 @@ impl Builder<'_> {
             style.display = tag_display(tag);
         }
         style
+    }
+}
+
+fn inherit_text_properties(nodes: &mut [SceneNode], parent: &Style) {
+    for node in nodes {
+        node.style.color = node.style.color.or(parent.color);
+        node.style.font_size = node.style.font_size.or(parent.font_size);
+        node.style.font_weight = node.style.font_weight.or(parent.font_weight);
+        inherit_text_properties(&mut node.children, &node.style);
     }
 }
 

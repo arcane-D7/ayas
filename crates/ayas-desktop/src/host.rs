@@ -278,6 +278,10 @@ impl<A: DesktopApp> Desktop<A> {
         self.scene = Some(scene.clone());
         self.layout = Some(layout.clone());
         self.a11y = Some(a11y.clone());
+        if let Some(requested) = self.app.take_focus_request() {
+            let action = self.focus.focus(Some(requested));
+            self.apply_focus(action);
+        }
         publish_accessibility(
             &mut self.adapter,
             &mut self.a11y_reported,

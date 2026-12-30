@@ -153,7 +153,12 @@ fn overflow(base: &str, _theme: &Theme) -> Option<Decls> {
         "overflow-hidden" => "hidden",
         "overflow-visible" => "visible",
         "overflow-y-auto" | "overflow-y-scroll" => return one("overflow-y", "scroll"),
-        "flex-1" => return one("flex-grow", "1"),
+        "flex-1" => {
+            return Some(vec![
+                ("flex-grow".into(), "1".into()),
+                ("flex-basis".into(), "0px".into()),
+            ]);
+        }
         _ => return None,
     };
     one("overflow-y", value)
@@ -229,6 +234,10 @@ const LENGTH_PREFIXES: &[(&str, &[&str])] = &[
     ("gap-y-", &["row-gap"]),
     ("gap-", &["gap"]),
     ("size-", &["width", "height"]),
+    ("max-w-", &["max-width"]),
+    ("min-w-", &["min-width"]),
+    ("max-h-", &["max-height"]),
+    ("min-h-", &["min-height"]),
     ("w-", &["width"]),
     ("h-", &["height"]),
 ];

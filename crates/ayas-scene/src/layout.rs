@@ -142,6 +142,10 @@ fn map_style(native: &NativeStyle) -> TaffyStyle {
             height: dimension(native.height),
         },
         flex_grow: native.flex_grow.unwrap_or(0.0),
+        flex_basis: native
+            .flex_basis
+            .map(|value| dimension(Some(value)))
+            .unwrap_or(auto()),
         min_size: TaffySize {
             width: min_dimension(native.min_width),
             height: min_dimension(native.min_height),
@@ -157,7 +161,7 @@ fn map_style(native: &NativeStyle) -> TaffyStyle {
 }
 
 fn apply_flex_style(native: &NativeStyle, style: &mut TaffyStyle) {
-    style.flex_direction = match native.flex_direction.unwrap_or(FlexDirection::Column) {
+    style.flex_direction = match native.flex_direction.unwrap_or(FlexDirection::Row) {
         FlexDirection::Row => TaffyFlexDirection::Row,
         FlexDirection::RowReverse => TaffyFlexDirection::RowReverse,
         FlexDirection::Column => TaffyFlexDirection::Column,
@@ -311,6 +315,80 @@ mod tests {
             .map(|node| node.id)
             .unwrap_or(crate::SceneNodeId(0));
         layout.get(id).unwrap_or_default()
+    }
+
+    #[test]
+    fn input_value_is_measured_and_painted_inside_its_content_box() {
+        let node = Node::element("main")
+            .child(
+                Node::element("input")
+                    .attr_text("value", "Title")
+                    .attr_text("class", "border p-2")
+                    .build(),
+            )
+            .build();
+        let scene = crate::build_scene(
+            &node,
+            &StyleEngine::new(Theme::default()),
+            Size {
+                width: 300.0,
+                height: 100.0,
+            },
+        );
+        let layout = layout_scene(&scene);
+        let input = &scene.root.children[0];
+        let rect = layout.get(input.id).unwrap_or_default();
+        assert!(rect.height >= input.style.font_size.unwrap_or(16.0));
+        let display = build_display_list(&scene, &layout);
+        fn has_title(ops: &[Op], input_id: SceneNodeId) -> bool {
+            ops.iter().any(|op| match op {
+                Op::TextRun {
+                    node: Some(id),
+                    text_preview,
+                    ..
+                } => *id == input_id && text_preview == "Title",
+                Op::Clip { children, .. } | Op::Layer { children, .. } => {
+                    has_title(children, input_id)
+                }
+                _ => false,
+            })
+        }
+        assert!(has_title(&display.ops, input.id));
+    }
+
+    #[path = "layout_paint_tests.rs"]
+    mod layout_paint_tests;
+
+    #[test]
+    fn flex_defaults_to_horizontal_layout() {
+        let node = Node::element("main")
+            .attr_text("class", "flex")
+            .child(
+                Node::element("div")
+                    .attr_text("id", "first")
+                    .attr_text("class", "w-[20px] h-[20px]")
+                    .build(),
+            )
+            .child(
+                Node::element("div")
+                    .attr_text("id", "second")
+                    .attr_text("class", "w-[20px] h-[20px]")
+                    .build(),
+            )
+            .build();
+        let scene = crate::build_scene(
+            &node,
+            &StyleEngine::new(Theme::default()),
+            Size {
+                width: 100.0,
+                height: 60.0,
+            },
+        );
+        let layout = layout_scene(&scene);
+        let first = layout.get(scene.root.children[0].id).unwrap_or_default();
+        let second = layout.get(scene.root.children[1].id).unwrap_or_default();
+        assert_eq!(first.y, second.y);
+        assert!(second.x > first.x);
     }
 
     #[test]

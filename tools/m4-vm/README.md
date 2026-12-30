@@ -11,6 +11,7 @@ From the repository root:
 
 ```sh
 docker build -t ayas-m4-env:latest tools/m4-vm
+# After changing the Dockerfile, rebuild with the same command.
 ./tools/m4-vm/m4-docker.sh cargo --version
 ./tools/m4-vm/m4-docker.sh cargo test --workspace
 ./tools/m4-vm/m4-docker.sh --xvfb sh -c 'xdpyinfo | head -3'

@@ -69,6 +69,11 @@ pub trait DesktopApp: 'static {
     }
     /// Receives changes to keyboard focus.
     fn on_focus(&mut self, _focus: Option<ayas_scene::SceneNodeId>) {}
+    /// Returns one pending node id that the host should focus after the next update.
+    /// The request is consumed when returned, and is ignored if the node is not focusable.
+    fn take_focus_request(&mut self) -> Option<ayas_scene::SceneNodeId> {
+        None
+    }
     /// Receives input targeted to a scene node, forwarding to `on_event` by default.
     fn on_node_event(&mut self, _node: ayas_scene::SceneNodeId, event: &Event) {
         self.on_event(event);

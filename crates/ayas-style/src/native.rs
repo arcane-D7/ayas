@@ -195,6 +195,8 @@ pub struct Style {
     pub inset: [Option<Length>; 4],
     /// Flex grow factor.
     pub flex_grow: Option<f32>,
+    /// Flex basis used before free-space distribution.
+    pub flex_basis: Option<Length>,
     /// Flex main-axis direction.
     pub flex_direction: Option<FlexDirection>,
     /// Flex wrapping mode.
