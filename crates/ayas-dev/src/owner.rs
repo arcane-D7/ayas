@@ -89,9 +89,15 @@ fn remove_matching_lock(path: &Path, run_id: &str) {
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
+#[allow(unsafe_code)]
 fn process_alive(pid: u32) -> bool {
-    PathBuf::from("/proc").join(pid.to_string()).exists()
+    let Ok(pid) = i32::try_from(pid) else {
+        return false;
+    };
+    // SAFETY: kill(pid, 0) only checks process existence and sends no signal.
+    let result = unsafe { libc::kill(pid, 0) };
+    result == 0 || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
 }
 
 #[cfg(windows)]
@@ -114,11 +120,6 @@ fn process_alive(pid: u32) -> bool {
         CloseHandle(handle);
         alive
     }
-}
-
-#[cfg(not(any(target_os = "linux", windows)))]
-fn process_alive(_pid: u32) -> bool {
-    true
 }
 
 fn make_run_id() -> String {

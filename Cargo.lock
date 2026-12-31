@@ -519,6 +519,7 @@ dependencies = [
  "ayas-style",
  "ctrlc",
  "futures-util",
+ "libc",
  "notify",
  "serde",
  "serde_json",

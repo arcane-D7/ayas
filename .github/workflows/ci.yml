@@ -5,22 +5,36 @@ on:
     branches: [main]
   pull_request:
 
-permissions:
-  contents: read
-
 jobs:
-  ci:
-    runs-on: ubuntu-latest
+  gate:
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            name: linux-x64
+          - os: windows-latest
+            name: windows-x64
+          - os: macos-latest
+            name: macos-arm64
+          - os: macos-15-intel
+            name: macos-x64
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Install toolchain from rust-toolchain.toml
+        shell: bash
         run: |
           rustup toolchain install --profile minimal --component rustfmt --component clippy
           rustup target add wasm32-unknown-unknown
           rustup show active-toolchain
 
-      - name: Install gate tools
+      - name: Install gate tools (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
         run: |
           curl -LsSf https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.154/cargo-nextest-0.9.154-x86_64-unknown-linux-gnu.tar.gz | tar xzf - -C "$HOME/.cargo/bin"
           curl -LsSf https://github.com/EmbarkStudios/cargo-deny/releases/download/0.20.2/cargo-deny-0.20.2-x86_64-unknown-linux-musl.tar.gz | tar xzf - -C "$HOME/.cargo/bin" --strip-components=1
@@ -32,13 +46,66 @@ jobs:
           cargo insta --version
           wasm-bindgen --version
 
+      - name: Install gate tools (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          arch=$(uname -m)
+          case "$arch" in
+            arm64) triple=aarch64-apple-darwin ;;
+            x86_64) triple=x86_64-apple-darwin ;;
+            *) echo "unsupported macOS architecture: $arch" >&2; exit 1 ;;
+          esac
+          mkdir -p "$HOME/.cargo/bin"
+          curl -LsSf https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.154/cargo-nextest-0.9.154-universal-apple-darwin.tar.gz | tar xzf - -C "$HOME/.cargo/bin"
+          curl -LsSf "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.20.2/cargo-deny-0.20.2-$triple.tar.gz" | tar xzf - -C "$HOME/.cargo/bin" --strip-components=1
+          curl -LsSf "https://github.com/mitsuhiko/insta/releases/download/1.49.0/cargo-insta-$triple.tar.xz" | tar xJf - -C "$HOME/.cargo/bin" --strip-components=1
+          curl -LsSf "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.131/wasm-bindgen-0.2.131-$triple.tar.gz" | tar xzf - -C /tmp
+          install -m 755 "/tmp/wasm-bindgen-0.2.131-$triple/wasm-bindgen" "$HOME/.cargo/bin/wasm-bindgen"
+          cargo nextest --version
+          cargo deny --version
+          cargo insta --version
+          wasm-bindgen --version
+
+      - name: Install gate tools (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bin = Join-Path $env:USERPROFILE '.cargo\bin'
+          New-Item -ItemType Directory -Force -Path $bin | Out-Null
+          $temp = Join-Path $env:TEMP 'ayas-ci-tools'
+          New-Item -ItemType Directory -Force -Path $temp | Out-Null
+          $nextest = Join-Path $temp 'nextest.tar.gz'
+          curl.exe -LsSf -o $nextest 'https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.154/cargo-nextest-0.9.154-x86_64-pc-windows-msvc.tar.gz'
+          tar -xzf $nextest -C $bin
+          $deny = Join-Path $temp 'deny.tar.gz'
+          curl.exe -LsSf -o $deny 'https://github.com/EmbarkStudios/cargo-deny/releases/download/0.20.2/cargo-deny-0.20.2-x86_64-pc-windows-msvc.tar.gz'
+          tar -xzf $deny -C $bin --strip-components=1
+          $insta = Join-Path $temp 'insta.zip'
+          curl.exe -LsSf -o $insta 'https://github.com/mitsuhiko/insta/releases/download/1.49.0/cargo-insta-x86_64-pc-windows-msvc.zip'
+          $instaDir = Join-Path $temp 'insta'
+          Expand-Archive -Path $insta -DestinationPath $instaDir -Force
+          $instaExe = Get-ChildItem -Path $instaDir -Filter 'cargo-insta.exe' -Recurse | Select-Object -First 1
+          Copy-Item $instaExe.FullName (Join-Path $bin 'cargo-insta.exe') -Force
+          $wasm = Join-Path $temp 'wasm-bindgen.tar.gz'
+          curl.exe -LsSf -o $wasm 'https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.131/wasm-bindgen-0.2.131-x86_64-pc-windows-msvc.tar.gz'
+          $wasmDir = Join-Path $env:TEMP 'wasm-bindgen-0.2.131-x86_64-pc-windows-msvc'
+          tar -xzf $wasm -C $env:TEMP
+          Copy-Item (Join-Path $wasmDir 'wasm-bindgen.exe') (Join-Path $bin 'wasm-bindgen.exe') -Force
+          & (Join-Path $bin 'cargo-nextest.exe') --version
+          & (Join-Path $bin 'cargo-deny.exe') --version
+          & (Join-Path $bin 'cargo-insta.exe') --version
+          & (Join-Path $bin 'wasm-bindgen.exe') --version
+
       - name: Gate
-        run: cargo xtask ci --report artifacts/m0/sprint-01.json
+        run: cargo xtask ci --report "artifacts/m4/ci-${{ matrix.name }}.json"
 
       - name: Upload report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sprint-01-report
-          path: artifacts/m0/sprint-01.json
-          if-no-files-found: error
+          name: gate-${{ matrix.name }}
+          path: artifacts/m4/ci-${{ matrix.name }}.json
+          if-no-files-found: warn
