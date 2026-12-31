@@ -1,0 +1,31 @@
+[package]
+name = "ayas-android"
+description = "Android NativeActivity adapter spike for Ayas"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[lib]
+name = "ayas_android"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ayas-core = { path = "../ayas-core" }
+ayas-platform = { path = "../ayas-platform" }
+ayas-scene = { path = "../ayas-scene" }
+ayas-gpu = { path = "../ayas-gpu" }
+ayas-style = { path = "../ayas-style" }
+
+[target.'cfg(target_os = "android")'.dependencies]
+android-activity = { version = "0.6.2", default-features = false, features = ["native-activity"] }
+ndk = { version = "0.9.0", default-features = false, features = ["rwh_06"] }
+jni = { version = "0.22.5", default-features = false }
+wgpu = { version = "31", default-features = false, features = ["vulkan", "wgsl"] }
+raw-window-handle = { version = "0.6", default-features = false }
+android_logger = "0.15.1"
+log = "0.4"
+
+[lints]
+workspace = true

@@ -1,0 +1,4 @@
+12-31 22:25:50.979 470106 11370 I ayas    : wgpu_hal::gles::egl: EGL says it can present to the window but not natively
+12-31 22:25:51.155 470106 11370 I ayas    : ayas_android::host: android_adapter: name=SwiftShader Device (LLVM 16.0.0) backend=Vulkan device_type=Cpu
+12-31 22:25:51.224 470106 11370 I ayas    : ayas_android::host: android_scene: font_catalog_entries=3
+12-31 22:25:51.637 470106 11370 I ayas    : ayas_android::host: android_smoke: frames_rendered=2 status=presented

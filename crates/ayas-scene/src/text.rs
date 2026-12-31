@@ -249,7 +249,22 @@ fn system_font_candidates() -> &'static [(&'static str, &'static str, u16)] {
     ]
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
+#[cfg(target_os = "android")]
+fn system_font_candidates() -> &'static [(&'static str, &'static str, u16)] {
+    &[
+        ("/system/fonts/Roboto-Regular.ttf", "Roboto", 400),
+        ("/system/fonts/Roboto-Bold.ttf", "Roboto", 700),
+        ("/system/fonts/DroidSans.ttf", "Droid Sans", 400),
+        ("/system/fonts/DroidSans-Bold.ttf", "Droid Sans", 700),
+    ]
+}
+
+#[cfg(not(any(
+    target_os = "linux",
+    target_os = "windows",
+    target_os = "macos",
+    target_os = "android"
+)))]
 fn system_font_candidates() -> &'static [(&'static str, &'static str, u16)] {
     &[]
 }

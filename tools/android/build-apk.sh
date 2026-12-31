@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/work/sdk}}"
+OUT="${1:-${ANDROID_APK_OUT:-$ROOT/target/android/ayas-android-debug.apk}}"
+LIB="$ROOT/target/aarch64-linux-android/debug/libayas_android.so"
+MANIFEST="$ROOT/crates/ayas-android/android/AndroidManifest.xml"
+[[ -f "$LIB" ]] || { echo "missing $LIB; build ayas-android first" >&2; exit 2; }
+mkdir -p "$(dirname "$OUT")"
+AAPT="$SDK/build-tools/34.0.0/aapt2"
+ZIPALIGN="$SDK/build-tools/34.0.0/zipalign"
+SIGNER="$SDK/build-tools/34.0.0/apksigner"
+JAR="$SDK/platforms/android-34/android.jar"
+KEYTOOL="${KEYTOOL:-keytool}"
+
+if [[ -x "$AAPT" && -x "$ZIPALIGN" && -x "$SIGNER" && -f "$JAR" ]] && command -v "$KEYTOOL" >/dev/null 2>&1 && command -v zip >/dev/null 2>&1; then
+  STAGE="$ROOT/target/android/apk-stage"
+  mkdir -p "$STAGE/lib/arm64-v8a"
+  cp "$MANIFEST" "$STAGE/AndroidManifest.xml"
+  cp "$LIB" "$STAGE/lib/arm64-v8a/libmain.so"
+  if [[ ! -f "$ROOT/target/android/debug.keystore" ]]; then
+    "$KEYTOOL" -genkeypair -keystore "$ROOT/target/android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -dname 'CN=Android Debug,O=Android,C=US' -keyalg RSA -keysize 2048 -validity 10000 >/dev/null 2>&1
+  fi
+  "$AAPT" link -o "$STAGE/base.apk" -I "$JAR" --manifest "$STAGE/AndroidManifest.xml" --version-code 1 --version-name 0.1.0
+  (cd "$STAGE" && zip -q -0 base.apk lib/arm64-v8a/libmain.so)
+  "$ZIPALIGN" -f 4 "$STAGE/base.apk" "$OUT.aligned"
+  "$SIGNER" sign --ks "$ROOT/target/android/debug.keystore" --ks-pass pass:android --key-pass pass:android --out "$OUT" "$OUT.aligned"
+  "$SIGNER" verify --verbose "$OUT"
+else
+  command -v docker >/dev/null 2>&1 || { echo "local Android SDK tools unavailable and docker not found" >&2; exit 2; }
+  docker exec android-build rm -rf /work/out/ayas-apk
+  docker exec android-build mkdir -p /work/out/ayas-apk/lib/arm64-v8a
+  docker cp "$MANIFEST" android-build:/work/out/ayas-apk/AndroidManifest.xml
+  docker cp "$LIB" android-build:/work/out/ayas-apk/lib/arm64-v8a/libmain.so
+  docker exec android-build sh -c 'rm -f /work/out/ayas-apk/rc /work/out/ayas-apk/build.log'
+  docker exec -d android-build sh -c 'cd /work/out/ayas-apk; { set -e; KEYTOOL="$(command -v keytool || printf /usr/bin/keytool)"; "$KEYTOOL" -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000 >/dev/null 2>&1; /work/sdk/build-tools/34.0.0/aapt2 link -o base.apk -I /work/sdk/platforms/android-34/android.jar --manifest AndroidManifest.xml --version-code 1 --version-name 0.1.0; zip -q -0 base.apk lib/arm64-v8a/libmain.so; /work/sdk/build-tools/34.0.0/zipalign -f 4 base.apk aligned.apk; /work/sdk/build-tools/34.0.0/apksigner sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android --out signed.apk aligned.apk; /work/sdk/build-tools/34.0.0/apksigner verify --verbose signed.apk; } >build.log 2>&1; echo $? >rc'
+  for _ in {1..1800}; do
+    if docker exec android-build test -f /work/out/ayas-apk/rc; then break; fi
+    sleep 1
+  done
+  if ! docker exec android-build test -f /work/out/ayas-apk/rc; then echo "APK container build timed out; inspect android-build:/work/out/ayas-apk/build.log" >&2; exit 1; fi
+  BUILD_RC="$(docker exec android-build cat /work/out/ayas-apk/rc)"
+  docker exec android-build cat /work/out/ayas-apk/build.log
+  [[ "$BUILD_RC" == 0 ]] || { echo "APK container build failed with status $BUILD_RC" >&2; exit "$BUILD_RC"; }
+  docker cp android-build:/work/out/ayas-apk/signed.apk "$OUT"
+fi
+printf 'APK: %s (%s bytes)\n' "$OUT" "$(stat -c %s "$OUT")"
