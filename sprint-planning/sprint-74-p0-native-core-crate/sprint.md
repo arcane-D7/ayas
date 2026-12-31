@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (writer subagent batch) |
 | **Source** | `sprint-planning/PLAN-M5.md` sprint 74; PRD section 7.9, review 4.1 |
 | **Depends On** | Sprint 73 |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete, commit 276a41a |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
@@ -84,17 +84,17 @@ and `docs/dev-charter.md` in the docs commit; do not edit `docs/`.)
 
 #### Acceptance Criteria
 
-- [ ] `crates/ayas-native` exists, compiles on host and owns the modules and unit
+- [x] `crates/ayas-native` exists, compiles on host and owns the modules and unit
       tests listed in the module map; moved tests stay with their module and total
       test count does not drop.
-- [ ] Public items carry doc comments (`missing_docs` denied); files stay under 600
+- [x] Public items carry doc comments (`missing_docs` denied); files stay under 600
       lines; `#![forbid(unsafe_code)]`.
-- [ ] `host_render.rs` no longer mentions winit; callers in `ayas-desktop` build a
+- [x] `host_render.rs` no longer mentions winit; callers in `ayas-desktop` build a
       `PixelSize` from the winit physical size without changing behaviour.
-- [ ] `xtask/src/deps.rs` maps `ayas-native` to L2 and `tools/reserve-crates.sh`
+- [x] `xtask/src/deps.rs` maps `ayas-native` to L2 and `tools/reserve-crates.sh`
       reserves the name; the DEPS gate passes (`cargo xtask ci --quick` or the DEPS
       check directly).
-- [ ] No file outside `crates/ayas-native`, `crates/ayas-desktop`, `xtask/src/deps.rs`,
+- [x] No file outside `crates/ayas-native`, `crates/ayas-desktop`, `xtask/src/deps.rs`,
       `tools/reserve-crates.sh` and `Cargo.lock` is changed by this ticket.
 
 ### S74-002: `NativeApp` trait and desktop re-exports
@@ -130,14 +130,14 @@ platform neutral except `on_platform(&mut self, DesktopPlatform)`. Move the body
 
 #### Acceptance Criteria
 
-- [ ] No `DesktopApp` method signature lost; the trait body is identical to the old
+- [x] No `DesktopApp` method signature lost; the trait body is identical to the old
       one minus `on_platform`, with docs mentioning that `on_event`/`on_node_event`
       and the focus/shortcut/value hooks are shared by all native hosts.
-- [ ] `ayas-desktop` compiles with all its public modules still reachable under the
+- [x] `ayas-desktop` compiles with all its public modules still reachable under the
       same paths; `window_smoke` and `desktop-notes` compile.
-- [ ] All `ayas-desktop` tests pass unchanged in behaviour; any test edits are only
+- [x] All `ayas-desktop` tests pass unchanged in behaviour; any test edits are only
       trait-path or impl updates, not assertion changes.
-- [ ] `cargo clippy --workspace --all-targets -- -D warnings` is clean (no new
+- [x] `cargo clippy --workspace --all-targets -- -D warnings` is clean (no new
       `#[allow]` except where one already existed in the moved code).
 
 ### S74-003: Verification and regression evidence
@@ -153,14 +153,26 @@ platform neutral except `on_platform(&mut self, DesktopPlatform)`. Move the body
 
 #### Acceptance Criteria
 
-- [ ] `cargo test -p ayas-native -p ayas-desktop` passes and the counts of moved
+- [x] `cargo test -p ayas-native -p ayas-desktop` passes and the counts of moved
       module tests match the pre-move counts (report both numbers).
-- [ ] `cargo xtask ci --quick` passes (FMT, CLIPPY, SIZE) and `cargo deny check`
+- [x] `cargo xtask ci --quick` passes (FMT, CLIPPY, SIZE) and `cargo deny check`
       stays green.
-- [ ] `cargo build -p ayas-desktop --features window-tests --bin window_smoke` and
+- [x] `cargo build -p ayas-desktop --features window-tests --bin window_smoke` and
       `cargo build -p desktop-notes --features smoke --bin notes_smoke` succeed.
-- [ ] Report lists every changed file, the new test totals and any public path that
+- [x] Report lists every changed file, the new test totals and any public path that
       changed (orchestrator runs the full 12-gate before the commit).
+
+## Completion notes
+
+- Commit `276a41a`, gate report `artifacts/m5/sprint-74.json` (12/12 PASS).
+- New crate `ayas-native` (L2): 8 modules plus their tests (21 native tests); 8 desktop
+  tests remain in `ayas-desktop`; total 29 passed.
+- `DesktopApp` is now `ayas_desktop::DesktopApp`, a re-export of
+  `ayas_native::NativeApp`; `DesktopPlatformApp::on_platform` is the desktop-only
+  hook. `ayas_native::host_render` uses `PixelSize` instead of winit types.
+- `xtask/src/deps.rs` maps `ayas-native` to L2, `tools/reserve-crates.sh` lists the
+  name (crates.io 404). Docs updated in D-24, PRD 5.1, review 4.1 and the charter.
+- Desktop smoke builds pass; the native CI job re-runs the runtime smokes.
 
 ## Sprint commit message
 

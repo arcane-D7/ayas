@@ -247,12 +247,14 @@ safe_area: bool/… }` returned at runtime and reflected in features; the core n
 | L2 | `ayas-dev` | watcher, HMR, overlay, supervisor | build, server |
 | L2 | `ayas-cli` | the `ayas` binary | build, dev, server |
 | L2 | `ayas` | facade + prelude (feature-gated) | core, macros, render-ssr, server, render-dom |
+| L2 | `ayas-native` | shared native host core: focus, text edit, shortcuts, menus, overlay, a11y mapping, damage render | core, scene, gpu |
 | L3 | `ayas-desktop` | winit + wgpu host | gpu, platform |
 | L3 | `ayas-android` | android-activity + ndk + jni host | gpu, platform |
 | L3 | `ayas-ios` | objc2 host | gpu, platform |
 | L3 | `ayas-edge` | SSR on wasm32-wasip1 | server, render-ssr |
 
 `ayas-primitives` (L1) and `ayas-mcp` (L2) were added on 2026-12-27 with D-15 and D-17.
+`ayas-native` (L2) was added on 2026-12-31 with D-24.
 
 M0 = **9 seed crates + facade**: elements, reactive, core, macros, render-ssr, router,
 style, server, cli, ayas. `ayas-scene/gpu`, `render-dom`, `cache`, `assets`, `build`,

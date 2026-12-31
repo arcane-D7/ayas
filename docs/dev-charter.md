@@ -52,7 +52,7 @@ ayas/
 - Layers (L0 lowest): L0 `ayas-elements`, `ayas-reactive`, `ayas-core`, `ayas-platform`;
   L1 `ayas-macros`, `ayas-router`, `ayas-render-ssr`, `ayas-render-dom`, `ayas-scene`,
   `ayas-gpu`, `ayas-style`, `ayas-cache`, `ayas-assets`; L2 `ayas-server`, `ayas-build`,
-  `ayas-dev`, `ayas-cli`, `ayas`; L3 adapters `ayas-desktop`, `ayas-android`, `ayas-ios`,
+  `ayas-dev`, `ayas-cli`, `ayas`, `ayas-native`; L3 adapters `ayas-desktop`, `ayas-android`, `ayas-ios`,
   `ayas-edge`.
 - A crate may depend only on its own layer or lower, never higher, never sideways
   unless listed as an allowed edge in `xtask/src/deps.rs` (reviewed there).

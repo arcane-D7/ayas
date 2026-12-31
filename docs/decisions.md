@@ -411,3 +411,22 @@ stopping the dev server before cache build smoke.
 - Windows 11 on the owner PC (D-22 addendum) remains the hardware-GPU and UIA
   proof; CI adds hosted Linux/Windows/macOS runtime proof on every push.
   `tools/m4-vm/cross-check.sh` stays compile-only.
+
+## D-24: Shared native host core (`ayas-native`, 2026-12-31)
+
+- M5 needs the focus, text edit, shortcut, menu, overlay, accessibility and
+  damage-render logic already tested on desktop for Android and iOS. Instead of
+  forking it per adapter, the winit-free modules move into a new L2 crate,
+  `ayas-native`, together with the `NativeApp` trait.
+- `ayas-native` depends only on L0/L1 crates (`ayas-core`, `ayas-scene`,
+  `ayas-gpu`) plus `accesskit 0.25`; no winit, arboard, tokio or L2+ crate.
+  `xtask/src/deps.rs` maps it to L2. The name returned 404 on crates.io and joins
+  `tools/reserve-crates.sh`; PRD section 5.1, review section 4.1 and the charter
+  list it in the same sprint.
+- `ayas-desktop` re-exports the moved modules and `NativeApp as DesktopApp`, and
+  adds `DesktopPlatformApp::on_platform` for its desktop-only service hook. The
+  in-repo desktop apps implement `NativeApp` (plus the hook in desktop-notes).
+- `host_render` takes a plain `PixelSize` instead of `winit::dpi::PhysicalSize`,
+  so Android and iOS hosts call the same damage/render path.
+- No behaviour change: moved unit tests keep their assertions, workspace tests
+  and clippy stay green, and the native CI job runs the desktop smokes unchanged.

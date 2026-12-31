@@ -142,6 +142,7 @@ ayas/                              # repo umbrella
 │   ├── ayas-dev/                 # watcher, HMR, error overlay
 │   ├── ayas-cli/                 # the `ayas` binary
 │   ├── ayas-platform/            # Platform trait + capabilities (input, ime, a11y, fs...)
+│   ├── ayas-native/              # shared native host core (focus, text edit, shortcuts, a11y, damage render)
 │   ├── ayas-desktop/             # winit + wgpu (Win/Linux/macOS)
 │   ├── ayas-android/             # android-activity + ndk + jni
 │   ├── ayas-ios/                 # winit/objc2
