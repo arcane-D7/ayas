@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (writer subagent batch) |
 | **Source** | `sprint-planning/PLAN-M5.md` (PRD section 12 M5, section 7.9 FR-P3) |
 | **Depends On** | Sprints 01-72 (M4.1 close) |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete, commit 5408a68 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
@@ -111,27 +111,27 @@ keystore. The same SDK lives in the `android-build` container at `/work/sdk`.
 
 #### Acceptance Criteria
 
-- [ ] `tools/android/README.md` documents prerequisites (`ANDROID_HOME` with
+- [x] `tools/android/README.md` documents prerequisites (`ANDROID_HOME` with
       platform android-34 and build-tools 34.0.0, JDK for apksigner/keytool, NDK r27c
       under `ANDROID_NDK_HOME`, adb), the VM wrapper path, the CI path, and the
       redroid15 container details (no KVM, adb through `android-build`, IP
       172.17.0.4:5555).
-- [ ] `tools/android/ndk-linker.sh` (or equivalent) runs the NDK clang link step so
+- [x] `tools/android/ndk-linker.sh` (or equivalent) runs the NDK clang link step so
       `cargo build -p ayas-android --target aarch64-linux-android` works on this
       arm64 VM (docker wrapper around the x86_64 NDK clang with `/opt/data` and the
       scratch dir mounted, same container pattern as `android-build`), and works
       natively on x86_64 CI without Docker when `ANDROID_NDK_HOME` is set.
-- [ ] `tools/android/build-apk.sh` builds a debug-signed APK from a manifest and the
+- [x] `tools/android/build-apk.sh` builds a debug-signed APK from a manifest and the
       compiled `libmain.so`: `aapt2 link`, zip `lib/arm64-v8a/libmain.so`, align,
       sign with an auto-generated debug keystore outside the repo (e.g. under
       `target/android/` or `$HOME`), verify with `apksigner verify`, print the APK
       path and size. It accepts `ANDROID_HOME`, `ANDROID_NDK_HOME`, package name and
       output path via env or args, never commits a keystore, and has no Gradle
       dependency.
-- [ ] `tools/android/adb.sh` wraps adb through the `android-build` container (connect
+- [x] `tools/android/adb.sh` wraps adb through the `android-build` container (connect
       to the redroid bridge IP when needed, run a command, `install`, `logcat`,
       `screencap` to a host path) and is used by the run/smoke scripts.
-- [ ] Both scripts are executable (`chmod +x`), `bash -n` clean, and documented in
+- [x] Both scripts are executable (`chmod +x`), `bash -n` clean, and documented in
       the sprint notes with the exact commands run.
 
 ### S73-002: `ayas-android` crate and minimal NativeActivity host
@@ -175,19 +175,19 @@ a `lib` target for host tests.
 
 #### Acceptance Criteria
 
-- [ ] `crates/ayas-android` exists with `Cargo.toml`, `src/lib.rs` (module docs,
+- [x] `crates/ayas-android` exists with `Cargo.toml`, `src/lib.rs` (module docs,
       `#![deny(missing_docs)]`), pure host-testable helper module(s) with unit tests,
       and the cfg-gated Android host module; no file over 600 lines.
-- [ ] `cargo check -p ayas-android --target aarch64-linux-android` passes with the
+- [x] `cargo check -p ayas-android --target aarch64-linux-android` passes with the
       NDK linker wrapper (or `cargo build -p ayas-android --target
       aarch64-linux-android` produces `target/aarch64-linux-android/debug/libayas_android.so`).
-- [ ] The APK is built with `tools/android/build-apk.sh` from the manifest and a
+- [x] The APK is built with `tools/android/build-apk.sh` from the manifest and a
       `libmain.so` copy of the built cdylib, signed and `apksigner verify` clean;
       `libmain.so` and the manifest are the only payload.
-- [ ] The Android code uses `ndk 0.9` / `android-activity 0.6.2` (`native-activity`
+- [x] The Android code uses `ndk 0.9` / `android-activity 0.6.2` (`native-activity`
       feature) / `jni 0.22` and raw-window-handle 0.6; unsafe blocks are local and
       carry SAFETY comments; Cargo.lock is updated; `cargo deny check` stays green.
-- [ ] Host `cargo test -p ayas-android`, `cargo clippy --workspace --all-targets -- -D
+- [x] Host `cargo test -p ayas-android`, `cargo clippy --workspace --all-targets -- -D
       warnings` and `cargo clippy -p ayas-android --target aarch64-linux-android -- -D
       warnings` pass.
 
@@ -213,17 +213,37 @@ is a failure even if logcat says presented.
 
 #### Acceptance Criteria
 
-- [ ] The APK installs (`adb install -r`) and launches on redroid15 (component
+- [x] The APK installs (`adb install -r`) and launches on redroid15 (component
       `dev.arcaned7.ayas.spike/android.app.NativeActivity`); `adb logcat -d` shows the
       adapter line (Pastel/llvmpipe/Vulkan or whatever wgpu selects) and
       `android_smoke: frames_rendered=2 status=presented` with no panic or crash.
-- [ ] `artifacts/m5/android-window.png` is committed from a real `screencap` and shows
+- [x] `artifacts/m5/android-window.png` is committed from a real `screencap` and shows
       the rendered scene (coloured background plus readable text), not a blank frame.
-- [ ] A second install-and-launch run reproduces the same output (no flakiness).
-- [ ] `tools/android/adb.sh` is used for the run; the exact commands and log lines are
+- [x] A second install-and-launch run reproduces the same output (no flakiness).
+- [x] `tools/android/adb.sh` is used for the run; the exact commands and log lines are
       recorded in the sprint notes.
-- [ ] `cargo xtask ci --report artifacts/m5/sprint-73.json` passes 12/12 on the host
+- [x] `cargo xtask ci --report artifacts/m5/sprint-73.json` passes 12/12 on the host
       (orchestrator runs it before the commit).
+
+## Completion notes
+
+- Commit `5408a68`, gate report `artifacts/m5/sprint-73.json` (12/12 PASS).
+- Toolchain: NDK r27c unpacked at `/opt/data/android/android-ndk-r27c` (outside the
+  repo); `tools/android/ndk-linker.sh` runs NDK clang through `ubuntu:24.04` under
+  QEMU with `/srv/hermes-vm/data:/opt/data`, and directly on x86_64 hosts.
+- APK: `/opt/data/cache/scratch/ayas-android-debug.apk`, 47,600,056 bytes,
+  `apksigner verify` v2/v3 ok. Packaging runs in `android-build` via `docker cp`,
+  `aapt2 link`, zip, `zipalign`, `keytool`, `apksigner` (slow under QEMU; the
+  direct x86_64 path is reserved for CI).
+- Run 1 and run 2 on redroid15 both logged:
+  `android_adapter: name=SwiftShader Device (LLVM 16.0.0) backend=Vulkan device_type=Cpu`,
+  `android_scene: font_catalog_entries=3`,
+  `android_smoke: frames_rendered=2 status=presented` (excerpts in
+  `artifacts/m5/android-run1-excerpt.log` and `android-run2-excerpt.log`).
+- Screenshot `artifacts/m5/android-window.png` (720x1280, 19,797 bytes): blue scene
+  with readable white "Ayas Android" text, visually verified.
+- Android font discovery added to `ayas-scene` (`/system/fonts` Roboto and
+  Droid Sans candidates); 350 lines.
 
 ## Sprint commit message
 
