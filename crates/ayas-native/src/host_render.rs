@@ -3,18 +3,34 @@
 use ayas_gpu::{FrameTarget, GpuError, RenderStats, Renderer, SurfaceContext};
 use ayas_scene::{Damage, Layout, diff_in};
 
-use super::host_damage::{DamagePath, damage_path, scale_damage_rects};
+use crate::host_damage::{DamagePath, damage_path, scale_damage_rects};
 
+/// Physical pixel dimensions used by native surface rendering.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PixelSize {
+    /// Width in physical pixels.
+    pub width: u32,
+    /// Height in physical pixels.
+    pub height: u32,
+}
+
+/// Inputs needed to render and present a persistent surface frame.
 #[derive(Clone, Copy)]
-pub(super) struct SurfaceRender<'a> {
-    pub size: winit::dpi::PhysicalSize<u32>,
+pub struct SurfaceRender<'a> {
+    /// Physical surface size.
+    pub size: PixelSize,
+    /// Logical-to-physical scale factor.
     pub scale: f32,
+    /// Current display list.
     pub list: &'a ayas_scene::DisplayList,
+    /// Previously presented display list, if available.
     pub previous: Option<&'a ayas_scene::DisplayList>,
+    /// Layout containing fonts for text rendering.
     pub layout: &'a Layout,
 }
 
-pub(super) fn render_surface(
+/// Renders damage-aware content and presents it to the surface.
+pub fn render_surface(
     surface: &mut SurfaceContext,
     renderer: &mut Renderer,
     frame: &mut Option<FrameTarget>,
@@ -60,7 +76,7 @@ fn ensure_target(
     surface: &SurfaceContext,
     frame: &mut Option<FrameTarget>,
     frame_size: &mut (u32, u32),
-    size: winit::dpi::PhysicalSize<u32>,
+    size: PixelSize,
 ) -> Result<(u32, u32, bool), GpuError> {
     let dimensions = (size.width.max(1), size.height.max(1));
     let recreated = frame.is_none() || *frame_size != dimensions;

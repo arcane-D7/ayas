@@ -1,7 +1,7 @@
 //! Opens a small Xvfb-compatible window and exits after two presented frames.
 
 use ayas_core::Node;
-use ayas_desktop::{DesktopOptions, run_with_options};
+use ayas_desktop::{DesktopOptions, DesktopPlatformApp, run_with_options};
 
 struct Smoke {
     frame: usize,
@@ -27,6 +27,8 @@ impl ayas_desktop::DesktopApp for Smoke {
             .build()
     }
 }
+
+impl DesktopPlatformApp for Smoke {}
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     run_with_options(

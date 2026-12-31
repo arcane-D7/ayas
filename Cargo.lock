@@ -543,6 +543,7 @@ dependencies = [
  "arboard",
  "ayas-core",
  "ayas-gpu",
+ "ayas-native",
  "ayas-platform",
  "ayas-scene",
  "ayas-style",
@@ -616,6 +617,16 @@ dependencies = [
  "serde_json",
  "sha2",
  "tokio",
+]
+
+[[package]]
+name = "ayas-native"
+version = "0.1.0-dev"
+dependencies = [
+ "accesskit",
+ "ayas-core",
+ "ayas-gpu",
+ "ayas-scene",
 ]
 
 [[package]]

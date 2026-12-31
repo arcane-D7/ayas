@@ -18,7 +18,8 @@ pub fn layer(name: &str) -> Option<u8> {
         "ayas-macros" | "ayas-router" | "ayas-render-ssr" | "ayas-render-dom" | "ayas-scene"
         | "ayas-gpu" | "ayas-style" | "ayas-primitives" | "ayas-cache" | "ayas-assets"
         | "ayas-test-support" => Some(1),
-        "ayas-server" | "ayas-mcp" | "ayas-build" | "ayas-dev" | "ayas-cli" | "ayas" => Some(2),
+        "ayas-server" | "ayas-mcp" | "ayas-build" | "ayas-dev" | "ayas-cli" | "ayas"
+        | "ayas-native" => Some(2),
         "ayas-desktop" | "ayas-android" | "ayas-ios" | "ayas-edge" => Some(3),
         _ => None,
     }

@@ -1,0 +1,17 @@
+[package]
+name = "ayas-native"
+description = "Platform-neutral native host core for Ayas"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ayas-core = { path = "../ayas-core" }
+ayas-scene = { path = "../ayas-scene" }
+ayas-gpu = { path = "../ayas-gpu" }
+accesskit = "0.25"

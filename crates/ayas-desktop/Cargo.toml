@@ -16,6 +16,7 @@ window-tests = []
 platform-tests = []
 
 [dependencies]
+ayas-native = { path = "../ayas-native" }
 ayas-core = { path = "../ayas-core" }
 ayas-gpu = { path = "../ayas-gpu" }
 ayas-platform = { path = "../ayas-platform" }

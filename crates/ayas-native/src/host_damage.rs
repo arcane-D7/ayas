@@ -2,19 +2,19 @@
 
 use ayas_scene::Rect;
 
+/// Rendering path selected from the current frame and damage state.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum DamagePath {
+pub enum DamagePath {
+    /// Existing frame has no damage and can be presented without rendering.
     Skip,
+    /// Render the complete frame.
     Full,
+    /// Render only the damaged rectangles.
     Partial,
 }
 
-pub(super) fn damage_path(
-    has_frame: bool,
-    has_previous: bool,
-    full: bool,
-    empty: bool,
-) -> DamagePath {
+/// Selects whether a frame needs a full render, partial render, or no render.
+pub fn damage_path(has_frame: bool, has_previous: bool, full: bool, empty: bool) -> DamagePath {
     if !has_frame || !has_previous || full {
         DamagePath::Full
     } else if empty {
@@ -24,7 +24,8 @@ pub(super) fn damage_path(
     }
 }
 
-pub(super) fn scale_damage_rects(rects: &[Rect], scale: f32, width: u32, height: u32) -> Vec<Rect> {
+/// Scales logical damage rectangles to clipped physical-pixel rectangles.
+pub fn scale_damage_rects(rects: &[Rect], scale: f32, width: u32, height: u32) -> Vec<Rect> {
     if !scale.is_finite() || scale <= 0.0 || width == 0 || height == 0 {
         return Vec::new();
     }

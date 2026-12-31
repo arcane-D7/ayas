@@ -5,7 +5,7 @@ mod menu_ui;
 use crate::model::NoteStore;
 use ayas::{Node, prelude::*};
 use ayas_core::Event;
-use ayas_desktop::{DesktopApp, text_edit::TextEdit};
+use ayas_desktop::{DesktopApp, DesktopPlatformApp, text_edit::TextEdit};
 use ayas_scene::{
     Scene, SceneNodeId,
     scroll::{clamp_scroll, content_extent, scroll_into_view},
@@ -402,9 +402,6 @@ impl DesktopApp for NotesApp {
         };
         ayas_desktop::text_edit::field_decorations(edit, content, 16.0, 400, (content.x, content.y))
     }
-    fn on_platform(&mut self, platform: ayas_desktop::DesktopPlatform) {
-        self.platform = Some(Box::new(platform));
-    }
     fn shortcuts(&self) -> Vec<ayas_desktop::shortcut::ShortcutBinding> {
         let mut bindings = [
             ("new-note", "ctrl+n"),
@@ -538,6 +535,12 @@ impl DesktopApp for NotesApp {
             self.menu_state.close();
         }
         self.route_edit(event);
+    }
+}
+
+impl DesktopPlatformApp for NotesApp {
+    fn on_platform(&mut self, platform: ayas_desktop::DesktopPlatform) {
+        self.platform = Some(Box::new(platform));
     }
 }
 

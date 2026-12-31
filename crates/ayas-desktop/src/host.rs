@@ -2,12 +2,10 @@
 
 use std::{error::Error, fmt, panic::AssertUnwindSafe, sync::Arc};
 
+use crate::{DesktopPlatformApp, input::InputMapper};
 use ayas_gpu::{FrameTarget, GpuError, Renderer, SurfaceContext};
-use host_render::{SurfaceRender, render_surface};
-#[path = "host_damage.rs"]
-mod host_damage;
-#[path = "host_render.rs"]
-mod host_render;
+use ayas_native::NativeApp as DesktopApp;
+use ayas_native::host_render::{PixelSize, SurfaceRender, render_surface};
 use ayas_scene::{
     Layout, Point, Scene, Size,
     a11y::{SceneA11yNode, build_a11y_tree},
@@ -23,7 +21,6 @@ use winit::{
     window::{Window, WindowAttributes},
 };
 
-use crate::{DesktopApp, input::InputMapper};
 #[path = "host_helpers.rs"]
 mod host_helpers;
 use host_helpers::{
@@ -92,7 +89,7 @@ impl From<GpuError> for DesktopError {
 }
 
 /// Stateful winit host application.
-pub struct Desktop<A: DesktopApp> {
+pub struct Desktop<A: DesktopApp + DesktopPlatformApp> {
     app: A,
     options: DesktopOptions,
     window: Option<Arc<Window>>,
@@ -115,7 +112,7 @@ pub struct Desktop<A: DesktopApp> {
     frames: u32,
 }
 
-impl<A: DesktopApp> Desktop<A> {
+impl<A: DesktopApp + DesktopPlatformApp> Desktop<A> {
     /// Creates a host that can be run with a winit event loop.
     fn new(app: A, options: DesktopOptions, proxy: EventLoopProxy<HostEvent>) -> Self {
         Self {
@@ -235,7 +232,10 @@ impl<A: DesktopApp> Desktop<A> {
             &mut self.frame,
             &mut self.frame_size,
             SurfaceRender {
-                size,
+                size: PixelSize {
+                    width: size.width,
+                    height: size.height,
+                },
                 scale: scale as f32,
                 list: &list,
                 previous: self.last_list.as_ref(),
@@ -447,7 +447,7 @@ fn window_theme(window: &Window) -> ayas_platform::ThemeMode {
     }
 }
 
-impl<A: DesktopApp> ApplicationHandler<HostEvent> for Desktop<A> {
+impl<A: DesktopApp + DesktopPlatformApp> ApplicationHandler<HostEvent> for Desktop<A> {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.window.is_none() {
             if let Err(error) = self.initialize(event_loop) {
@@ -519,7 +519,7 @@ impl<A: DesktopApp> ApplicationHandler<HostEvent> for Desktop<A> {
 }
 
 /// Runs an app using default desktop options.
-pub fn run<A: DesktopApp>(title: &str, app: A) -> Result<(), DesktopError> {
+pub fn run<A: DesktopApp + DesktopPlatformApp>(title: &str, app: A) -> Result<(), DesktopError> {
     run_with_options(
         app,
         DesktopOptions {
@@ -530,7 +530,7 @@ pub fn run<A: DesktopApp>(title: &str, app: A) -> Result<(), DesktopError> {
 }
 
 /// Runs an app until its window is closed or a host error occurs.
-pub fn run_with_options<A: DesktopApp>(
+pub fn run_with_options<A: DesktopApp + DesktopPlatformApp>(
     app: A,
     options: DesktopOptions,
 ) -> Result<(), DesktopError> {
