@@ -383,6 +383,9 @@ fn rejects_missing_wrong_bearer_host_and_origin() {
         assert_eq!(response.status, 401);
         response.no_cors();
     }
+    let body = format!("{{\"payload\":\"{}\"}}", "x".repeat(64 * 1024));
+    let unauthorized = fixture.post(Some("Bearer wrong"), &fixture.addr.to_string(), None, &body);
+    assert_eq!(unauthorized.status, 401);
     let host = fixture.post(
         Some(&format!("Bearer {}", fixture.token)),
         "evil.example",

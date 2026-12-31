@@ -44,12 +44,15 @@ pub fn router(provider: Arc<dyn AgentProvider>, root: PathBuf) -> axum::Router {
 
 async fn handle(State(state): State<Arc<McpState>>, request: Request<Body>) -> Response {
     if !valid_host(request.headers()) {
+        drain(request).await;
         return plain(StatusCode::FORBIDDEN, "forbidden host");
     }
     if !valid_origin(request.headers()) {
+        drain(request).await;
         return plain(StatusCode::FORBIDDEN, "forbidden origin");
     }
     if !authorized(request.headers(), &state.root) {
+        drain(request).await;
         return (
             StatusCode::UNAUTHORIZED,
             [(header::WWW_AUTHENTICATE, "Bearer")],
@@ -77,6 +80,11 @@ async fn handle(State(state): State<Arc<McpState>>, request: Request<Body>) -> R
         return StatusCode::ACCEPTED.into_response();
     }
     json_response(process(value, &state))
+}
+
+/// Consumes a rejected request body so closing the connection preserves the response.
+async fn drain(request: Request<Body>) {
+    let _ = to_bytes(request.into_body(), 1_048_576).await;
 }
 
 fn process(request: Value, state: &McpState) -> Value {
