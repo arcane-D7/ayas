@@ -376,3 +376,38 @@ Windows tooling fixes: verbatim-prefix-free scaffold paths, CRLF-tolerant schema
 check, platform exe suffix, overlay/MCP path separator and JSON escaping
 matching, taskkill process-tree stop, report error-line preservation, and
 stopping the dev server before cache build smoke.
+
+## D-23: Multi-OS CI gate matrix and native checks (2026-12-31)
+
+- Owner rule: the CI checks cover every desktop OS. `.github/workflows/ci.yml`
+  runs two jobs over the same four-runner matrix (`ubuntu-latest` linux-x64,
+  `windows-latest` windows-x64, `macos-latest` macos-arm64, `macos-15-intel`
+  macos-x64), both `fail-fast: false`:
+  - `gate`: the full 12-gate `cargo xtask ci --report
+    artifacts/m4/ci-<name>.json`, with cargo-nextest 0.9.154, cargo-deny 0.20.2,
+    cargo-insta 1.49.0 and wasm-bindgen 0.2.131 installed from pinned release
+    assets per OS; the report is uploaded with `if: always()`.
+  - `native`: `cargo test -p ayas-gpu --features gpu-tests -- --nocapture` and
+    the `window_smoke` / `notes_smoke` binaries built and run with a 90 s bash
+    watchdog; Linux installs Xvfb, Mesa Vulkan (llvmpipe), fonts-dejavu-core and
+    the X11/xkbcommon runtime libraries and runs the smokes under `xvfb-run -a`.
+- Verified on run 52900531296 at `80150c4`: 8/8 jobs green. All four runners
+  pass 12/12 gates; the native job passes all 23 GPU tests and both smokes
+  (`frames_rendered=2 status=presented`, a11y trees 2 and 26 nodes). Adapters:
+  `Apple Paravirtual device` Metal (IntegratedGpu arm64, DiscreteGpu x64),
+  `Microsoft Basic Render Driver` Dx12 Cpu (WARP), `llvmpipe` Vulkan Cpu on
+  Linux. Hosted macOS runners do have a WindowServer session. Standard
+  hosted runners are free on the public repo.
+- Portability fixes the matrix forced, committed before the green run:
+  `94d6bb6` (CI matrix, unix `process_alive` via `libc::kill(pid, 0)`, portable
+  `sleep`/`true` test helpers), `a80b225` (per-call unique test temp paths via a
+  process atomic counter; macOS clock granularity made pid+nanos collide in
+  parallel tests, plus cache prune tie-break by path), `46aa751` (MCP drains the
+  request body before early 401/403 responses; unread body with
+  `Connection: close` sends TCP RST and the client got `ConnectionReset` on
+  macOS), `a166489` (`doc = false` on the `ayas-cli` `[[bin]]`; its rustdoc
+  output collided with the `ayas` lib), `80150c4` (native job and portable font
+  discovery in the GPU effects test).
+- Windows 11 on the owner PC (D-22 addendum) remains the hardware-GPU and UIA
+  proof; CI adds hosted Linux/Windows/macOS runtime proof on every push.
+  `tools/m4-vm/cross-check.sh` stays compile-only.

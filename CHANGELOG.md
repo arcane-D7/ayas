@@ -13,7 +13,9 @@ this project uses [Semantic Versioning](https://semver.org/).
 - `xtask` runner: `cargo xtask ci`, `ci --quick`, `ci --report <path>`, `check-deps`
   and `check-size`.
 - Repository meta files (`CONTRIBUTING.md`, `SECURITY.md`) and the CI workflow
-  (`.github/workflows/ci.yml`).
+  (`.github/workflows/ci.yml`): a `gate` job runs the 12 gates and a `native` job
+  the GPU pixel tests and desktop window smokes on `ubuntu-latest`,
+  `windows-latest`, `macos-latest` and `macos-15-intel`, with pinned gate tools.
 - `ayas-elements`: generated HTML and ARIA schema (`114` elements, `127` roles) with
   lookups, ARIA validation and nearest-name suggestions; `cargo xtask gen-schema`
   and the `SCHEMA` gate.

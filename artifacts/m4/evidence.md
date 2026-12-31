@@ -157,11 +157,41 @@ JSON escaping), `1ffd299` (`taskkill /T /F` to stop dev tree on Windows),
 `6ee0a46` (xtask report keeps leading error line), `e5132d6` (stop dev server
 before cache build smoke to avoid the Windows exe lock).
 
+## Multi-OS CI (2026-12-31, GitHub-hosted runners)
+
+GitHub Actions run 52900531296 at `80150c4`: 8/8 jobs green across the four-runner
+matrix (`ubuntu-latest` linux-x64, `windows-latest` windows-x64, `macos-latest`
+macos-arm64, `macos-15-intel` macos-x64). Every runner has a `gate` job (full
+`cargo xtask ci`, 12/12 gates PASS) and a `native` job (`cargo test -p ayas-gpu
+--features gpu-tests -- --nocapture` plus `window_smoke` and `notes_smoke`).
+
+Native job results on all four runners: 23 GPU tests pass (11 lib, 4 damage,
+3 effects, 1 headless, 4 layers); `window_smoke` and `notes_smoke` print
+`frames_rendered=2 status=presented` with accesskit trees of 2 and 26 nodes.
+Adapters and notes checksums by runner:
+
+- linux-x64: `llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan, Cpu)` under
+  `xvfb-run -a`, notes checksum `5f4d4393dc50827c`
+- windows-x64: `Microsoft Basic Render Driver (Dx12, Cpu)`, notes checksum
+  `905a298d0f846ade`
+- macos-arm64: `Apple Paravirtual device (Metal, IntegratedGpu)`, notes checksum
+  `7c02ba911c6f6632`
+- macos-x64: `Apple Paravirtual device (Metal, DiscreteGpu)`, notes checksum
+  `ad8a895223cf7e12`
+
+The image checksum `e83bfc47a11d8ec5` is identical on every runner. The `gate`
+reports are uploaded as workflow artifacts (`gate-<name>`). Run date 2026-12-31,
+commit `80150c4`.
+
 ## Environment notes
 
-- llvmpipe software Vulkan was used in the Docker Xvfb runs; the Windows PC
-  above adds a hardware Vulkan (Intel Arc B390) and native UIA run. macOS
-  remains compile-check only (`tools/m4-vm/cross-check.sh`).
+- llvmpipe software Vulkan was used in the Docker Xvfb runs and on the
+  `ubuntu-latest` CI runner; the Windows PC above adds a hardware Vulkan (Intel
+  Arc B390) and native UIA run; macOS runtime (Metal) and Windows D3D12 are
+  covered by the GitHub-hosted `native` job (section "Multi-OS CI").
+- GitHub-hosted macOS runners do have a WindowServer session: both desktop
+  smokes present frames directly, no display setup needed; on Linux the `native`
+  job installs Xvfb, Mesa Vulkan and the X11/xkbcommon runtime libraries.
 - Xvfb has no AT-SPI session; adapter activation was proven separately with
   `dbus-run-session`.
 - Border painting uses four straight strips, so rounded borders are approximate.

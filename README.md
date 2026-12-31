@@ -2,7 +2,7 @@
 
 A Rust full-stack framework that renders one view tree on the web, on desktop and on mobile. Ayas serves HTML on the server, patches the DOM through WASM, and draws natively on the GPU, with routing, API routes, server functions and caching in the same project.
 
-Status: M0 to M4.1 complete (web, DX, reactive fibers and native desktop). `cargo xtask ci` is green (12 gates), the todo template runs with
+Status: M0 to M4.1 complete (web, DX, reactive fibers and native desktop). `cargo xtask ci` is green (12 gates) on Linux, Windows and macOS (arm64 and x64) GitHub runners, and CI also runs the GPU pixel tests plus the `window_smoke` and `notes_smoke` desktop smokes on all four; the todo template runs with
 PPR, HMR, error overlay, disk doctor, CAS cache and the read-only agent surface. Next
 milestone is M5 (mobile); see `sprint-planning/PLAN-M4.md`, `sprint-planning/PLAN-M3.7.md`, `sprint-planning/PLAN-M3.6.md`, `sprint-planning/PLAN-M3.5.md`, `sprint-planning/PLAN-M3.md`, `sprint-planning/PLAN.md`
 and `docs/PRD.md` section 12.
@@ -133,8 +133,9 @@ v1; the full AYAS diagnostic code catalog is partial; async PPR is an explicit r
 (file-route templates still use the sync `page_ppr`); island state across HMR reloads
 is opt-in (`persisted_signal`); server hot state, web worker compute offload and wasm
 threads remain future work (D-19, D-20). Native limits: the VM has no hardware GPU
-(llvmpipe software Vulkan only); Windows and macOS are compile-checked only (no
-runtime proof on this VM); Wayland is compiled in but the Xvfb verification runs on
+(llvmpipe software Vulkan only); Windows and macOS runtime proof comes from the
+Windows 11 PC and from GitHub-hosted runners (D3D12 Basic Render Driver, Apple
+Paravirtual Metal), not from a hardware-GPU run on this VM; Wayland is compiled in but the Xvfb verification runs on
 X11; border strokes are four straight strips, so rounded corners are approximate; no
 blur shadows beyond the SDF approximation, no native animation timeline and no HDR;
 AccessKit needs an AT-SPI D-Bus session to be active (degrades gracefully otherwise);
