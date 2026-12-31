@@ -1,8 +1,6 @@
 #![cfg(feature = "gpu-tests")]
 
 //! Pixel proofs for scene-shaped GPU text.
-use std::fs;
-
 use ayas_gpu::{GpuContext, Renderer, image::checksum_rgba};
 use ayas_scene::{Color, Corners, DisplayList, Op, Point, Rect, text::TextEngine};
 
@@ -17,18 +15,12 @@ fn renders_text_with_glyph_atlas() {
         "GPU adapter: {} ({:?}, {:?})",
         context.adapter_info.name, context.adapter_info.backend, context.adapter_info.device_type
     );
-    let font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
-    assert!(
-        !fs::read(font_path)
-            .expect("DejaVuSans.ttf available")
-            .is_empty()
-    );
     let mut engine = TextEngine::default();
     let shaped = engine.shape("Hello Ayas", 24.0, 400, None);
     let catalog = engine.catalog().clone();
     assert!(
         !catalog.fonts.is_empty(),
-        "TextEngine retained DejaVu font bytes"
+        "TextEngine discovered a system font"
     );
     let make_run = |font| Op::TextRun {
         node: None,

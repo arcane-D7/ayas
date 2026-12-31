@@ -109,3 +109,97 @@ jobs:
           name: gate-${{ matrix.name }}
           path: artifacts/m4/ci-${{ matrix.name }}.json
           if-no-files-found: warn
+
+  native:
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            name: linux-x64
+          - os: windows-latest
+            name: windows-x64
+          - os: macos-latest
+            name: macos-arm64
+          - os: macos-15-intel
+            name: macos-x64
+    runs-on: ${{ matrix.os }}
+    name: native (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain from rust-toolchain.toml
+        shell: bash
+        run: |
+          rustup toolchain install --profile minimal
+          rustup show active-toolchain
+
+      - name: Install Linux display and Vulkan packages
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb libvulkan1 mesa-vulkan-drivers fonts-dejavu-core libxkbcommon-x11-0 libxkbcommon0 libx11-6 libxcursor1 libxi6 libxrandr2 libxfixes3 libxrender1 libxext6 libegl1 libgles2
+
+      - name: GPU pixel tests
+        shell: bash
+        run: cargo test -p ayas-gpu --features gpu-tests -- --nocapture
+
+      - name: Desktop window smokes
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build -p ayas-desktop --features window-tests --bin window_smoke
+          cargo build -p desktop-notes --features smoke --bin notes_smoke
+
+          suffix=
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            suffix=.exe
+          fi
+
+          run_smoke() {
+            label=$1
+            binary=$2
+            log=$(mktemp)
+            if [[ "$RUNNER_OS" == "Linux" ]]; then
+              xvfb-run -a "$binary" >"$log" 2>&1 &
+            else
+              "$binary" >"$log" 2>&1 &
+            fi
+            pid=$!
+
+            for _ in {1..90}; do
+              if ! kill -0 "$pid" 2>/dev/null; then
+                break
+              fi
+              sleep 1
+            done
+
+            if kill -0 "$pid" 2>/dev/null; then
+              kill -9 "$pid" 2>/dev/null || true
+              wait "$pid" || true
+              cat "$log"
+              rm -f "$log"
+              echo "$label timed out after 90 seconds" >&2
+              return 1
+            fi
+
+            status=0
+            wait "$pid" || status=$?
+            cat "$log"
+            if [[ "$status" -ne 0 ]]; then
+              rm -f "$log"
+              echo "$label exited with status $status" >&2
+              return 1
+            fi
+            if ! grep -Fq 'frames_rendered=2 status=presented' "$log"; then
+              rm -f "$log"
+              echo "$label did not report two presented frames" >&2
+              return 1
+            fi
+            rm -f "$log"
+          }
+
+          run_smoke window_smoke "target/debug/window_smoke$suffix"
+          run_smoke notes_smoke "target/debug/notes_smoke$suffix"
