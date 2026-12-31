@@ -203,7 +203,13 @@ mod tests {
     #[test]
     #[allow(clippy::cognitive_complexity)]
     fn handles_initialize_tools_index_forward_error_docs_and_unknown_method() {
-        let root = std::env::temp_dir().join(format!("ayas-stdio-{}", std::process::id()));
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let root = std::env::temp_dir().join(format!(
+            "ayas-stdio-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
         let init: Value = serde_json::from_str(
             &handle_line(
                 &root,

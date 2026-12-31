@@ -1,9 +1,13 @@
 use super::super::*;
 
+#[allow(clippy::too_many_lines)]
 fn bounds_for(width: f32, height: f32) {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
     let path = std::env::temp_dir().join(format!(
-        "ayas-notes-responsive-{}-{width}",
-        std::process::id()
+        "ayas-notes-responsive-{}-{width}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
     ));
     let mut store = NoteStore::new(&path);
     for index in 0..30 {

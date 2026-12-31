@@ -12,11 +12,16 @@ use ayas_dev::watcher::Watcher;
 struct Project(PathBuf);
 impl Project {
     fn new() -> Self {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
         let stamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| d.as_nanos());
-        let root =
-            std::env::temp_dir().join(format!("ayas-watcher-{}-{stamp}", std::process::id()));
+        let root = std::env::temp_dir().join(format!(
+            "ayas-watcher-{}-{stamp}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
         fs::create_dir_all(root.join("app")).expect("create app directory");
         fs::write(root.join("ayas.toml"), "name = \"watcher\"\n").expect("write config");
         fs::write(root.join("app/page.rs"), "initial").expect("write page");

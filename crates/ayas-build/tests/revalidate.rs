@@ -11,11 +11,16 @@ use ayas_build::generate_routes;
 struct AppDir(PathBuf);
 impl AppDir {
     fn new() -> Self {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
         let nonce = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let root = std::env::temp_dir().join(format!("ayas-revalidate-{nonce}"));
+        let root = std::env::temp_dir().join(format!(
+            "ayas-revalidate-{nonce}-{}",
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
         fs::create_dir_all(root.join("app")).unwrap();
         Self(root)
     }

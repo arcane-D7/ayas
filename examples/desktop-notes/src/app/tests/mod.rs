@@ -29,7 +29,13 @@ fn note_count_label_pluralizes() {
 
 #[test]
 fn new_note_requests_host_focus_after_scene_rebuild() {
-    let path = std::env::temp_dir().join(format!("ayas-notes-focus-{}.json", std::process::id()));
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let path = std::env::temp_dir().join(format!(
+        "ayas-notes-focus-{}-{}.json",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
     let mut app = NotesApp::new(NoteStore::new(&path));
     app.new_note();
     let scene = ayas_scene::build_scene(
@@ -53,8 +59,13 @@ fn new_note_requests_host_focus_after_scene_rebuild() {
 )]
 #[test]
 fn clipboard_shortcuts_edit_focused_field_with_mock_platform() {
-    let file =
-        std::env::temp_dir().join(format!("ayas-notes-clipboard-{}.json", std::process::id()));
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let file = std::env::temp_dir().join(format!(
+        "ayas-notes-clipboard-{}-{}.json",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
     let mut store = NoteStore::new(&file);
     let id = store.add("é🙂");
     let mut app = NotesApp::new(store);
@@ -82,8 +93,13 @@ fn clipboard_shortcuts_edit_focused_field_with_mock_platform() {
 
 #[test]
 fn accessibility_set_value_updates_note_and_edit_buffer() {
-    let path =
-        std::env::temp_dir().join(format!("ayas-notes-setvalue-{}.json", std::process::id()));
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let path = std::env::temp_dir().join(format!(
+        "ayas-notes-setvalue-{}-{}.json",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
     let mut store = NoteStore::new(&path);
     let id = store.add("Old title");
     store.set_body(id, "Old body");

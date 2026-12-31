@@ -11,12 +11,17 @@ use serde_json::{Value, json};
 struct Temp(PathBuf);
 impl Temp {
     fn new() -> Self {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
         let nonce = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let path =
-            std::env::temp_dir().join(format!("ayas-mcp-agent-{}-{nonce}", std::process::id()));
+        let path = std::env::temp_dir().join(format!(
+            "ayas-mcp-agent-{}-{nonce}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
         fs::create_dir_all(&path).unwrap();
         Self(path)
     }

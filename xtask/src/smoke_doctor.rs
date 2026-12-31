@@ -7,12 +7,17 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Runs `ayas doctor --json` against a generated project and validates its report.
 pub fn verify_doctor(project: &Path, ayas_bin: &Path) -> Result<String, String> {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|error| error.to_string())?
         .as_nanos();
-    let cache =
-        std::env::temp_dir().join(format!("ayas-doctor-gate-{}-{nanos}", std::process::id()));
+    let cache = std::env::temp_dir().join(format!(
+        "ayas-doctor-gate-{}-{nanos}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
     fs::create_dir_all(&cache).map_err(|error| error.to_string())?;
     let output = Command::new(ayas_bin)
         .arg("doctor")

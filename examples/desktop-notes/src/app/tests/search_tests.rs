@@ -31,7 +31,13 @@ fn rendered_button_count(app: &mut NotesApp) -> usize {
 
 #[test]
 fn typed_search_filters_buttons_but_preserves_selected_editor() {
-    let path = std::env::temp_dir().join(format!("ayas-notes-search-{}.json", std::process::id()));
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let path = std::env::temp_dir().join(format!(
+        "ayas-notes-search-{}-{}.json",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
     let mut store = NoteStore::new(&path);
     let first = store.add("Alpha record");
     store.set_body(first, "Keep this editor visible");

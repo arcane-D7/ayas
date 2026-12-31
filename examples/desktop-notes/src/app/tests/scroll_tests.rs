@@ -28,7 +28,13 @@ fn selected_bounds(
 
 #[test]
 fn scrolling_and_selected_notes_are_kept_visible_in_long_lists() {
-    let path = std::env::temp_dir().join(format!("ayas-notes-scroll-{}.json", std::process::id()));
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let path = std::env::temp_dir().join(format!(
+        "ayas-notes-scroll-{}-{}.json",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
     let mut store = NoteStore::new(&path);
     for index in 0..30 {
         store.add(format!("Note {index}"));

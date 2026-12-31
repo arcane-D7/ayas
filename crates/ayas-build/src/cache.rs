@@ -4,9 +4,12 @@
 use std::fs::{self, File, FileTimes};
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use sha2::{Digest, Sha256};
+
+static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
 
 /// Cache entry and byte totals.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -99,7 +102,11 @@ fn store_blob_in(root: &Path, key: &str, data: &[u8]) -> io::Result<()> {
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_nanos();
-    let temp = dir.join(format!(".tmp-{}-{nanos}", std::process::id()));
+    let temp = dir.join(format!(
+        ".tmp-{}-{nanos}-{}",
+        std::process::id(),
+        NEXT_TEMP.fetch_add(1, Ordering::Relaxed)
+    ));
     fs::write(&temp, data)?;
     fs::rename(&temp, path)
 }
@@ -126,17 +133,17 @@ pub fn prune_in(root: &Path, quota_bytes: u64) -> io::Result<PruneReport> {
         let metadata = fs::metadata(&path)?;
         files.push((
             metadata.modified().unwrap_or(UNIX_EPOCH),
-            metadata.len(),
             path,
+            metadata.len(),
         ));
     }
-    files.sort_by_key(|(modified, _, _)| *modified);
-    let mut bytes: u64 = files.iter().map(|(_, size, _)| *size).sum();
+    files.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+    let mut bytes: u64 = files.iter().map(|(_, _, size)| *size).sum();
     let mut report = PruneReport {
         removed: 0,
         freed_bytes: 0,
     };
-    for (_, size, path) in files {
+    for (_, path, size) in files {
         if bytes <= quota_bytes {
             break;
         }
@@ -206,13 +213,16 @@ fn blob_files(root: &Path) -> Vec<PathBuf> {
 mod tests {
     use super::*;
     fn root() -> PathBuf {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
         let path = std::env::temp_dir().join(format!(
-            "ayas-cas-{}-{}",
+            "ayas-cas-{}-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .unwrap()
-                .as_nanos()
+                .as_nanos(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
         ));
         fs::create_dir_all(&path).unwrap();
         path

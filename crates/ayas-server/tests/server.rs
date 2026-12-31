@@ -391,13 +391,16 @@ fn request_context_exposes_headers_and_path() {
 }
 
 fn temp_static_dir(tag: &str) -> std::path::PathBuf {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|duration| duration.as_nanos())
         .unwrap_or(0);
     let dir = std::env::temp_dir().join(format!(
-        "ayas-server-static-{tag}-{}-{nanos}",
-        std::process::id()
+        "ayas-server-static-{tag}-{}-{nanos}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
     ));
     std::fs::create_dir_all(dir.join("assets")).expect("assets dir");
     dir

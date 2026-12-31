@@ -29,8 +29,14 @@ fn request(method: Method, path: &str) -> Request<Body> {
 
 #[test]
 fn static_head_keeps_file_metadata_and_middleware_headers() {
+    use std::sync::atomic::AtomicU64;
+    static NEXT: AtomicU64 = AtomicU64::new(0);
     MIDDLEWARE_COUNT.store(0, Ordering::SeqCst);
-    let root = std::env::temp_dir().join(format!("ayas-head-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!(
+        "ayas-head-{}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
     std::fs::create_dir_all(&root).expect("directory");
     let content = "body { color: red; }";
     std::fs::write(root.join("style.css"), content).expect("file");

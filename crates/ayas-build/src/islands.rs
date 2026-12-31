@@ -460,7 +460,13 @@ mod tests {
 
     #[test]
     fn islands_key_changes_with_generated_and_file_sources() {
-        let root = std::env::temp_dir().join(format!("ayas-island-key-{}", std::process::id()));
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let root = std::env::temp_dir().join(format!(
+            "ayas-island-key-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(root.join("crates/ayas/src")).unwrap();
         let source = root.join("app.rs");

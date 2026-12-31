@@ -346,12 +346,17 @@ mod tests {
 
     impl AppDir {
         pub(super) fn new(tag: &str) -> Self {
+            use std::sync::atomic::{AtomicU64, Ordering};
+            static NEXT: AtomicU64 = AtomicU64::new(0);
             let nanos = SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .map(|duration| duration.as_nanos())
                 .unwrap_or(0);
-            let root = std::env::temp_dir()
-                .join(format!("ayas-build-{tag}-{}-{nanos}", std::process::id()));
+            let root = std::env::temp_dir().join(format!(
+                "ayas-build-{tag}-{}-{nanos}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
             fs::create_dir_all(root.join("app")).expect("app dir");
             Self { root }
         }

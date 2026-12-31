@@ -6,7 +6,13 @@ use ayas_style::{StyleEngine, Theme};
 use desktop_notes::app::NotesApp;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let file = std::env::temp_dir().join(format!("ayas-notes-smoke-{}.json", std::process::id()));
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let file = std::env::temp_dir().join(format!(
+        "ayas-notes-smoke-{}-{}.json",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
     let mut app = NotesApp::new(desktop_notes::model::NoteStore::load(&file));
     app.new_note();
     let node = app.render();

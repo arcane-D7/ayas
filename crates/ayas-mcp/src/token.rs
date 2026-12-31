@@ -81,7 +81,13 @@ mod tests {
 
     #[test]
     fn entropy_failure_does_not_create_token_or_change_existing_token() {
-        let root = std::env::temp_dir().join(format!("ayas-token-fail-{}", std::process::id()));
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let root = std::env::temp_dir().join(format!(
+            "ayas-token-fail-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
         let failed = write_token_with(&root, |_| Err(io::Error::other("entropy failed")));
         assert!(failed.is_err());
         assert!(!token_path(&root).exists());
@@ -95,7 +101,13 @@ mod tests {
 
     #[test]
     fn writes_a_private_roundtrip_token() {
-        let root = std::env::temp_dir().join(format!("ayas-token-{}", std::process::id()));
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let root = std::env::temp_dir().join(format!(
+            "ayas-token-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
         let token = write_token(&root).expect("token");
         assert_eq!(token.len(), 64);
         assert_eq!(

@@ -88,7 +88,13 @@ fn readiness_wait_stops_when_child_exits() {
 
 #[test]
 fn changed_files_filters_directories_and_unchanged_files() {
-    let root = std::env::temp_dir().join(format!("ayas-changed-files-{}", std::process::id()));
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let root = std::env::temp_dir().join(format!(
+        "ayas-changed-files-{}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("app")).unwrap();
     std::fs::create_dir_all(root.join("src")).unwrap();

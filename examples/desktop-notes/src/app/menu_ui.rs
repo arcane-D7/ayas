@@ -251,7 +251,13 @@ mod tests {
     }
 
     fn test_app() -> (NotesApp, u64, Rc<RefCell<String>>, std::path::PathBuf) {
-        let path = std::env::temp_dir().join(format!("ayas-menu-test-{}.json", std::process::id()));
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let path = std::env::temp_dir().join(format!(
+            "ayas-menu-test-{}-{}.json",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
         let mut store = NoteStore::new(&path);
         let id = store.add("Example");
         store.set_body(id, "focused field text");

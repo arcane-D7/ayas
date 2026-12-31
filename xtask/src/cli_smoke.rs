@@ -14,7 +14,6 @@ use crate::check::Outcome;
 
 const READY_TIMEOUT: Duration = Duration::from_secs(300);
 
-/// Runs the end-to-end CLI smoke scenario against the built `ayas` binary.
 pub fn check(root: &Path) -> Result<Outcome> {
     match run(root) {
         Ok(lines) => Ok(Outcome::pass(lines)),
@@ -368,11 +367,17 @@ fn build_cli(root: &Path) -> Result<()> {
 }
 
 fn temp_project_dir() -> PathBuf {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|duration| duration.as_nanos())
         .unwrap_or(0);
-    std::env::temp_dir().join(format!("ayas-cli-smoke-{}-{nanos}", std::process::id()))
+    std::env::temp_dir().join(format!(
+        "ayas-cli-smoke-{}-{nanos}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ))
 }
 
 fn run_in_temp(root: &Path, temp: &Path) -> Result<Vec<String>> {

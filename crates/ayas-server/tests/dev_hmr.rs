@@ -82,7 +82,13 @@ fn leaves_html_unchanged_without_hmr_url() {
 
 #[test]
 fn does_not_inject_into_static_files() {
-    let dir = std::env::temp_dir().join(format!("ayas-hmr-static-{}", std::process::id()));
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let dir = std::env::temp_dir().join(format!(
+        "ayas-hmr-static-{}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
     std::fs::create_dir_all(&dir).expect("static dir");
     std::fs::write(dir.join("asset.html"), "<html><body>static</body></html>").expect("asset");
     let server = Server::with_hmr_url(Router::new().static_dir("/", &dir), Some(URL.into()))

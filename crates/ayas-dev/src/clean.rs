@@ -307,7 +307,13 @@ mod tests {
     }
 
     fn project(tag: &str) -> PathBuf {
-        let path = std::env::temp_dir().join(format!("ayas-clean-{tag}-{}", std::process::id()));
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let path = std::env::temp_dir().join(format!(
+            "ayas-clean-{tag}-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
         let _ = fs::remove_dir_all(&path);
         fs::create_dir_all(&path).unwrap();
         fs::write(path.join("ayas.toml"), "name = \"x\"").unwrap();

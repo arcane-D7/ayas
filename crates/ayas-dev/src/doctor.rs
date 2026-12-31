@@ -337,7 +337,13 @@ mod tests {
     use super::*;
     #[test]
     fn reports_categories_crates_json_and_why() {
-        let root = std::env::temp_dir().join(format!("ayas-doctor-{}", std::process::id()));
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let root = std::env::temp_dir().join(format!(
+            "ayas-doctor-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
         let _ = fs::remove_dir_all(&root);
         for (path, size) in [
             ("target/debug/deps/libfoo-abc123.rlib", 4096),
