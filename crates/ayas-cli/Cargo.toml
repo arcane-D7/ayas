@@ -10,6 +10,7 @@ rust-version.workspace = true
 [[bin]]
 name = "ayas"
 path = "src/main.rs"
+doc = false
 
 [lints]
 workspace = true
