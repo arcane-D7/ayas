@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (writer subagent batch) |
 | **Source** | `sprint-planning/PLAN-M5.md` sprint 78; PRD section 12 M5 exit criterion (demo apk with native UI) |
 | **Depends On** | Sprints 75-77 |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete, commit b8a4a01 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
@@ -125,13 +125,13 @@ records the screenshots and logs that M5 evidence needs.
 
 #### Acceptance Criteria
 
-- [ ] Crate builds for host and for `aarch64-linux-android` (cdylib
+- [x] Crate builds for host and for `aarch64-linux-android` (cdylib
       `libandroid_demo.so`), Android-target clippy `-D warnings` and workspace clippy
       clean; files <= 600 lines.
-- [ ] UI has the field (id `item`), Add button (id `add`), item rows (id
+- [x] UI has the field (id `item`), Add button (id `add`), item rows (id
       `item-<index>`) via `rsx!`; state.json round-trips through serde_json; Add
       ignores empty text; toggle flips done; persistence reloads on start.
-- [ ] Pure model/state tests pass on host; `state.json` has
+- [x] Pure model/state tests pass on host; `state.json` has
       `{"items":[{"text":"...","done":false}],"adds":1}` shape.
 
 ### S78-002: Generic packaging, adb and `redroid-smoke.sh`
@@ -185,14 +185,14 @@ records the screenshots and logs that M5 evidence needs.
 
 #### Acceptance Criteria
 
-- [ ] `build-apk.sh` builds the demo APK with manifest/lib/lib name overrides and
+- [x] `build-apk.sh` builds the demo APK with manifest/lib/lib name overrides and
       still builds the smoke APK with defaults; `bash -n` clean for all scripts.
-- [ ] `adb.sh launch` respects `ANDROID_PACKAGE`/`ANDROID_ACTIVITY`.
-- [ ] `redroid-smoke.sh` runs the full flow twice, asserting state.json after each
+- [x] `adb.sh launch` respects `ANDROID_PACKAGE`/`ANDROID_ACTIVITY`.
+- [x] `redroid-smoke.sh` runs the full flow twice, asserting state.json after each
       action (Milk added, Bread added, first item toggled done, relaunch loaded two
       items), captures both screenshots and both logs, and exits 0; report the exact
       assertions and outputs.
-- [ ] Logs contain `android_demo:` add/toggle/load lines, `android_back: handled`,
+- [x] Logs contain `android_demo:` add/toggle/load lines, `android_back: handled`,
       `android_lifecycle: soft_input=false` and the a11y node count.
 
 ### S78-003: README Android section and evidence bundle
@@ -208,15 +208,42 @@ records the screenshots and logs that M5 evidence needs.
 
 #### Acceptance Criteria
 
-- [ ] Orchestrator writes the README Android section (build prerequisites, tools
+- [x] Orchestrator writes the README Android section (build prerequisites, tools
       scripts, demo APK, redroid smoke, capabilities, limits: verification on redroid
       software Vulkan, hosted CI builds APK only, no emulator runtime in CI) and
       copies `android-demo-start.png`, `android-demo-done.png`,
       `android-demo-run{1,2}.log` and the sprint gate report into `artifacts/m5/`;
       screenshots visually inspected (demo UI list with Milk/Bread and the toggled
       done state).
-- [ ] `cargo xtask ci --report artifacts/m5/sprint-78.json` passes 12/12; sprint
+- [x] `cargo xtask ci --report artifacts/m5/sprint-78.json` passes 12/12; sprint
       commit + docs commit with hash pushed to `main`.
+
+## Completion notes
+
+- Commit `b8a4a01`, gate report `artifacts/m5/sprint-78.json` (12/12 PASS).
+- `examples/android-demo` (app.rs, model.rs, lib.rs; 387 lines total) with `rsx!`
+  UI: field id `item` (TextEdit, placeholder/aria-label "New item", caret and
+  selection decorations), Add button id `add` (ignores empty text), counter
+  "Items: N", item rows id `item-<i>` toggling done ("[x] " prefix), serde_json
+  `state.json` load/save, host model tests; manifest package
+  `dev.arcaned7.ayas.demo`, lib name `android_demo`.
+- Tools: `build-apk.sh` takes `ANDROID_MANIFEST`, `ANDROID_LIB`,
+  `ANDROID_LIB_NAME` (defaults keep the smoke APK); `adb.sh launch` uses
+  `ANDROID_PACKAGE`/`ANDROID_ACTIVITY`; new `redroid-smoke.sh` installs, launches,
+  resolves tap targets from `uiautomator dump`, types Milk and Bread, asserts
+  `state.json` after each step with python3, toggles Milk done, checks back handling
+  and relaunch load, runs twice and writes screenshots/logs.
+- Demo APK: 52,187,584 bytes, signed on host; smoke APK with defaults 51,270,072
+  bytes.
+- Redroid15 runs (twice): taps field (180,176), Add (92,317), Milk (360,453);
+  assertions passed for adds=1 Milk, adds=2 Bread, Milk done=true, back handled +
+  soft_input=false, back system, relaunch `android_demo: loaded items=2 adds=2`;
+  logs show `android_demo: added item="Milk" count=1`, `added item="Bread" count=2`,
+  `toggled item=0 done=true`, `android_a11y: nodes=10/14`.
+- Screenshots `artifacts/m5/android-demo-start.png` (title, field, Add, Items: 0) and
+  `android-demo-done.png` ([x] Milk, Bread unchecked, Items: 2) visually verified;
+  logs `artifacts/m5/android-demo-run{1,2}.log`.
+- README Android section and docs links added; PLAN-M5 updated.
 
 ## Sprint commit message
 

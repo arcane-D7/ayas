@@ -3,8 +3,12 @@
 A Rust full-stack framework that renders one view tree on the web, on desktop and on mobile. Ayas serves HTML on the server, patches the DOM through WASM, and draws natively on the GPU, with routing, API routes, server functions and caching in the same project.
 
 Status: M0 to M4.1 complete (web, DX, reactive fibers and native desktop). `cargo xtask ci` is green (12 gates) on Linux, Windows and macOS (arm64 and x64) GitHub runners, and CI also runs the GPU pixel tests plus the `window_smoke` and `notes_smoke` desktop smokes on all four; the todo template runs with
-PPR, HMR, error overlay, disk doctor, CAS cache and the read-only agent surface. Next
-milestone is M5 (mobile); see `sprint-planning/PLAN-M4.md`, `sprint-planning/PLAN-M3.7.md`, `sprint-planning/PLAN-M3.6.md`, `sprint-planning/PLAN-M3.5.md`, `sprint-planning/PLAN-M3.md`, `sprint-planning/PLAN.md`
+PPR, HMR, error overlay, disk doctor, CAS cache and the read-only agent surface. M5
+(mobile) is under way: Android host, text and IME, platform services and
+accessibility plus the `examples/android-demo` APK are in place, with iOS next; see
+`sprint-planning/PLAN-M5.md`, `sprint-planning/PLAN-M4.md`,
+`sprint-planning/PLAN-M3.7.md`, `sprint-planning/PLAN-M3.6.md`,
+`sprint-planning/PLAN-M3.5.md`, `sprint-planning/PLAN-M3.md`, `sprint-planning/PLAN.md`
 and `docs/PRD.md` section 12.
 
 ## Quick start (M3)
@@ -125,6 +129,32 @@ directly with `cargo run -p desktop-notes`). Cross-target compile proof:
 on x86_64-pc-windows-gnu and aarch64-apple-darwin). winit now builds with X11 and
 Wayland.
 
+M5 Android (sprints 73-78, `sprint-planning/PLAN-M5.md`, ADR D-24,
+`artifacts/m5/`): `ayas-native` (L2, shared with desktop) holds focus, text edit,
+shortcuts, menus, overlay, accessibility mapping and damage/render helpers;
+`ayas-android` (L3) is a NativeActivity + wgpu host built on `android-activity 0.6.2`
+and `ndk 0.9`. It handles lifecycle events, density scaling (`DisplayList::scaled`
+plus `PixelSize` render targets), touch hit testing with click synthesis, focus,
+damage-driven redraw with `RenderStats` logs, `TextEdit` field input (soft keyboard
+show/hide with editor info, hardware keys, IME text/composition/action events, caret
+and selection decorations) and platform services over JNI (`jni 0.21`): safe area
+from window insets and content rect, clipboard, Toast notify, validated `open_url`,
+haptics, runtime permission helpers and back handling (`NativeApp::on_back`);
+accessibility publishes the scene tree through `accesskit_android 0.10`
+(`embedded-dex`). `examples/android-demo` is a native `rsx!` list app (field, Add,
+togglable rows, `state.json` via serde) packaged without Gradle by
+`tools/android/build-apk.sh` (SDK 34, NDK r27c, container bridge for aapt2/zipalign
+and host JRE apksigner). `tools/android/redroid-smoke.sh` drives the demo on
+redroid15 (Android 15 arm64, 720x1280 @ 320 dpi, software Vulkan SwiftShader),
+types and taps through adb, asserts `state.json` after every step and writes
+screenshots and logs (`artifacts/m5/android-demo-start.png`,
+`android-demo-done.png`, `android-demo-run1.log`, `android-demo-run2.log`). Earlier
+Android slices are in `artifacts/m5/android-window.png`, `android-host-*.png`,
+`android-ime-*.png`, `android-platform.png` and `android-a11y.xml`. Android limits:
+verified on redroid15 software Vulkan, not on hardware GPUs; `open_url`
+needs an activity handler (WebView shell on redroid); the smoke `services` counter
+resets on relaunch; the VM has no KVM, so emulator runtime is not in hosted CI.
+
 Limits carried out of M3 (see `sprint-planning/PLAN-M3.md`): handlers stay synchronous and
 PPR holes are evaluated eagerly before the streamed chunks are sent; async hole data is
 deferred to M4. View edits reload the page after an islands rebuild instead of keeping
@@ -174,6 +204,8 @@ or the prebuilt release).
 - [sprint-planning/PLAN-M3.7.md](sprint-planning/PLAN-M3.7.md): M3.7 pre-M4 contracts (events, native style, persisted state, async PPR).
 - [tools/m4-vm/README.md](tools/m4-vm/README.md): Docker environment for M4 native on this VM (Xvfb + lavapipe).
 - [sprint-planning/PLAN-M4.md](sprint-planning/PLAN-M4.md): M4 native plan (scene, gpu, desktop, notes exemplar).
+- [sprint-planning/PLAN-M5.md](sprint-planning/PLAN-M5.md): M5 mobile plan (Android host, text/IME, services/a11y, demo, then iOS).
+- [tools/android/README.md](tools/android/README.md): Android SDK/NDK build, APK packaging and redroid helpers.
 - [CONTRIBUTING.md](CONTRIBUTING.md): dev setup, gate command, commit rules.
 - [SECURITY.md](SECURITY.md): private vulnerability reporting.
 - [CHANGELOG.md](CHANGELOG.md): notable changes, Keep a Changelog format.
