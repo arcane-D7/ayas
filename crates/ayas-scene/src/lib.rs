@@ -9,6 +9,7 @@ pub mod a11y;
 pub mod diff;
 /// Display-list operations and deterministic hashing.
 pub mod display;
+mod display_scale;
 /// Geometry primitives used by scene operations.
 pub mod geometry;
 /// Hit testing and focus traversal.

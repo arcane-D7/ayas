@@ -13,8 +13,40 @@ DEVICE="${ANDROID_SERIAL:-172.17.0.4:5555}"
 "${ADB[@]}" start-server >/dev/null
 "${ADB[@]}" connect "$DEVICE" >/dev/null || true
 case "${1:-}" in
-  install) shift; if [[ "$BRIDGED" == 1 ]]; then docker cp "$1" android-build:/work/out/ayas-apk/install.apk; "${ADB[@]}" -s "$DEVICE" install -r /work/out/ayas-apk/install.apk; else "${ADB[@]}" -s "$DEVICE" install -r "$@"; fi ;;
+  install)
+    shift
+    PACKAGE="${ANDROID_PACKAGE:-dev.arcaned7.ayas.spike}"
+    if [[ "$BRIDGED" == 1 ]]; then
+      docker cp "$1" android-build:/work/out/ayas-apk/install.apk
+      APK_PATH=/work/out/ayas-apk/install.apk
+    else
+      APK_PATH="${1:?APK path required}"
+    fi
+    set +e
+    install_output="$("${ADB[@]}" -s "$DEVICE" install -r "$APK_PATH" 2>&1)"
+    install_status=$?
+    set -e
+    if [[ "$install_output" != *Success* ]]; then
+      echo "$install_output" >&2
+      "${ADB[@]}" -s "$DEVICE" uninstall "$PACKAGE" >/dev/null 2>&1 || true
+      set +e
+      install_output="$("${ADB[@]}" -s "$DEVICE" install -r "$APK_PATH" 2>&1)"
+      install_status=$?
+      set -e
+    fi
+    if [[ "$install_output" == *Success* ]]; then
+      printf '%s\n' "$install_output"
+    elif [[ "$install_status" -eq 0 ]] && "${ADB[@]}" -s "$DEVICE" shell pm path "$PACKAGE" | grep -q '^package:'; then
+      echo "Success (package path verified after adb returned no text)"
+    else
+      printf '%s\n' "$install_output" >&2
+      echo "APK install failed after retry" >&2
+      exit 1
+    fi
+    ;;
+
   launch) "${ADB[@]}" -s "$DEVICE" shell am force-stop dev.arcaned7.ayas.spike; "${ADB[@]}" -s "$DEVICE" shell am start -n dev.arcaned7.ayas.spike/android.app.NativeActivity ;;
+  clear) "${ADB[@]}" -s "$DEVICE" logcat -c ;;
   logcat) shift; "${ADB[@]}" -s "$DEVICE" logcat "$@" ;;
   screencap) shift; if [[ "$BRIDGED" == 1 ]]; then "${ADB[@]}" -s "$DEVICE" shell screencap -p /sdcard/ayas-android-window.png; "${ADB[@]}" -s "$DEVICE" pull /sdcard/ayas-android-window.png /work/out/ayas-apk/ayas-android-window.png >/dev/null; docker cp android-build:/work/out/ayas-apk/ayas-android-window.png "$1"; else "${ADB[@]}" -s "$DEVICE" exec-out screencap -p > "${1:?output path required}"; fi ;;
   *) echo "usage: adb.sh install APK | launch | logcat [args] | screencap PATH" >&2; exit 2 ;;

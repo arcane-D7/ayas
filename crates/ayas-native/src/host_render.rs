@@ -54,10 +54,14 @@ pub fn render_surface(
         damage.as_ref().is_some_and(|value| value.full),
         damage.as_ref().is_none_or(Damage::is_empty),
     );
+    let scaled_list = (request.scale.is_finite() && request.scale > 0.0 && request.scale != 1.0)
+        .then(|| request.list.scaled(request.scale));
+    let list = scaled_list.as_ref().unwrap_or(request.list);
+    let render_request = SurfaceRender { list, ..request };
     let context = RenderContext {
         surface,
         target,
-        request,
+        request: render_request,
         width,
         height,
         clear: ayas_scene::Color {
@@ -175,4 +179,64 @@ fn present_frame(
     )?;
     acquired.present();
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use ayas_scene::{Color, Corners, Op, Point, Rect};
+
+    #[test]
+    fn physical_scale_doubles_list_geometry_and_text_metrics() {
+        let list = ayas_scene::DisplayList {
+            ops: vec![
+                Op::Rect {
+                    node: None,
+                    rect: Rect {
+                        x: 1.0,
+                        y: 2.0,
+                        width: 3.0,
+                        height: 4.0,
+                    },
+                    color: Color {
+                        r: 0,
+                        g: 0,
+                        b: 0,
+                        a: 255,
+                    },
+                    radius: Corners {
+                        top_left: 2.0,
+                        top_right: 2.0,
+                        bottom_right: 2.0,
+                        bottom_left: 2.0,
+                    },
+                },
+                Op::Text {
+                    node: None,
+                    origin: Point { x: 5.0, y: 6.0 },
+                    text: "A".into(),
+                    size: 10.0,
+                    weight: 400,
+                    color: Color {
+                        r: 0,
+                        g: 0,
+                        b: 0,
+                        a: 255,
+                    },
+                },
+            ],
+        };
+        let physical = list.scaled(2.0);
+        assert_eq!(
+            physical.ops[0].bounds(),
+            Rect {
+                x: 2.0,
+                y: 4.0,
+                width: 6.0,
+                height: 8.0
+            }
+        );
+        assert!(
+            matches!(&physical.ops[1], Op::Text { origin, size, .. } if origin.x == 10.0 && origin.y == 12.0 && *size == 20.0)
+        );
+    }
 }

@@ -1,0 +1,31 @@
+12-31 23:53:18.751 470609 11873 I ayas    : ayas_android::host: android_lifecycle: resume
+12-31 23:53:19.036 470609 11873 I ayas    : ayas_android::host: android_adapter: name=SwiftShader Device (LLVM 16.0.0) backend=Vulkan device_type=Cpu
+12-31 23:53:19.085 470609 11873 I ayas    : ayas_android::host: android_lifecycle: init_window width=720 height=1280
+12-31 23:53:19.553 470609 11873 I ayas    : ayas_android::host: android_frame: frame=1 damage_rects=0 full_redraw=true rects=2 text_glyphs=22
+12-31 23:53:19.556 470609 11873 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+12-31 23:53:19.736 470609 11873 I ayas    : ayas_android::host: android_frame: frame=2 damage_rects=0 full_redraw=true rects=2 text_glyphs=22
+12-31 23:53:19.736 470609 11873 I ayas    : ayas_android::host: android_smoke: ready frames=2
+12-31 23:53:19.746 470609 11873 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+12-31 23:53:19.901 470609 11873 I ayas    : ayas_android::host: android_frame: frame=3 damage_rects=0 full_redraw=true rects=2 text_glyphs=22
+12-31 23:53:20.029 470609 11873 I ayas    : ayas_android::host: android_frame: frame=4 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+12-31 23:53:40.239 470609 11873 I ayas    : ayas_android::host: android_focus: node=Some(SceneNodeId(6))
+12-31 23:53:40.384 470609 11873 I ayas    : ayas_android::host: android_frame: frame=5 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+12-31 23:53:40.384 470609 11873 I ayas    : ayas_android::smoke: android_smoke: click count=1
+12-31 23:53:40.620 470609 11873 I ayas    : ayas_android::host: android_frame: frame=6 damage_rects=1 full_redraw=false rects=2 text_glyphs=22
+12-31 23:53:42.697 470609 11873 I ayas    : ayas_android::host: android_frame: frame=7 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+12-31 23:53:42.827 470609 11873 I ayas    : ayas_android::host: android_frame: frame=8 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+12-31 23:53:44.000 470609 11873 I ayas    : ayas_android::host: android_frame: frame=9 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+12-31 23:53:44.001 470609 11873 I ayas    : ayas_android::smoke: android_smoke: click count=2
+12-31 23:53:44.135 470609 11873 I ayas    : ayas_android::host: android_frame: frame=10 damage_rects=1 full_redraw=false rects=2 text_glyphs=22
+12-31 23:53:46.213 470609 11873 I ayas    : ayas_android::host: android_lifecycle: pause
+12-31 23:53:46.760 470609 11873 I ayas    : ayas_android::host: android_lifecycle: terminate_window
+12-31 23:53:48.994 470698 11962 I ayas    : ayas_android::host: android_lifecycle: resume
+12-31 23:53:49.213 470698 11962 I ayas    : ayas_android::host: android_adapter: name=SwiftShader Device (LLVM 16.0.0) backend=Vulkan device_type=Cpu
+12-31 23:53:49.265 470698 11962 I ayas    : ayas_android::host: android_lifecycle: init_window width=720 height=1280
+12-31 23:53:49.762 470698 11962 I ayas    : ayas_android::host: android_frame: frame=1 damage_rects=0 full_redraw=true rects=2 text_glyphs=22
+12-31 23:53:49.768 470698 11962 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+12-31 23:53:49.954 470698 11962 I ayas    : ayas_android::host: android_frame: frame=2 damage_rects=0 full_redraw=true rects=2 text_glyphs=22
+12-31 23:53:49.954 470698 11962 I ayas    : ayas_android::host: android_smoke: ready frames=2
+12-31 23:53:49.956 470698 11962 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+12-31 23:53:50.108 470698 11962 I ayas    : ayas_android::host: android_frame: frame=3 damage_rects=0 full_redraw=true rects=2 text_glyphs=22
+12-31 23:53:50.235 470698 11962 I ayas    : ayas_android::host: android_frame: frame=4 damage_rects=0 full_redraw=false rects=0 text_glyphs=0

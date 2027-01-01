@@ -11,12 +11,18 @@ repository.workspace = true
 name = "ayas_android"
 crate-type = ["cdylib", "rlib"]
 
+[features]
+default = []
+# Enables the NativeActivity smoke app used by Android host validation.
+smoke = []
+
 [dependencies]
 ayas-core = { path = "../ayas-core" }
 ayas-platform = { path = "../ayas-platform" }
 ayas-scene = { path = "../ayas-scene" }
 ayas-gpu = { path = "../ayas-gpu" }
 ayas-style = { path = "../ayas-style" }
+ayas-native = { path = "../ayas-native" }
 
 [target.'cfg(target_os = "android")'.dependencies]
 android-activity = { version = "0.6.2", default-features = false, features = ["native-activity"] }

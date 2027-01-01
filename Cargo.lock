@@ -483,6 +483,7 @@ dependencies = [
  "android_logger",
  "ayas-core",
  "ayas-gpu",
+ "ayas-native",
  "ayas-platform",
  "ayas-scene",
  "ayas-style",

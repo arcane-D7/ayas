@@ -185,6 +185,16 @@ pub struct DisplayList {
 }
 
 impl DisplayList {
+    /// Returns a copy of this list with all geometry expressed at `scale`.
+    ///
+    /// Coordinates, dimensions, text metrics, glyph positions, shadows, radii,
+    /// clips, and nested operations are scaled together.
+    pub fn scaled(&self, scale: f32) -> Self {
+        Self {
+            ops: self.ops.iter().map(|op| scale_op(op, scale)).collect(),
+        }
+    }
+
     /// Union the bounds of all top-level operations, or a zero rectangle when empty.
     pub fn bounds(&self) -> Rect {
         children_bounds(&self.ops).unwrap_or_default()
@@ -203,6 +213,10 @@ impl DisplayList {
         }
         hash.finish()
     }
+}
+
+fn scale_op(op: &Op, scale: f32) -> Op {
+    crate::display_scale::scale_op(op, scale)
 }
 
 pub(crate) fn children_bounds(ops: &[Op]) -> Option<Rect> {
@@ -388,7 +402,11 @@ fn hash_group(hash: &mut Fnv64, tag: u8, rect: Rect, children: &[Op]) {
 
 fn hash_children(hash: &mut Fnv64, children: &[Op]) {
     hash.u64(children.len() as u64);
-    for child in children {
-        hash_op(hash, child);
+    for op in children {
+        hash_op(hash, op);
     }
 }
+
+#[cfg(test)]
+#[path = "display_scaling_tests.rs"]
+mod scaling_tests;

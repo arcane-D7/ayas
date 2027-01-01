@@ -33,7 +33,7 @@ else
   docker cp "$MANIFEST" android-build:/work/out/ayas-apk/AndroidManifest.xml
   docker cp "$LIB" android-build:/work/out/ayas-apk/lib/arm64-v8a/libmain.so
   docker exec android-build sh -c 'rm -f /work/out/ayas-apk/rc /work/out/ayas-apk/build.log'
-  docker exec -d android-build sh -c 'cd /work/out/ayas-apk; { set -e; KEYTOOL="$(command -v keytool || printf /usr/bin/keytool)"; "$KEYTOOL" -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000 >/dev/null 2>&1; /work/sdk/build-tools/34.0.0/aapt2 link -o base.apk -I /work/sdk/platforms/android-34/android.jar --manifest AndroidManifest.xml --version-code 1 --version-name 0.1.0; zip -q -0 base.apk lib/arm64-v8a/libmain.so; /work/sdk/build-tools/34.0.0/zipalign -f 4 base.apk aligned.apk; /work/sdk/build-tools/34.0.0/apksigner sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android --out signed.apk aligned.apk; /work/sdk/build-tools/34.0.0/apksigner verify --verbose signed.apk; } >build.log 2>&1; echo $? >rc'
+  docker exec -d android-build sh -c 'cd /work/out/ayas-apk; { set -e; KEYTOOL="$(command -v keytool || printf /usr/bin/keytool)"; "$KEYTOOL" -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000 >/dev/null 2>&1; /work/sdk/build-tools/34.0.0/aapt2 link -o base.apk -I /work/sdk/platforms/android-34/android.jar --manifest AndroidManifest.xml --version-code 1 --version-name 0.1.0; zip -q -0 base.apk lib/arm64-v8a/libmain.so; /work/sdk/build-tools/34.0.0/zipalign -f 4 base.apk aligned.apk; } >build.log 2>&1; echo $? >rc'
   for _ in {1..1800}; do
     if docker exec android-build test -f /work/out/ayas-apk/rc; then break; fi
     sleep 1
@@ -42,6 +42,23 @@ else
   BUILD_RC="$(docker exec android-build cat /work/out/ayas-apk/rc)"
   docker exec android-build cat /work/out/ayas-apk/build.log
   [[ "$BUILD_RC" == 0 ]] || { echo "APK container build failed with status $BUILD_RC" >&2; exit "$BUILD_RC"; }
-  docker cp android-build:/work/out/ayas-apk/signed.apk "$OUT"
+  docker cp android-build:/work/out/ayas-apk/aligned.apk "$OUT.aligned"
+  HOST_JAVA="${ANDROID_JRE_HOME:-/opt/data/android/jre}/bin/java"
+  HOST_KEYTOOL="${ANDROID_JRE_HOME:-/opt/data/android/jre}/bin/keytool"
+  HOST_SIGNER="${APKSIGNER_JAR:-/opt/data/android/sdk-tools/apksigner.jar}"
+  KEYSTORE="${ANDROID_DEBUG_KEYSTORE:-/opt/data/android/sdk-tools/debug.keystore}"
+  if [[ -x "$HOST_JAVA" && -f "$HOST_SIGNER" ]]; then
+    if [[ ! -f "$KEYSTORE" ]]; then
+      mkdir -p "$(dirname "$KEYSTORE")"
+      "$HOST_KEYTOOL" -genkeypair -keystore "$KEYSTORE" -storepass android -keypass android -alias androiddebugkey -dname 'CN=Android Debug,O=Android,C=US' -keyalg RSA -keysize 2048 -validity 10000 >/dev/null 2>&1
+    fi
+    "$HOST_JAVA" -jar "$HOST_SIGNER" sign --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android --out "$OUT" "$OUT.aligned"
+    "$HOST_JAVA" -jar "$HOST_SIGNER" verify --verbose "$OUT"
+  else
+    docker cp "$OUT.aligned" android-build:/work/out/ayas-apk/aligned.apk
+    docker exec android-build /work/sdk/build-tools/34.0.0/apksigner sign --ks /work/out/ayas-apk/debug.keystore --ks-pass pass:android --key-pass pass:android --out /work/out/ayas-apk/signed.apk /work/out/ayas-apk/aligned.apk
+    docker exec android-build /work/sdk/build-tools/34.0.0/apksigner verify --verbose /work/out/ayas-apk/signed.apk
+    docker cp android-build:/work/out/ayas-apk/signed.apk "$OUT"
+  fi
 fi
 printf 'APK: %s (%s bytes)\n' "$OUT" "$(stat -c %s "$OUT")"
