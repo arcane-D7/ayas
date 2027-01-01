@@ -10,6 +10,8 @@ another platform offers unless the row says `Limit`.
 
 ## 1. Platform contract (`ayas-platform::Platform`, `Capabilities`, `NativeApp`)
 
+Contract v2 (D-27) landed in sprint 84 (`3842d0e`): the trait and capability flags now include the new services and hooks. Cells below track host implementations from the sprint 83 audit and are updated as sprints 85 to 102 close.
+
 | Capability / service | Desktop | Android | iOS | Web |
 | --- | --- | --- | --- | --- |
 | Pointer | Closed: `crates/ayas-desktop/src/input.rs:18-40` | Partial: touch mapped, no mouse (`crates/ayas-android/src/touch.rs:30-49`) | Partial: touch mapped (`crates/ayas-ios/src/ios/view.rs:47-50,73-86`) | Partial: DOM pointer/mouse events only (`crates/ayas-render-dom/src/web.rs:188-192`) |

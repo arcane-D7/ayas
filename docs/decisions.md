@@ -542,9 +542,8 @@ stopping the dev server before cache build smoke.
 
 ## D-27: Platform and NativeApp contract v2 proposal (2027-01-01, sprint 83)
 
-Status: proposal from the sprint 83 parity audit (`docs/api-parity.md`);
-implementation and owner sign-off in sprint 84. No API is frozen before sprint
-102.
+Status: implemented in sprint 84 (`3842d0e`); real host service wiring lands in
+sprints 85, 87, 88, 89 and 91. No API is frozen before sprint 102.
 
 - `Capabilities` gains narrowly scoped flags: `wheel`, `multi_touch`, `haptics`,
   `permissions`, `theme_change_events`, `lifecycle`. Existing flags stay

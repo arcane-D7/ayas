@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (writer subagent) |
 | **Source** | `docs/decisions.md` D-27; `docs/api-parity.md` sections 1 and 4; `sprint-planning/PLAN-M5.1.md` sprint 84 |
 | **Depends On** | Sprint 83 |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete, commit 3842d0e |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
@@ -53,14 +53,14 @@ mock coverage and compile fixes across all adapters and examples must land green
 
 #### Acceptance Criteria
 
-- [ ] `ayas_platform::Capabilities` adds `wheel`, `multi_touch`, `haptics`,
+- [x] `ayas_platform::Capabilities` adds `wheel`, `multi_touch`, `haptics`,
       `permissions`, `theme_change_events`, `lifecycle` (existing flags stay,
       documented, `Default` false).
-- [ ] New public types with docs: `PermissionState { Granted, Denied,
+- [x] New public types with docs: `PermissionState { Granted, Denied,
       NotDetermined }`, `NotifyOutcome { Toast, System }`,
       `PlatformChange { Theme(ThemeMode), SafeArea(SafeArea), ImeHeight(f32) }`
       (derive Debug/Clone/Copy/PartialEq as appropriate).
-- [ ] `Platform` adds: `fn vibrate(&self, ms: u32) -> Result<(), PlatformError>`,
+- [x] `Platform` adds: `fn vibrate(&self, ms: u32) -> Result<(), PlatformError>`,
       `fn has_permission(&self, name: &str) -> PermissionState` (or Result, pick
       one and document), `fn request_permission(&self, name: &str) ->
       Result<PermissionState, PlatformError>`,
@@ -70,10 +70,10 @@ mock coverage and compile fixes across all adapters and examples must land green
       Result<NotifyOutcome, PlatformError>` (signature change documented in D-27).
       Default implementations are allowed only where `Unsupported` is the
       correct N/A answer; methods are object-safe.
-- [ ] `PlatformError::Unsupported` doc states it is reserved for N/A platforms
+- [x] `PlatformError::Unsupported` doc states it is reserved for N/A platforms
       and runtime-forbidden operations; permission denial is a state, not an
       error.
-- [ ] `MockPlatform` implements the new methods with recorded calls and
+- [x] `MockPlatform` implements the new methods with recorded calls and
       configurable permission states/notification outcome; unit tests assert
       capability defaults, each new method, Unsupported behavior and
       `PlatformChange` equality.
@@ -91,7 +91,7 @@ mock coverage and compile fixes across all adapters and examples must land green
 
 #### Acceptance Criteria
 
-- [ ] `ayas_native::NativeApp` gains default no-op hooks: `on_platform_change(&mut
+- [x] `ayas_native::NativeApp` gains default no-op hooks: `on_platform_change(&mut
       self, change: PlatformChange)`, `on_pause(&mut self)`, `on_resume(&mut
       self)`, `on_visibility(&mut self, visible: bool)`,
       `on_save_state(&mut self) -> Option<Vec<u8>>` (or state struct with
@@ -100,9 +100,9 @@ mock coverage and compile fixes across all adapters and examples must land green
       them on Android pause/stop, iOS background/foreground/terminate, desktop
       close/reopen and web visibility, and that iOS/desktop `on_data_dir` wiring
       happens in sprint 89.
-- [ ] Doc comments and a focused test using a small `NativeApp` stub verifying
+- [x] Doc comments and a focused test using a small `NativeApp` stub verifying
       default behavior and `PlatformChange` delivery through `on_platform_change`.
-- [ ] `crates/ayas-native` stays free of platform-specific dependencies.
+- [x] `crates/ayas-native` stays free of platform-specific dependencies.
 
 ### S84-003: Adapter compile fixes, Android trait delegation and contract tests
 
@@ -117,11 +117,11 @@ mock coverage and compile fixes across all adapters and examples must land green
 
 #### Acceptance Criteria
 
-- [ ] Desktop: `notify` returns `NotifyOutcome`; vibrate/permissions/notification
+- [x] Desktop: `notify` returns `NotifyOutcome`; vibrate/permissions/notification
       permission return `Unsupported`; capability flags set truthfully (haptics,
       permissions, theme_change_events and lifecycle false until hosts wire them;
       wheel true based on the existing input path). Existing desktop tests updated.
-- [ ] Android: inherent `vibrate`, `has_permission`, `request_permission` move
+- [x] Android: inherent `vibrate`, `has_permission`, `request_permission` move
       behind the `Platform` trait methods (delegating to the existing JNI code,
       no duplicated implementation); `notification_permission` reports Granted
       (no runtime permission before Android 13, and the Android 13+
@@ -131,17 +131,32 @@ mock coverage and compile fixes across all adapters and examples must land green
       change false until sprint 87. Keep smoke tests passing, including the
       Android compile check `cargo check -p ayas-android --target
       aarch64-linux-android`.
-- [ ] iOS: adapt `notify` signature (`Unsupported`), implement stubs returning
+- [x] iOS: adapt `notify` signature (`Unsupported`), implement stubs returning
       `Unsupported` for haptics/permissions/notification permission with
       flags false (real implementations in sprint 85); `cargo check -p ayas-ios
       --target aarch64-apple-ios` and `-sim` pass, clippy clean, host tests pass.
-- [ ] `examples/desktop-notes`, `examples/android-demo`, `examples/ios-demo` and
+- [x] `examples/desktop-notes`, `examples/android-demo`, `examples/ios-demo` and
       crate smokes compile against the new signatures (no behavior regressions);
       `rg "fn notify|PlatformError::Unsupported" crates examples` reviewed.
-- [ ] Full gate 12/12 (`artifacts/m5.1/sprint-84.json`) and hosted CI run green
+- [x] Full gate 12/12 (`artifacts/m5.1/sprint-84.json`) and hosted CI run green
       (gate x4, native x4, android, ios) on the sprint commit. No API freeze
       claim; ADR D-27 stays proposal status and `docs/api-parity.md` rows are
       updated only where this sprint closes them.
+
+## Completion notes
+
+- Commit `3842d0e`, gate report `artifacts/m5.1/sprint-84.json` (12/12 PASS).
+- `ayas-platform`: six new capability flags, `PermissionState`, `NotifyOutcome`,
+  `PlatformChange`, haptics/permission/notification-permission methods on
+  `Platform`, documented `Unsupported` semantics, MockPlatform recording and
+  contract tests. `ayas-native`: `NativeApp` hooks for platform changes,
+  pause/resume/visibility, state format version, save/restore state plus
+  `contract_tests.rs`. Desktop/Android/iOS adapters updated; Android inherent
+  vibrate/permissions delegate behind the trait; Android smoke updated.
+- 54 tests passed across the five crates; workspace clippy, `--quick` gate,
+  `cargo deny`, Android target check and iOS device/simulator checks/clippy
+  passed. Host wiring of lifecycle/platform-change hooks and real iOS/Android
+  services are intentionally deferred to sprints 85, 87, 88, 89 and 91.
 
 ## Sprint commit message
 
