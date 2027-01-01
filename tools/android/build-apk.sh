@@ -14,9 +14,29 @@ AAPT="$SDK/build-tools/34.0.0/aapt2"
 ZIPALIGN="$SDK/build-tools/34.0.0/zipalign"
 SIGNER="$SDK/build-tools/34.0.0/apksigner"
 JAR="$SDK/platforms/android-34/android.jar"
-KEYTOOL="${KEYTOOL:-keytool}"
-
-if [[ -x "$AAPT" && -x "$ZIPALIGN" && -x "$SIGNER" && -f "$JAR" ]] && command -v "$KEYTOOL" >/dev/null 2>&1 && command -v zip >/dev/null 2>&1; then
+if [[ -f "$AAPT" && -f "$ZIPALIGN" && -f "$SIGNER" && -f "$JAR" && -x "$AAPT" && -x "$ZIPALIGN" && -x "$SIGNER" ]]; then
+  KEYTOOL="${KEYTOOL:-}"
+  if [[ -n "$KEYTOOL" ]]; then
+    if [[ ! -x "$KEYTOOL" ]]; then
+      KEYTOOL_PATH="$(command -v "$KEYTOOL" 2>/dev/null || true)"
+      if [[ -n "$KEYTOOL_PATH" ]]; then KEYTOOL="$KEYTOOL_PATH"; fi
+    fi
+  elif command -v keytool >/dev/null 2>&1; then
+    KEYTOOL="$(command -v keytool)"
+  elif [[ -n "${JAVA_HOME:-}" && -x "$JAVA_HOME/bin/keytool" ]]; then
+    KEYTOOL="$JAVA_HOME/bin/keytool"
+  else
+    echo "keytool not found; set KEYTOOL, add it to PATH, or set JAVA_HOME" >&2
+    exit 2
+  fi
+  if [[ ! -x "$KEYTOOL" ]]; then
+    echo "KEYTOOL is not executable or not found on PATH: $KEYTOOL" >&2
+    exit 2
+  fi
+  if ! command -v zip >/dev/null 2>&1; then
+    echo "zip is required to package the Android APK" >&2
+    exit 2
+  fi
   STAGE="$ROOT/target/android/apk-stage"
   mkdir -p "$STAGE/lib/arm64-v8a"
   cp "$MANIFEST" "$STAGE/AndroidManifest.xml"
@@ -30,7 +50,7 @@ if [[ -x "$AAPT" && -x "$ZIPALIGN" && -x "$SIGNER" && -f "$JAR" ]] && command -v
   "$SIGNER" sign --ks "$ROOT/target/android/debug.keystore" --ks-pass pass:android --key-pass pass:android --out "$OUT" "$OUT.aligned"
   "$SIGNER" verify --verbose "$OUT"
 else
-  command -v docker >/dev/null 2>&1 || { echo "local Android SDK tools unavailable and docker not found" >&2; exit 2; }
+  command -v docker >/dev/null 2>&1 || { echo "Android SDK build-tools 34.0.0 or platform android-34 are missing/non-executable under $SDK, and docker is unavailable for the container bridge" >&2; exit 2; }
   docker exec android-build rm -rf /work/out/ayas-apk
   docker exec android-build mkdir -p "/work/out/ayas-apk/lib/arm64-v8a"
   docker cp "$MANIFEST" android-build:/work/out/ayas-apk/AndroidManifest.xml

@@ -203,3 +203,40 @@ jobs:
 
           run_smoke window_smoke "target/debug/window_smoke$suffix"
           run_smoke notes_smoke "target/debug/notes_smoke$suffix"
+
+  android:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Android Rust toolchain
+        shell: bash
+        run: |
+          rustup toolchain install --profile minimal --component rustfmt --component clippy
+          rustup target add aarch64-linux-android
+          rustup show active-toolchain
+
+      - name: Build and verify Android demo APK
+        shell: bash
+        env:
+          ANDROID_MANIFEST: examples/android-demo/android/AndroidManifest.xml
+          ANDROID_LIB: target/aarch64-linux-android/debug/libandroid_demo.so
+          ANDROID_LIB_NAME: android_demo
+        run: |
+          set -euo pipefail
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$PWD/tools/android/ndk-linker.sh"
+          cargo clippy -p android-demo --target aarch64-linux-android -- -D warnings
+          cargo build -p android-demo --target aarch64-linux-android
+          tools/android/build-apk.sh target/android/ayas-demo-debug.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose target/android/ayas-demo-debug.apk
+          printf 'APK size: %s bytes\n' "$(stat -c %s target/android/ayas-demo-debug.apk)"
+          sha256sum target/android/ayas-demo-debug.apk
+
+      - name: Upload Android demo APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-demo-apk
+          path: target/android/ayas-demo-debug.apk
+          if-no-files-found: error

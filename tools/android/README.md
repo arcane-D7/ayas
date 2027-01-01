@@ -12,6 +12,16 @@ ANDROID_LIB_NAME=android_demo \
 tools/android/build-apk.sh /opt/data/cache/scratch/android-demo.apk
 ```
 
+GitHub Actions also runs an `android` job on `ubuntu-latest`. It uses the hosted
+runner's `ANDROID_HOME=/usr/local/lib/android/sdk`, NDK r27c at
+`ANDROID_NDK_HOME=/usr/local/lib/android/sdk/ndk/27.3.13750724`, build-tools
+34.0.0, and platform android-34. The job installs the `aarch64-linux-android`
+Rust target, runs Android-target clippy and build, packages and verifies the demo,
+and uploads `target/android/ayas-demo-debug.apk` as the `android-demo-apk`
+artifact. `ndk-linker.sh` selects `clang-18`, `clang-19`, or `clang` from the
+NDK's `linux-x86_64` LLVM bin directory. Local APK signing resolves `KEYTOOL`
+from the explicit environment value, `PATH`, or `$JAVA_HOME/bin/keytool`.
+
 `build-apk.sh [OUT]` defaults to the `ayas-android` smoke library and manifest.
 Override `ANDROID_MANIFEST`, `ANDROID_LIB`, and `ANDROID_LIB_NAME` to package a
 specific NativeActivity. SDK tools can be local or bridged through the
