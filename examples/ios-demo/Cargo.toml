@@ -1,0 +1,21 @@
+[package]
+name = "ios-demo"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+ayas = { path = "../../crates/ayas" }
+ayas-core = { path = "../../crates/ayas-core" }
+ayas-native = { path = "../../crates/ayas-native" }
+ayas-gpu = { path = "../../crates/ayas-gpu" }
+ayas-ios = { path = "../../crates/ayas-ios" }
+ayas-scene = { path = "../../crates/ayas-scene" }
+ayas-style = { path = "../../crates/ayas-style" }

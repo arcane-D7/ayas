@@ -266,3 +266,20 @@ jobs:
 
       - name: Check iOS simulator target
         run: cargo check -p ayas-ios --target aarch64-apple-ios-sim
+
+      - name: Build iOS simulator demo app
+        run: tools/ios/build-sim-app.sh --out build/ios
+
+      - name: Run iOS simulator demo
+        shell: bash
+        run: tools/ios/run-sim-app.sh build/ios/AyasDemo.app artifacts/m5
+
+      - name: Upload iOS demo evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-demo-evidence
+          path: |
+            artifacts/m5/ios-window.png
+            artifacts/m5/ios-run.log
+          if-no-files-found: warn
