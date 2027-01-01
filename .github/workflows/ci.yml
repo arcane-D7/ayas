@@ -240,3 +240,29 @@ jobs:
           name: android-demo-apk
           path: target/android/ayas-demo-debug.apk
           if-no-files-found: error
+
+  ios:
+    permissions:
+      contents: read
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain from rust-toolchain.toml
+        shell: bash
+        run: |
+          rustup toolchain install --profile minimal --component rustfmt --component clippy
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+          rustup show active-toolchain
+
+      - name: Test iOS adapter on host
+        run: cargo test -p ayas-ios
+
+      - name: Lint iOS device target
+        run: cargo clippy -p ayas-ios --target aarch64-apple-ios -- -D warnings
+
+      - name: Check iOS device target
+        run: cargo check -p ayas-ios --target aarch64-apple-ios
+
+      - name: Check iOS simulator target
+        run: cargo check -p ayas-ios --target aarch64-apple-ios-sim
