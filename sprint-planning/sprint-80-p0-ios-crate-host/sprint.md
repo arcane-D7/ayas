@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (writer subagent batch) |
 | **Source** | `sprint-planning/PLAN-M5.md` sprint 80; PRD section 7.9 and section 12 M5 |
 | **Depends On** | Sprints 74, 77, 79 |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete, commit 005a59d |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
@@ -143,22 +143,22 @@ screenshot) is sprint 81; this sprint must not claim simulator runs.
 
 #### Acceptance Criteria
 
-- [ ] `crates/ayas-ios` exists (metadata like siblings, README, `[lints] workspace`),
+- [x] `crates/ayas-ios` exists (metadata like siblings, README, `[lints] workspace`),
       host build has no ios-only deps enabled, ios deps confined to
       `[target.'cfg(target_os = "ios")'.dependencies]`; `xtask/src/deps.rs` already
       maps `ayas-ios` to L3 (verify), `cargo xtask ci` gates pass on the host.
-- [ ] Pure modules with unit tests: touch point mapping (points + scale -> logical
+- [x] Pure modules with unit tests: touch point mapping (points + scale -> logical
       pointer events, cancel dropped, same-node click target), key mapping (UIKey
       characters/modifiers -> `EventPayload::Key`), safe-area conversion
       (UIEdgeInsets + scale -> logical `SafeArea`, clamping), URL validation
       (http/https/mailto only), options/theme defaults.
-- [ ] `IosPlatform` implements `ayas_platform::Platform` (name "ios", capabilities
+- [x] `IosPlatform` implements `ayas_platform::Platform` (name "ios", capabilities
       touch/ime/a11y/notifications false/back false, safe_area, theme, clipboard,
       notify Unsupported, open_url, raw_handle) and is `Send + Sync`-compatible in
       host tests or documented as main-thread only; `IosPlatformApp::on_platform`
       and `IosOptions { theme }` defined; public `run`/`run_with_options` behind
       cfg(ios) (host stub/compile). Document all public items (`missing_docs`).
-- [ ] `cargo test -p ayas-ios` passes on the host; files <= 600 lines.
+- [x] `cargo test -p ayas-ios` passes on the host; files <= 600 lines.
 
 ### S80-002: objc2 UIKit host with Metal surface, input, a11y and lifecycle
 
@@ -173,28 +173,28 @@ screenshot) is sprint 81; this sprint must not claim simulator runs.
 
 #### Acceptance Criteria
 
-- [ ] Host implementation split into <= 600-line modules (e.g. host.rs,
+- [x] Host implementation split into <= 600-line modules (e.g. host.rs,
       app_delegate.rs, view.rs, platform.rs, a11y.rs) under cfg(target_os = "ios");
       `cargo check -p ayas-ios --target aarch64-apple-ios` and `--target
       aarch64-apple-ios-sim` pass (locally if check works without SDK, otherwise via
       the macOS CI job) and `cargo clippy -p ayas-ios --target aarch64-apple-ios --
       -D warnings` is clean.
-- [ ] Window/view setup with CAMetalLayer, wgpu surface through
+- [x] Window/view setup with CAMetalLayer, wgpu surface through
       `ayas_gpu::SurfaceContext::new`, drawable size updated in layout, display link
       ticking `render_if_dirty` with `render_surface`/`RenderStats` logs and idle
       when clean; pause/resume lifecycle logs; layout/resize updates size; redraw
       requests mark dirty.
-- [ ] Touch events mapped to pointer events with hit testing, nearest-focusable
+- [x] Touch events mapped to pointer events with hit testing, nearest-focusable
       focus + `on_focus`, same-node `click` synthesis, `on_node_event`/`on_event`
       dispatch; key events (`pressesBegan`/`pressesEnded`) mapped and dispatched so
       `TextEdit` fields edit with hardware keys on the simulator; focus ring and
       field decorations drawn via `ayas_native::overlay`/`text_edit`.
-- [ ] `IosPlatform` wired (safe area from `safeAreaInsets` logged
+- [x] `IosPlatform` wired (safe area from `safeAreaInsets` logged
       `ios_platform: safe_area ...`, theme, clipboard, open_url) and delivered via
       `on_platform`. `accesskit_ios` `SubclassingAdapter::for_window` created on the
       main thread, tree updates published (`ios_a11y: nodes=N`), actions queued and
       applied.
-- [ ] No panics on missing window/root view; all unsafe blocks have SAFETY comments;
+- [x] No panics on missing window/root view; all unsafe blocks have SAFETY comments;
       `cargo test -p ayas-ios` host tests still pass; quick gate green.
 
 ### S80-003: Hosted macOS `ios` check job
@@ -210,16 +210,38 @@ screenshot) is sprint 81; this sprint must not claim simulator runs.
 
 #### Acceptance Criteria
 
-- [ ] `.github/workflows/ci.yml` gains an `ios` job on `macos-latest` (permissions
+- [x] `.github/workflows/ci.yml` gains an `ios` job on `macos-latest` (permissions
       contents: read): checkout, rustup toolchain from rust-toolchain.toml, `rustup
       target add aarch64-apple-ios aarch64-apple-ios-sim`, `cargo test -p ayas-ios`,
       `cargo clippy -p ayas-ios --target aarch64-apple-ios -- -D warnings`, `cargo
       check -p ayas-ios --target aarch64-apple-ios`, `cargo check -p ayas-ios
       --target aarch64-apple-ios-sim`. Keep gate/native/android jobs unchanged.
-- [ ] Orchestrator pushes; the CI run is green for all 10 jobs (gate x4, native x4,
+- [x] Orchestrator pushes; the CI run is green for all 10 jobs (gate x4, native x4,
       android, ios) or the child fixes the job from its log until green.
-- [ ] Orchestrator updates `sprint-planning/PLAN-M5.md`, records D-26 limits later
+- [x] Orchestrator updates `sprint-planning/PLAN-M5.md`, records D-26 limits later
       (sprint 82); no simulator run claimed in this sprint.
+
+## Completion notes
+
+- Commit `005a59d`, gate report `artifacts/m5/sprint-80.json` (12/12 PASS).
+- `ayas-ios` host (ios/{mod,delegate,view,host,a11y}.rs + platform.rs):
+  objc2 0.5.3 `declare_class!` AppDelegate (UIApplicationDelegate) and IosView
+  (UIView with `layerClass = CAMetalLayer`), CAMetalLayer-backed wgpu surface via
+  `UiKitWindowHandle`/`UiKitDisplayHandle`, CADisplayLink tick rendering dirty
+  frames with `render_surface` (PixelSize points*scale), touches -> pointer events
+  with hit testing/focus/click synthesis, presses -> key events for TextEdit,
+  safe area/theme/clipboard/open_url `IosPlatform`, and accesskit_ios 0.3
+  `SubclassingAdapter` with action queue. Notifications return Unsupported;
+  software keyboard/UITextInput IME deferred (D-26).
+- Entry API changed to `run_main(argc, argv, app)` and `run_main_with_options`
+  because `UIApplicationMain` takes argc/argv and the delegate class name
+  (`AyasAppDelegate`); the sprint 80 placeholder ios module was removed.
+- 9 host tests pass; local `cargo check` and clippy succeed for both
+  `aarch64-apple-ios` and `aarch64-apple-ios-sim`; CI run 53076440073 on `92e1779`
+  was 10/10 green (gate x4, native x4, android, ios) and run 53081555323 on
+  `005a59d` had the `ios` job and all other jobs green (one slow macos-15-intel
+  gate job still running when this note was written; final green run recorded in
+  sprint 82). No simulator run claimed here.
 
 ## Sprint commit message
 
