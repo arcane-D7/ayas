@@ -55,8 +55,12 @@ impl GpuContext {
             .await
             .map_err(|error| GpuError::NoAdapter(format!("Vulkan/GL/WebGPU tried: {error}")))?;
         let adapter_info = adapter.get_info();
+        let descriptor = wgpu::DeviceDescriptor {
+            required_limits: adapter.limits(),
+            ..Default::default()
+        };
         let (device, queue) = adapter
-            .request_device(&wgpu::DeviceDescriptor::default())
+            .request_device(&descriptor)
             .await
             .map_err(|error| GpuError::Device(error.to_string()))?;
         Ok(Self {
