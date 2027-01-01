@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (writer subagent batch) |
 | **Source** | `sprint-planning/PLAN-M5.md` sprint 77; PRD section 7.9 FR-P3 |
 | **Depends On** | Sprint 76 |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete, commit e237086 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
@@ -160,15 +160,15 @@ containing the app labels, and back-key handling proven on redroid15.
 
 #### Acceptance Criteria
 
-- [ ] `AndroidPlatform` implements `Platform` and the extra helpers, is `Send + Sync`,
+- [x] `AndroidPlatform` implements `Platform` and the extra helpers, is `Send + Sync`,
       and is delivered to the app through `AndroidPlatformApp::on_platform`.
-- [ ] Safe area is computed from window insets + content rect + density with pure
+- [x] Safe area is computed from window insets + content rect + density with pure
       host tests; host logs `android_platform: safe_area ...` and refreshes on
       insets/config changes.
-- [ ] Back key calls `NativeApp::on_back`; handled path logs `android_back: handled`
+- [x] Back key calls `NativeApp::on_back`; handled path logs `android_back: handled`
       and hides the keyboard, unhandled path logs `android_back: system` and lets the
       activity finish (no crash).
-- [ ] Clipboard, Toast, open_url, vibrate and permission helpers implemented via JNI
+- [x] Clipboard, Toast, open_url, vibrate and permission helpers implemented via JNI
       with validation tests for URL schemes on the host; clippy for host and Android
       target clean; files <= 600 lines.
 
@@ -223,14 +223,14 @@ containing the app labels, and back-key handling proven on redroid15.
 
 #### Acceptance Criteria
 
-- [ ] `accesskit_android` wired with `embedded-dex`; the adapter installs on the
+- [x] `accesskit_android` wired with `embedded-dex`; the adapter installs on the
       content view and publishes `build_tree_update` after redraws; a11y actions are
       routed back into focus/click/value handling without deadlocks.
-- [ ] Services and Open buttons work in the smoke app and log the expected lines;
+- [x] Services and Open buttons work in the smoke app and log the expected lines;
       state.json reflects `services` and the field/taps as before.
-- [ ] `on_back` consumes back while the field is focused (hides keyboard) and
+- [x] `on_back` consumes back while the field is focused (hides keyboard) and
       returns false otherwise.
-- [ ] Host tests for pure helpers (action queue conversion, URL validation, safe
+- [x] Host tests for pure helpers (action queue conversion, URL validation, safe
       area math); workspace and Android-target clippy clean; files <= 600 lines.
 
 ### S77-003: Redroid15 services, back and uiautomator evidence
@@ -246,30 +246,58 @@ containing the app labels, and back-key handling proven on redroid15.
 
 #### Acceptance Criteria
 
-- [ ] Fresh install and launch; logcat shows `android_platform: safe_area top=24 ...
+- [x] Fresh install and launch; logcat shows `android_platform: safe_area top=24 ...
       bottom=..` matching `dumpsys window displays` insets (record both); the
       adapter logs `android_a11y: nodes=N` (or reports the exact failure if the
       content view refuses the delegate).
-- [ ] `adb shell uiautomator dump /sdcard/ui.xml` + pull to
+- [x] `adb shell uiautomator dump /sdcard/ui.xml` + pull to
       `/opt/data/cache/scratch/android-a11y.xml` contains the labels "Ayas Android",
       "Tap me", "Services", "Open" and the field's name; report the matching nodes.
-- [ ] Tap "Services" (record coordinates): logcat shows clipboard round-trip ok,
+- [x] Tap "Services" (record coordinates): logcat shows clipboard round-trip ok,
       vibrate ok, notify ok, permissions vibrate=true camera=false; a screenshot
       captures the UI (and Toast if timing allows); tap "Open": browser activity
       starts (`dumpsys activity activities | grep mResumedActivity` or logcat
       `android_smoke: service open_url=ok`), the browser shows and pressing BACK /
       relaunching returns to the app (lifecycle pause/resume logged) without crash.
-- [ ] With the name field focused and keyboard visible (`mInputShown=true`),
+- [x] With the name field focused and keyboard visible (`mInputShown=true`),
       `input keyevent KEYCODE_BACK` hides the keyboard and logs
       `android_back: handled` while the activity stays resumed; a second BACK logs
       `android_back: system` and the activity leaves the foreground (task paused or
       finished, no crash). Relaunch returns to the app.
-- [ ] Two complete runs reproduce the same lines; save full logcat dumps to
+- [x] Two complete runs reproduce the same lines; save full logcat dumps to
       `/opt/data/cache/scratch/android-platform-run1.log` and `android-platform-run2.log`,
       screenshot `/opt/data/cache/scratch/android-platform.png`, and the a11y dump;
       the orchestrator copies them into `artifacts/m5/` and inspects the screenshots.
-- [ ] `cargo xtask ci --quick`, workspace clippy, Android-target clippy and `cargo
+- [x] `cargo xtask ci --quick`, workspace clippy, Android-target clippy and `cargo
       deny check` pass (the orchestrator runs the full 12-gate before the commit).
+
+## Completion notes
+
+- Commit `e237086`, gate report `artifacts/m5/sprint-77.json` (12/12 PASS).
+- `AndroidPlatform` (platform.rs, platform_insets.rs) over `jni 0.21`: `Platform`
+  trait (name android, capabilities, safe area, theme, clipboard, Toast notify,
+  open_url, raw_handle) plus vibrate, has_permission/request_permission; Toast and
+  startActivity run on the Java main thread through `run_on_java_main_thread`.
+  `AndroidPlatformApp::on_platform` delivers the handle; safe area refreshes on
+  InsetsChanged/ConfigChanged. `NativeApp::on_back` drives back handling
+  (`InputStatus::Unhandled` when not consumed).
+- Accessibility (a11y.rs) uses `accesskit_android 0.10.0` with `embedded-dex`
+  (its own jni 0.22) and `InjectingAdapter` on the content view; publishes
+  `build_tree_update` (15 nodes) and drains a11y actions into focus/click/value
+  handling. `uiautomator dump` exposes Ayas Android, Name, Tap me, Services, Open.
+- Smoke app adds Services and Open buttons: clipboard round-trip (14 chars ok),
+  vibrate(30), Toast notify, permissions VIBRATE=true CAMERA=false, open_url
+  https://example.com launched org.chromium.webview_shell (pause/resume logged);
+  state.json carries services=1 after the click (the smoke counter itself starts
+  from zero on relaunch; persistence restore is out of scope).
+- Redroid15 runs (twice): `safe_area top=24 right=0 bottom=48 left=0` (matches
+  48 px status bar and 96 px navigation bar at 320 dpi); BACK with the field
+  focused logged `android_back: handled`, hid the keyboard and stayed resumed;
+  the next BACK logged `android_back: system`, finished the activity and relaunch
+  worked. Evidence: `artifacts/m5/android-platform.png`, `android-a11y.xml`,
+  `android-platform-run{1,2}-excerpt.log`.
+- Cargo.lock: `accesskit_android 0.10.0` (accesskit_consumer 0.39.3) added and
+  `zbus` raised to 5.19.3 for `cargo deny check`.
 
 ## Sprint commit message
 
