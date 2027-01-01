@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (writer subagent batch) |
 | **Source** | `sprint-planning/PLAN-M5.md` sprint 79 |
 | **Depends On** | Sprints 73-78 |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete, commit 7a98b1c |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
@@ -107,12 +107,12 @@ iOS (sprints 80-81) starts only after this.
 
 #### Acceptance Criteria
 
-- [ ] `.github/workflows/ci.yml` has jobs `gate`, `native`, `android`; YAML parses
+- [x] `.github/workflows/ci.yml` has jobs `gate`, `native`, `android`; YAML parses
       (`python3 -c 'import yaml; yaml.safe_load(open(...))'`); gate/native matrices
       unchanged; `bash -n` clean for the scripts.
-- [ ] Local quick checks pass (host tests, Android-target clippy for android-demo,
+- [x] Local quick checks pass (host tests, Android-target clippy for android-demo,
       `cargo xtask ci --quick`, `cargo deny check`).
-- [ ] After the orchestrator pushes, the GitHub Actions run on the sprint commit is
+- [x] After the orchestrator pushes, the GitHub Actions run on the sprint commit is
       green for all 9 jobs (gate x4, native x4, android) and the `android` job log
       shows the clippy, build, packaging, `apksigner verify` and upload steps with
       the artifact listed (`android-demo-apk`). If the android job fails, the child
@@ -132,7 +132,7 @@ iOS (sprints 80-81) starts only after this.
 
 #### Acceptance Criteria
 
-- [ ] `docs/decisions.md` D-25 "Android host, toolchain and runtime limits
+- [x] `docs/decisions.md` D-25 "Android host, toolchain and runtime limits
       (2026-01-01)": `android-activity 0.6.2` NativeActivity backend (no
       game-activity, so `window_insets()` is unavailable and insets come from JNI),
       wgpu Vulkan via SwiftShader on redroid15, `ayas-native` sharing and
@@ -144,11 +144,11 @@ iOS (sprints 80-81) starts only after this.
       (software Vulkan only, open_url needs an activity handler, smoke services
       counter resets on relaunch, text field value stored as node text and hit_test
       fix, IME text vs hardware keys, no emulator in CI, no hardware device run).
-- [ ] `CHANGELOG.md` Unreleased gains the M5 Android entries (ayas-native,
+- [x] `CHANGELOG.md` Unreleased gains the M5 Android entries (ayas-native,
       ayas-android host/IME/platform/a11y, tools/android, android-demo, CI android
       job, shared fixes: DisplayList::scaled, hit_test input fields, MCP body drain
       if not already listed; check what M4 entries look like and follow the format).
-- [ ] `README.md` status and limits reflect the android CI job; `sprint-planning/PLAN-M5.md`
+- [x] `README.md` status and limits reflect the android CI job; `sprint-planning/PLAN-M5.md`
       header updated (Android half complete, iOS next) and rows 73-79 marked complete.
 
 ### S79-003: Final gate and CI confirmation
@@ -164,12 +164,29 @@ iOS (sprints 80-81) starts only after this.
 
 #### Acceptance Criteria
 
-- [ ] `cargo xtask ci --report artifacts/m5/sprint-79.json` passes 12/12.
-- [ ] Sprint commit and docs commit pushed to `main`; the CI run for the final
+- [x] `cargo xtask ci --report artifacts/m5/sprint-79.json` passes 12/12.
+- [x] Sprint commit and docs commit pushed to `main`; the CI run for the final
       commit is green for all 9 jobs; the orchestrator records the run id, commit
       and job outcomes in the sprint notes and the plan.
-- [ ] No open blocker for M5 iOS (sprints 80-82) beyond the documented "needs a
+- [x] No open blocker for M5 iOS (sprints 80-82) beyond the documented "needs a
       macOS runner" constraint.
+
+## Completion notes
+
+- Commit `7a98b1c`, gate report `artifacts/m5/sprint-79.json` (12/12 PASS).
+- CI job `android` (ubuntu-latest): rustup target aarch64-linux-android, Android-target
+  clippy for android-demo, cargo build, tools/android/build-apk.sh on the direct
+  x86_64 SDK 34 / NDK r27c path, apksigner verify, APK size and sha256 printed,
+  artifact `android-demo-apk` uploaded. Job id 164346725221 completed success in
+  about 2 minutes; APK 52,138,432 bytes, v2 and v3 signatures verified, uploaded
+  artifact zip 11,259,236 bytes (artifact id 18374374931).
+- Scripts hardened for the runner: ndk-linker.sh resolves clang-18/19/clang with
+  clear errors; build-apk.sh resolves KEYTOOL from env/PATH/JAVA_HOME and checks
+  zip and SDK files; container bridge and host-JRE signing unchanged.
+- Run 53073647332 on 7a98b1c completed success at 2027-01-01T02:20:18Z: 9/9 jobs
+  green (android, gate linux/Windows/macOS arm64/macOS x64, native same four).
+- D-25, CHANGELOG M5 Android entry, README CI note and PLAN-M5 rows/header updated
+  in the docs commit.
 
 ## Sprint commit message
 

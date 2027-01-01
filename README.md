@@ -148,9 +148,12 @@ and host JRE apksigner). `tools/android/redroid-smoke.sh` drives the demo on
 redroid15 (Android 15 arm64, 720x1280 @ 320 dpi, software Vulkan SwiftShader),
 types and taps through adb, asserts `state.json` after every step and writes
 screenshots and logs (`artifacts/m5/android-demo-start.png`,
-`android-demo-done.png`, `android-demo-run1.log`, `android-demo-run2.log`). Earlier
-Android slices are in `artifacts/m5/android-window.png`, `android-host-*.png`,
-`android-ime-*.png`, `android-platform.png` and `android-a11y.xml`. Android limits:
+`android-demo-done.png`, `android-demo-run1.log`, `android-demo-run2.log`). The
+hosted `android` CI job runs Android-target clippy, builds the demo APK with the
+runner SDK 34 / NDK r27c, verifies the signature and uploads artifact
+`android-demo-apk` (runtime proof stays on redroid15). Earlier Android slices are in
+`artifacts/m5/android-window.png`, `android-host-*.png`, `android-ime-*.png`,
+`android-platform.png` and `android-a11y.xml`. Android limits:
 verified on redroid15 software Vulkan, not on hardware GPUs; `open_url`
 needs an activity handler (WebView shell on redroid); the smoke `services` counter
 resets on relaunch; the VM has no KVM, so emulator runtime is not in hosted CI.

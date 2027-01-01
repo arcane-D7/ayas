@@ -185,3 +185,17 @@ this project uses [Semantic Versioning](https://semver.org/).
   scene/style fixes from screenshot review, runnable notes exemplar with signal
   search and Xvfb xdotool interaction + PNG screenshot evidence, Wayland feature and
   Windows/macOS cargo check script.
+- M5 Android half (2026-12-31 to 2027-01-01, sprints 73-79): `ayas-native` L2 shared
+  native host core (focus, TextEdit, shortcuts, menus, overlay, AccessKit mapping,
+  damage/render helpers with `PixelSize`, `NativeApp` with back, soft input, data
+  dir and IME state hooks); `ayas-android` L3 NativeActivity + wgpu host
+  (lifecycle, density scaling via `DisplayList::scaled`, touch hit testing with
+  click synthesis, focus, damage redraw with `RenderStats`, soft keyboard / IME /
+  hardware keys with caret and selection decorations, JNI platform services: safe
+  area, clipboard, Toast, validated `open_url`, haptics, permission helpers;
+  AccessKit tree via `accesskit_android` `embedded-dex`; back handling); shared
+  fixes (`DisplayList::scaled`, `hit_test` text-only skip so fields are tappable);
+  `tools/android` (NDK linker wrapper, Gradle-free `build-apk.sh` with container
+  bridge and host JRE signing, `adb.sh`, `redroid-smoke.sh`); `examples/android-demo`
+  rsx! list app with JSON state; hosted `android` CI job building and uploading the
+  demo APK; ADR D-24 and D-25.

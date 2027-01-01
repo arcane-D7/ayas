@@ -430,3 +430,55 @@ stopping the dev server before cache build smoke.
   so Android and iOS hosts call the same damage/render path.
 - No behaviour change: moved unit tests keep their assertions, workspace tests
   and clippy stay green, and the native CI job runs the desktop smokes unchanged.
+
+## D-25: Android host, toolchain and runtime limits (2027-01-01)
+
+- Host: `ayas-android` (L3) uses `android-activity 0.6.2` with the
+  `native-activity` feature only (no game-activity, so no C++ glue and no C
+  compiler in the build). `AndroidApp::window_insets()` returns `None` on this
+  backend; the safe area comes from JNI
+  `getWindow().getDecorView().getRootWindowInsets()` with
+  `getInsets(WindowInsets.Type.systemBars())` combined with `content_rect()` and the
+  density scale. Entry is `android_main(app)` with `set_android_app` and
+  `run_with_options` over `ayas_native::NativeApp` plus
+  `AndroidPlatformApp::on_platform`.
+- Rendering: wgpu 31 Vulkan surface from the `ndk::native_window::NativeWindow`
+  (raw-window-handle 0.6 wrapper with `AndroidDisplayHandle`); redroid15 exposes
+  software Vulkan (`SwiftShader Device (LLVM 16.0.0), Vulkan Cpu`). Density is
+  `dpi / 160.0` from `app.config().density()`; layout stays logical
+  (`size / scale`) and `DisplayList::scaled(scale)` renders physical pixels while
+  `diff_in` stays logical (also fixes hi-DPI desktop). Text discovery gained an
+  Android arm (`/system/fonts` Roboto and Droid Sans; redroid registers 3 fonts).
+- Input and text: `MotionEvent`s map to pointer events with same-node
+  pointerup-to-click synthesis; `hit_test` skips only tag-less text nodes because
+  `input`/`textarea` carry their displayed value as node text (desktop-notes search
+  benefits too). Focus uses the shared `FocusManager` and a11y tree. Soft keyboard
+  syncs through `show_soft_input`/`hide_soft_input`/`set_ime_editor_info` when
+  `NativeApp::wants_soft_input` changes; IME `TextEvent`s become `ime`/`composition`
+  events, `TextAction`s become `imeaction`, hardware keys map to desktop key names,
+  and `TextEdit` drives caret and selection decorations.
+- Platform services use `jni 0.21` (stable `JNIEnv` API) for clipboard, Toast,
+  ACTION_VIEW `open_url`, Vibrator and `checkSelfPermission`/`requestPermissions`;
+  Toast and `startActivity` run on the Java main thread through
+  `run_on_java_main_thread`. Accessibility uses `accesskit_android 0.10.0` with
+  `embedded-dex` (its own jni 0.22 `Env`; the two jni versions coexist) on the
+  Activity content view (`android.R.id.content`), publishing `build_tree_update`
+  (15 nodes) and routing a11y actions into the host loop.
+- Toolchain: no Gradle. `tools/android/build-apk.sh` runs `aapt2 link`, zip,
+  `zipalign` and signs with `apksigner`; on arm64 hosts it bridges aapt2/zipalign
+  through the x86_64 `android-build` container (host path `/srv/hermes-vm/data`
+  mounted at `/opt/data`) while `apksigner` runs on the host arm64 JRE (Temurin 21)
+  because QEMU signing took ~16 minutes for a 47 MB APK. `adb.sh` drives redroid15
+  at `172.17.0.4:5555` through the same container and retries after uninstalling on
+  signature mismatch; `redroid-smoke.sh` automates the demo with uiautomator-resolved
+  taps and python3 JSON assertions.
+- CI: hosted `ubuntu-latest` preinstalls SDK 34, NDK r27c and a JDK; the `android`
+  job runs Android-target clippy for `android-demo`, builds the cdylib, packages the
+  demo APK through the direct x86_64 path, verifies the signature and uploads
+  `android-demo-apk`. The VM has no KVM, so emulator runtime stays out of CI;
+  runtime proof is redroid15 on the VM (sprints 75-78) with screenshots and logs in
+  `artifacts/m5/`. Limits: software Vulkan only and no hardware Android device run;
+  `open_url` requires an installed VIEW handler (WebView shell on redroid); the
+  smoke `services` counter resets on relaunch (`android-demo` restores
+  `state.json`); predictive-back gesture is not opted in (legacy BACK key path);
+  only the first touch pointer is used.
