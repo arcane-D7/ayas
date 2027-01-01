@@ -6,7 +6,8 @@ Status: M0 to M4.1 complete (web, DX, reactive fibers and native desktop). `carg
 PPR, HMR, error overlay, disk doctor, CAS cache and the read-only agent surface. M5
 (mobile) is complete: Android host, text and IME, platform services and
 accessibility with the `examples/android-demo` APK, plus the iOS UIKit/Metal host and
-`examples/ios-demo` verified in the iOS Simulator on hosted macOS CI; see
+`examples/ios-demo` verified in the iOS Simulator on hosted macOS CI. M5.1 (API parity
+and pre-M6 hardening) is open with the gap matrix in `docs/api-parity.md`; see
 `sprint-planning/PLAN-M5.md`, `sprint-planning/PLAN-M4.md`,
 `sprint-planning/PLAN-M3.7.md`, `sprint-planning/PLAN-M3.6.md`,
 `sprint-planning/PLAN-M3.5.md`, `sprint-planning/PLAN-M3.md`, `sprint-planning/PLAN.md`
@@ -183,13 +184,13 @@ keys only); no scene manifest (legacy AppDelegate window lifecycle); only the fi
 touch pointer.
 
 Limits carried out of M3 (see `sprint-planning/PLAN-M3.md`): handlers stay synchronous and
-PPR holes are evaluated eagerly before the streamed chunks are sent; async hole data is
-deferred to M4. View edits reload the page after an islands rebuild instead of keeping
+the default sync PPR (`page_ppr`) evaluates holes eagerly before the streamed chunks are
+sent; `page_ppr_async` streams holes after the shell and file-route templates still use
+the sync path. View edits reload the page after an islands rebuild instead of keeping
 signal state; server code restarts the app process; MCP is loopback-only HTTP + stdio in
-v1; the full AYAS diagnostic code catalog is partial; async PPR is an explicit router API
-(file-route templates still use the sync `page_ppr`); island state across HMR reloads
+v1; the full AYAS diagnostic code catalog is partial; island state across HMR reloads
 is opt-in (`persisted_signal`); server hot state, web worker compute offload and wasm
-threads remain future work (D-19, D-20). Native limits: the VM has no hardware GPU
+threads remain future work (D-19, D-20), tracked in PLAN-M5.1 before the 1.0 API freeze. Native limits: the VM has no hardware GPU
 (llvmpipe software Vulkan only); Windows and macOS runtime proof comes from the
 Windows 11 PC and from GitHub-hosted runners (D3D12 Basic Render Driver, Apple
 Paravirtual Metal), not from a hardware-GPU run on this VM; Wayland is compiled in but the Xvfb verification runs on
@@ -234,6 +235,8 @@ or the prebuilt release).
 - [sprint-planning/PLAN-M5.md](sprint-planning/PLAN-M5.md): M5 mobile plan (Android host, text/IME, services/a11y, demo, then iOS).
 - [tools/android/README.md](tools/android/README.md): Android SDK/NDK build, APK packaging and redroid helpers.
 - [tools/ios/README.md](tools/ios/README.md): iOS Simulator build, packaging, run helper and CI evidence.
+- [sprint-planning/PLAN-M5.1.md](sprint-planning/PLAN-M5.1.md): API parity and pre-M6 hardening plan (sprints 83-102).
+- [docs/api-parity.md](docs/api-parity.md): capability x platform parity matrix and API freeze gate.
 - [CONTRIBUTING.md](CONTRIBUTING.md): dev setup, gate command, commit rules.
 - [SECURITY.md](SECURITY.md): private vulnerability reporting.
 - [CHANGELOG.md](CHANGELOG.md): notable changes, Keep a Changelog format.

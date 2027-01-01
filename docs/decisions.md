@@ -539,3 +539,57 @@ stopping the dev server before cache build smoke.
   only); notifications return Unsupported; no back gesture; only the first touch
   pointer; no scene manifest (legacy AppDelegate window lifecycle); the vendored
   wgpu-hal patch is a local workaround; iOS builds need a macOS toolchain.
+
+## D-27: Platform and NativeApp contract v2 proposal (2027-01-01, sprint 83)
+
+Status: proposal from the sprint 83 parity audit (`docs/api-parity.md`);
+implementation and owner sign-off in sprint 84. No API is frozen before sprint
+102.
+
+- `Capabilities` gains narrowly scoped flags: `wheel`, `multi_touch`, `haptics`,
+  `permissions`, `theme_change_events`, `lifecycle`. Existing flags stay
+  (`pointer`, `touch`, `hover`, `virtual_keyboard`, `ime`, `a11y`,
+  `back_gesture`, `notifications`). Flags describe contract-level support at
+  runtime; a false flag is allowed only when the OS forbids the feature (for
+  example notifications before permission).
+- `Platform` gains service methods: `vibrate(ms: u32)`, `has_permission(name)`
+  and `request_permission(name)` returning a shared `PermissionState`
+  (`Granted`, `Denied`, `NotDetermined`), notification permission/status
+  (`notification_permission`, `request_notification_permission`), and a
+  notification outcome so toast and system notification are distinguishable
+  (`notify` keeps the title/body signature and returns `NotifyOutcome::Toast` or
+  `NotifyOutcome::System`; `Unsupported` is returned only for true N/A or when
+  the runtime forbids it). Android inherent `vibrate`/permission methods move
+  behind the trait; iOS implements the same surface.
+- Theme and safe-area changes reach apps through a push hook on the published
+  contract (`PlatformChange::{Theme, SafeArea, ImeHeight}` delivered via
+  `NativeApp::on_platform_change` or a `Platform` subscription, chosen in sprint
+  84 after checking main-thread constraints). Polling `theme()`/`safe_area()`
+  stays valid.
+- Lifecycle and persistence: `NativeApp` gains `on_pause`, `on_resume`,
+  `on_visibility(bool)`, `on_save_state`/`on_restore_state` with opaque
+  byte-buffer state plus a `state_format_version`; hosts call them at Android
+  pause/stop, iOS background/foreground/terminate, desktop close/reopen (user
+  data dir) and web visibility/page lifecycle. `on_data_dir` is called by every
+  host that has a writable data directory (desktop and iOS add it; web is N/A).
+- Input detail: `EventPayload` gains pointer identity and wheel deltas for
+  multi-pointer and two-axis wheel parity (`Pointer` carries `id: u32`;
+  `EventPayload::Wheel { delta_x, delta_y, phase }` or an equivalent typed
+  extension) and every host consumes `take_focus_request` and
+  `text_input_state`. Text composition stays behind `text_input_state` and
+  `ime`/`composition` events.
+- Web: a wasm `WebPlatform` in `ayas-render-dom` implements the same `Platform`
+  trait for clipboard, `open_url`, theme (matchMedia), safe area (viewport
+  metrics or CSS env probing), notifications (Notification API with permission
+  state), vibration, permissions (`navigator.permissions`), visibility and
+  `raw_handle` N/A; exposed as `ayas::dom::platform()`. Rows that the browser
+  cannot support (for example system back gesture, haptics without a vibration
+  motor) are `N/A` or `Limit` in `docs/api-parity.md`.
+- Menus remain the shared `ayas-native::menu` model; only desktop exposes a
+  platform menu bar, Android/iOS are `N/A` (no menu bar concept) and web menus
+  are app UI.
+- Error semantics: `PlatformError::Unsupported` is reserved for `N/A` platforms
+  and runtime-forbidden operations; permission denial is `PermissionState`, not
+  an error; an OS failure is `PlatformError::Other`.
+- Scope remains limited to the rows in `docs/api-parity.md`; the v2 contract does
+  not add networking, telemetry, file pickers or share sheets (out of 1.0).

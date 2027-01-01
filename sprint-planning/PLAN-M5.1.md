@@ -34,7 +34,7 @@ tutorial, component library, stable publishing, release); M6 starts after sprint
 
 | # | Name | Type | Deliverable and evidence | Status |
 | --- | --- | --- | --- | --- |
-| 83 | API parity audit and contract | docs | `docs/api-parity.md` (capability x platform matrix with file:line evidence), D-27 contract v2 proposal, sprint table reconciled | 🔄 Planned |
+| 83 | API parity audit and contract | docs | `docs/api-parity.md` (capability x platform matrix with file:line evidence), D-27 contract v2 proposal, sprint table reconciled | ✅ Complete |
 | 84 | Platform contract v2 | core | `ayas-platform` capabilities/services (haptics, permissions, notifications state, back, IME, lifecycle), `MockPlatform`, adapter compile fixes, contract tests | 🔄 Planned |
 | 85 | iOS service parity | iOS | notifications (UNUserNotificationCenter + permission), clipboard_get, haptics, permission helpers, edge-swipe back gesture, theme change observation; simulator log evidence | 🔄 Planned |
 | 86 | iOS text input and IME | iOS | UITextInput bridge (soft keyboard, composition/marked text, caret/selection, keyboard insets), capability flags true, demo text field, simulator screenshot/log evidence | 🔄 Planned |
@@ -47,10 +47,10 @@ tutorial, component library, stable publishing, release); M6 starts after sprint
 | 93 | Text and fonts parity | core+native | font registration API, family/weight matching, CJK and emoji fallback, selection/caret interactions, copy/paste shortcuts across hosts | 🔄 Planned |
 | 94 | Style engine parity | style | Tailwind subset closure across web and native lowering (`@apply`, `@utility`, variants, opacity modifiers, important, arbitrary values) or explicit diagnostics and support table | 🔄 Planned |
 | 95 | Paint parity | gpu+scene | anti-aliased rounded borders, gradients, blur/backdrop, image scaling modes, rounded clipping; pixel tests with checksums | 🔄 Planned |
-| 96 | Async PPR and server functions | server | async PPR holes streamed after shell, async `#[server]` functions with wasm fetch stubs, tests and template usage | 🔄 Planned |
+| 96 | Async PPR and server functions | server | reconcile sync eager `page_ppr` and existing `page_ppr_async` in templates/router with streaming tests, add async `#[server]` expansion and wasm fetch stubs | 🔄 Planned |
 | 97 | Dev hot state and HMR state | dev+server | server hot state across dev restarts, signal state preserved across view-edit HMR reloads, dev tests | 🔄 Planned |
 | 98 | Browser E2E CI | web+CI | Playwright/Chromium job covering hydration, islands, events, PPR, HMR and persisted state on the templates | 🔄 Planned |
-| 99 | Web runtime closure | web | worker offload for compute jobs, wasm threads disposition, complete diagnostic code catalog, wasm bundle budget report | 🔄 Planned |
+| 99 | Web runtime closure | web | worker offload for compute jobs, wasm threads disposition, complete diagnostic code catalog (8 entries today), gzip wasm budget report | 🔄 Planned |
 | 100 | Benchmarks and budget gate | evidence | criterion benches (fibers, SSR, layout, diff, render), template build/disk/wasm sizes checked in CI, `docs/benchmarks.md` baseline | 🔄 Planned |
 | 101 | Hardware evidence and accepted limits | evidence | Android hardware run via owner devices, iOS device build, GPU matrix, D-28 accepted limits and remaining N/A rows | 🔄 Planned |
 | 102 | API freeze readiness | api | public API snapshot, cargo-semver-checks baseline, rustdoc coverage, feature matrix build, package dry-run, D-29 freeze decision; M6 gate | 🔄 Planned |
