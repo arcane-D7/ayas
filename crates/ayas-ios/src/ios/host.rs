@@ -14,7 +14,7 @@ use ayas_native::{
     focus::{FocusAction, FocusManager, nearest_focusable_ancestor},
     host_render::{PixelSize, SurfaceRender, render_surface},
 };
-use ayas_platform::SafeArea;
+use ayas_platform::{Platform, PlatformChange, SafeArea, ThemeMode};
 use ayas_scene::{
     DisplayList, Layout, Point, Scene, SceneNodeId, Size,
     a11y::SceneA11yNode,
@@ -160,11 +160,32 @@ impl Host {
     }
     pub(super) fn update_safe_area(&mut self, area: SafeArea) {
         self.platform.update_safe_area(area);
+        self.app.on_platform_change(PlatformChange::SafeArea(area));
         self.dirty = true;
         super::log_line(&format!(
             "ios_platform: safe_area top={} right={} bottom={} left={}",
             area.top, area.right, area.bottom, area.left
         ));
+    }
+    pub(super) fn platform_theme_changed(&mut self, theme: ThemeMode) {
+        if self.platform.theme() == theme {
+            return;
+        }
+        self.platform.update_theme(theme);
+        self.app.on_platform_change(PlatformChange::Theme(theme));
+        self.dirty = true;
+    }
+    pub(super) fn handle_back(&mut self) -> bool {
+        let handled = self.app.on_back();
+        super::log_line(if handled {
+            "ios_back: handled"
+        } else {
+            "ios_back: system"
+        });
+        if handled {
+            self.dirty = true;
+        }
+        handled
     }
     pub(super) fn pause(&mut self) {
         self.paused = true;

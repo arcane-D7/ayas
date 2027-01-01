@@ -6,6 +6,7 @@
 use ayas::{Node, prelude::*};
 use ayas_core::Event;
 use ayas_native::NativeApp;
+use ayas_platform::Platform;
 use ayas_scene::{Scene, SceneNode, SceneNodeId};
 
 /// Small interactive application displayed by the iOS simulator smoke test.
@@ -14,6 +15,7 @@ pub struct DemoApp {
     taps: usize,
     frames: usize,
     tap_id: Option<SceneNodeId>,
+    platform: Option<ayas_ios::IosPlatform>,
 }
 
 impl NativeApp for DemoApp {
@@ -41,8 +43,36 @@ impl NativeApp for DemoApp {
 }
 
 impl ayas_ios::IosPlatformApp for DemoApp {
-    fn on_platform(&mut self, _platform: ayas_ios::IosPlatform) {
+    fn on_platform(&mut self, platform: ayas_ios::IosPlatform) {
+        self.platform = Some(platform);
         log_line("ios_demo: platform");
+        let Some(platform) = self.platform.as_ref() else {
+            return;
+        };
+        let caps = platform.capabilities();
+        log_line(&format!(
+            "ios_demo: capabilities touch={} virtual_keyboard={} ime={} a11y={} back_gesture={} notifications={} haptics={} permissions={} theme_change_events={}",
+            caps.touch,
+            caps.virtual_keyboard,
+            caps.ime,
+            caps.a11y,
+            caps.back_gesture,
+            caps.notifications,
+            caps.haptics,
+            caps.permissions,
+            caps.theme_change_events,
+        ));
+        let clipboard_ok = platform
+            .clipboard_set("ayas-ios")
+            .and_then(|()| platform.clipboard_get())
+            .is_ok_and(|value| value == "ayas-ios");
+        let vibrate_ok = platform.vibrate(20).is_ok();
+        log_line(&format!(
+            "ios_demo: services clipboard={} vibrate={} notify_perm={:?}",
+            if clipboard_ok { "ok" } else { "error" },
+            if vibrate_ok { "ok" } else { "error" },
+            platform.notification_permission(),
+        ));
     }
 }
 

@@ -69,6 +69,9 @@ cat >"$APP/Info.plist" <<'PLIST'
   <key>CFBundleShortVersionString</key><string>0.1.0</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>MinimumOSVersion</key><string>17.0</string>
+  <key>NSCameraUsageDescription</key><string>Camera access is used when an app requests camera permission.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Microphone access is used when an app requests microphone permission.</string>
+  <key>NSPhotoLibraryUsageDescription</key><string>Photo library access is used when an app requests photos permission.</string>
   <key>UILaunchScreen</key><dict/>
   <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
   <key>CFBundleSupportedPlatforms</key><array><string>iPhoneSimulator</string></array>

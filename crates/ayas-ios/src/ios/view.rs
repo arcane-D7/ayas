@@ -13,8 +13,9 @@ use objc2::{
 use objc2_foundation::{CGPoint, CGRect, MainThreadMarker, NSSet};
 use objc2_quartz_core::{CALayer, CAMetalLayer};
 use objc2_ui_kit::{
-    UIEvent, UIKeyModifierFlags, UIKeyboardHIDUsage, UIPress, UIPressesEvent, UIResponder, UITouch,
-    UIView,
+    UIEvent, UIGestureRecognizerState, UIKeyModifierFlags, UIKeyboardHIDUsage, UIPress,
+    UIPressesEvent, UIRectEdge, UIResponder, UIScreenEdgePanGestureRecognizer, UITouch,
+    UITraitCollection, UITraitEnvironment, UIUserInterfaceStyle, UIView,
 };
 use std::ffi::c_void;
 pub(crate) struct IosViewIvars;
@@ -43,6 +44,25 @@ declare_class!(
             unsafe { let _: () = objc2::msg_send![super(self), safeAreaInsetsDidChange]; }
             self.update_safe_area();
         }
+        #[method(traitCollectionDidChange:)]
+        fn trait_collection_did_change(&self, _previous: Option<&UITraitCollection>) {
+            // SAFETY: UIKit invokes this callback on the main thread; traitCollection is valid.
+            let style = unsafe { self.traitCollection().userInterfaceStyle() };
+            let theme = if style == UIUserInterfaceStyle::Dark {
+                ayas_platform::ThemeMode::Dark
+            } else {
+                ayas_platform::ThemeMode::Light
+            };
+            super::with_host(|host| host.platform_theme_changed(theme));
+        }
+        #[method(handle_back_edge:)]
+        fn handle_back_edge(&self, gesture: &UIScreenEdgePanGestureRecognizer) {
+            if gesture.state() == UIGestureRecognizerState::Ended {
+                super::with_host(|host| {
+                    host.handle_back();
+                });
+            }
+        }
         #[method(acceptsFirstResponder)] fn accepts_first_responder(&self) -> bool { true }
         #[method(touchesBegan:withEvent:)] fn touches_began(&self, touches: &NSSet<UITouch>, _event: Option<&UIEvent>) { self.forward_touch(touches, TouchAction::Down); }
         #[method(touchesMoved:withEvent:)] fn touches_moved(&self, touches: &NSSet<UITouch>, _event: Option<&UIEvent>) { self.forward_touch(touches, TouchAction::Move); }
@@ -57,7 +77,22 @@ impl IosView {
         let this = mtm.alloc::<Self>().set_ivars(IosViewIvars);
         let frame = CGRect::new(CGPoint::ZERO, objc2_foundation::CGSize::ZERO);
         // SAFETY: Subclass ivars are initialized before UIView's initializer.
-        unsafe { msg_send_id![super(this), initWithFrame: frame] }
+        let view: Retained<Self> = unsafe { msg_send_id![super(this), initWithFrame: frame] };
+        // SAFETY: The view is a valid main-thread target and the selector is implemented above.
+        let edge: Retained<UIScreenEdgePanGestureRecognizer> = unsafe {
+            objc2::msg_send_id![
+                mtm.alloc::<UIScreenEdgePanGestureRecognizer>(),
+                initWithTarget: Some(&*view),
+                action: Some(objc2::sel!(handle_back_edge:))
+            ]
+        };
+        // SAFETY: Gesture recognizer configuration and view mutation occur on UIKit's main thread.
+        unsafe {
+            edge.setEdges(UIRectEdge::Right);
+            edge.setCancelsTouchesInView(false);
+        }
+        view.addGestureRecognizer(&edge);
+        view
     }
     fn update_safe_area(&self) {
         let safe = self.safeAreaInsets();

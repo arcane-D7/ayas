@@ -15,6 +15,7 @@ workspace = true
 ayas = { path = "../../crates/ayas" }
 ayas-core = { path = "../../crates/ayas-core" }
 ayas-native = { path = "../../crates/ayas-native" }
+ayas-platform = { path = "../../crates/ayas-platform" }
 ayas-gpu = { path = "../../crates/ayas-gpu" }
 ayas-ios = { path = "../../crates/ayas-ios" }
 ayas-scene = { path = "../../crates/ayas-scene" }
