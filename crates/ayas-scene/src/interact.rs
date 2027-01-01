@@ -24,7 +24,7 @@ fn hit_node(
     let rect = layout.get(node.id)?;
     if clip.is_some_and(|bounds| !bounds.contains(point))
         || hidden(node)
-        || node.text.is_some()
+        || (node.text.is_some() && node.tag.is_none())
         || rect.area() <= 0.0
     {
         return None;

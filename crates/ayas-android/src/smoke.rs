@@ -1,15 +1,60 @@
 //! NativeActivity smoke app for Android host verification.
 
-use ayas_native::NativeApp;
-use ayas_scene::{Scene, SceneNode, SceneNodeId};
+use ayas_native::{
+    NativeApp, TextImeState,
+    text_edit::{TextEdit, field_decorations},
+};
+use ayas_scene::{Rect, Scene, SceneNode, SceneNodeId};
+use std::{fs, path::PathBuf};
 
-/// Small counter app used by the redroid smoke test.
-#[derive(Default)]
+/// Small counter and text-entry app used by the redroid smoke test.
 pub struct SmokeApp {
+    name: TextEdit,
+    focused_field: bool,
     taps: u32,
+    last_action: String,
+    field_id: Option<SceneNodeId>,
     button_id: Option<SceneNodeId>,
+    field_rect: Option<Rect>,
+    scene: Option<Scene>,
+    data_dir: Option<PathBuf>,
 }
-
+impl Default for SmokeApp {
+    fn default() -> Self {
+        let mut name = TextEdit::new("");
+        name.single_line = true;
+        Self {
+            name,
+            focused_field: false,
+            taps: 0,
+            last_action: String::new(),
+            field_id: None,
+            button_id: None,
+            field_rect: None,
+            scene: None,
+            data_dir: None,
+        }
+    }
+}
+impl SmokeApp {
+    fn persist(&self) {
+        let Some(dir) = &self.data_dir else { return };
+        let escaped = json_escape(self.name.value());
+        let action = json_escape(&self.last_action);
+        let body = format!(
+            "{{\"name\":\"{escaped}\",\"taps\":{},\"last_action\":\"{action}\"}}",
+            self.taps
+        );
+        if let Err(error) = fs::write(dir.join("state.json"), body) {
+            log::error!("android_smoke: persist_error={error}");
+        }
+        log::info!(
+            "android_smoke: state name_len={} taps={}",
+            self.name.value().chars().count(),
+            self.taps
+        );
+    }
+}
 impl NativeApp for SmokeApp {
     fn render(&mut self) -> ayas_core::Node {
         ayas_core::Node::element("main")
@@ -18,6 +63,21 @@ impl NativeApp for SmokeApp {
                 ayas_core::Node::element("h1")
                     .attr_text("class", "text-3xl")
                     .child("Ayas Android")
+                    .build(),
+            )
+            .child(
+                ayas_core::Node::element("input")
+                    .attr_text("id", "name")
+                    .attr_text(
+                        "value",
+                        if self.name.value().is_empty() {
+                            "Name".into()
+                        } else {
+                            self.name.value().to_owned()
+                        },
+                    )
+                    .attr_text("placeholder", "Name")
+                    .attr_text("class", "mt-3 p-3 bg-white text-black text-2xl")
                     .build(),
             )
             .child(
@@ -33,24 +93,157 @@ impl NativeApp for SmokeApp {
                     .child("Tap me")
                     .build(),
             )
+            .child(
+                ayas_core::Node::element("small")
+                    .child(format!("IME: {}", self.last_action))
+                    .build(),
+            )
             .build()
     }
     fn on_scene(&mut self, scene: &Scene) {
-        self.button_id = find_button(&scene.root);
+        self.field_id = find_id(&scene.root, "name");
+        self.button_id = find_id(&scene.root, "tap");
+        self.scene = Some(scene.clone());
     }
+    fn on_layout(&mut self, _scene: &Scene, layout: &ayas_scene::Layout) {
+        self.field_rect = self.field_id.and_then(|id| layout.get(id));
+    }
+    fn decorations(&self) -> Vec<ayas_scene::Decoration> {
+        if !self.focused_field {
+            return Vec::new();
+        }
+        self.field_rect.map_or_else(Vec::new, |rect| {
+            let insets = self
+                .field_id
+                .and_then(|id| {
+                    self.scene
+                        .as_ref()
+                        .and_then(|scene| scene_style(&scene.root, id))
+                })
+                .map_or(ayas_style::Edges::default(), |style| ayas_style::Edges {
+                    left: style.border_width.left + style.padding.left,
+                    right: style.border_width.right + style.padding.right,
+                    top: style.border_width.top + style.padding.top,
+                    bottom: style.border_width.bottom + style.padding.bottom,
+                });
+            let content = Rect {
+                x: rect.x + insets.left,
+                y: rect.y + insets.top,
+                width: (rect.width - insets.left - insets.right).max(0.0),
+                height: (rect.height - insets.top - insets.bottom).max(0.0),
+            };
+            field_decorations(&self.name, content, 24.0, 400, (content.x, content.y))
+        })
+    }
+    fn wants_soft_input(&self) -> bool {
+        self.focused_field
+    }
+    fn on_data_dir(&mut self, path: &std::path::Path) {
+        self.data_dir = Some(path.to_owned());
+        self.persist();
+    }
+    fn text_input_state(&self) -> Option<TextImeState> {
+        self.focused_field.then(|| TextImeState {
+            text: self.name.value().to_owned(),
+            selection: (self.name.cursor(), self.name.cursor()),
+            composition: self.name.composition().map(|s| {
+                (
+                    self.name.cursor().saturating_sub(s.chars().count()),
+                    self.name.cursor(),
+                )
+            }),
+        })
+    }
+    fn on_focus(&mut self, focus: Option<SceneNodeId>) {
+        let focused = focus == self.field_id;
+        if self.focused_field && !focused {
+            self.name.commit_composition();
+        }
+        self.focused_field = focused;
+        self.persist();
+    }
+    #[allow(clippy::cognitive_complexity)]
     fn on_node_event(&mut self, node: SceneNodeId, event: &ayas_core::Event) {
-        if event.kind() == "click" && Some(node) == self.button_id {
+        if Some(node) == self.field_id {
+            let changed = match event.kind() {
+                "keydown" => self.name.handle_event(event),
+                "ime" => {
+                    if let ayas_core::EventPayload::Input { value } = event.payload() {
+                        self.name.set_value(value.clone());
+                        self.name.set_caret(self.name.value().chars().count());
+                        true
+                    } else {
+                        false
+                    }
+                }
+                "composition" => {
+                    if let ayas_core::EventPayload::Composition { data } = event.payload() {
+                        if data.is_empty() {
+                            self.name.cancel_composition();
+                        } else {
+                            self.name.update_composition(data.clone());
+                        }
+                        true
+                    } else {
+                        false
+                    }
+                }
+                "imeaction" => {
+                    if let ayas_core::EventPayload::Input { value } = event.payload() {
+                        self.last_action = value.clone();
+                        log::info!("android_smoke: ime_action={value}");
+                        if matches!(value.as_str(), "Done" | "Go" | "Search" | "Send") {
+                            self.focused_field = false;
+                        }
+                        true
+                    } else {
+                        false
+                    }
+                }
+                _ => false,
+            };
+            if changed {
+                log::info!(
+                    "android_smoke: text_len={}",
+                    self.name.value().chars().count()
+                );
+                self.persist();
+            }
+        } else if Some(node) == self.button_id && event.kind() == "click" {
             self.taps = self.taps.saturating_add(1);
             log::info!("android_smoke: click count={}", self.taps);
+            self.persist();
         }
     }
 }
-
-fn find_button(node: &SceneNode) -> Option<SceneNodeId> {
-    if node.attrs.get("id").is_some_and(|id| id == "tap") {
+fn scene_style(node: &SceneNode, id: SceneNodeId) -> Option<&ayas_style::Style> {
+    if node.id == id {
+        return Some(&node.style);
+    }
+    node.children
+        .iter()
+        .find_map(|child| scene_style(child, id))
+}
+fn find_id(node: &SceneNode, id: &str) -> Option<SceneNodeId> {
+    if node.attrs.get("id").is_some_and(|value| value == id) {
         return Some(node.id);
     }
-    node.children.iter().find_map(find_button)
+    node.children.iter().find_map(|child| find_id(child, id))
+}
+fn json_escape(value: &str) -> String {
+    let mut result = String::new();
+    for ch in value.chars() {
+        match ch {
+            '"' => result.push_str("\\\""),
+            '\\' => result.push_str("\\\\"),
+            '\n' => result.push_str("\\n"),
+            '\r' => result.push_str("\\r"),
+            '\t' => result.push_str("\\t"),
+            c if c < ' ' => result.push_str(&format!("\\u{:04x}", c as u32)),
+            c => result.push(c),
+        }
+    }
+    result
 }
 
 /// NativeActivity entry point for the `smoke` feature.

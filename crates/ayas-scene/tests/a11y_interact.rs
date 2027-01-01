@@ -230,6 +230,46 @@ fn overlapping_siblings_hit_the_later_painted_node() {
 }
 
 #[test]
+fn value_input_is_hittable_but_button_text_resolves_to_button() {
+    let input = Node::element("input")
+        .attr_text("id", "name")
+        .attr_text("value", "abc")
+        .attr_text("class", "h-10")
+        .build();
+    let button = Node::element("button")
+        .attr_text("class", "h-10")
+        .child("Button label")
+        .build();
+    let (scene, layout) = build(&Node::element("main").child(input).child(button).build());
+    let input = &scene.root.children[0];
+    let button = &scene.root.children[1];
+    let input_rect = layout.get(input.id).expect("input bounds");
+    let button_rect = layout.get(button.id).expect("button bounds");
+    assert_eq!(
+        hit_test(
+            &scene,
+            &layout,
+            Point {
+                x: input_rect.x + 2.0,
+                y: input_rect.y + 2.0
+            }
+        ),
+        Some(input.id)
+    );
+    assert_eq!(
+        hit_test(
+            &scene,
+            &layout,
+            Point {
+                x: button_rect.x + 2.0,
+                y: button_rect.y + 2.0
+            }
+        ),
+        Some(button.id)
+    );
+}
+
+#[test]
 fn focus_order_sorts_positive_then_document_and_wraps() {
     let node = Node::element("main")
         .child(

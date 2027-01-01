@@ -22,27 +22,48 @@ case "${1:-}" in
     else
       APK_PATH="${1:?APK path required}"
     fi
+  wait_for_package() {
+    local attempt path
+    for attempt in {1..10}; do
+      path="$("${ADB[@]}" -s "$DEVICE" shell pm path "$PACKAGE" 2>/dev/null || true)"
+      if [[ "$path" == *$'package:'* ]]; then
+        printf '%s\n' "$path"
+        return 0
+      fi
+      sleep 1
+    done
+    return 1
+  }
+  install_once() {
     set +e
     install_output="$("${ADB[@]}" -s "$DEVICE" install -r "$APK_PATH" 2>&1)"
     install_status=$?
     set -e
-    if [[ "$install_output" != *Success* ]]; then
-      echo "$install_output" >&2
-      "${ADB[@]}" -s "$DEVICE" uninstall "$PACKAGE" >/dev/null 2>&1 || true
-      set +e
-      install_output="$("${ADB[@]}" -s "$DEVICE" install -r "$APK_PATH" 2>&1)"
-      install_status=$?
-      set -e
-    fi
-    if [[ "$install_output" == *Success* ]]; then
-      printf '%s\n' "$install_output"
-    elif [[ "$install_status" -eq 0 ]] && "${ADB[@]}" -s "$DEVICE" shell pm path "$PACKAGE" | grep -q '^package:'; then
+  }
+  install_once
+  if [[ "$install_output" == *Success* ]]; then
+    if wait_for_package; then printf '%s\n' "$install_output"; else echo "install reported success but package path was not available" >&2; exit 1; fi
+  elif [[ "$install_output" != *Failure* && "$install_status" -eq 0 ]]; then
+    if wait_for_package; then
       echo "Success (package path verified after adb returned no text)"
+    else
+      echo "adb returned success with empty output, but package path did not appear" >&2
+      exit 1
+    fi
+  else
+    printf '%s\n' "$install_output" >&2
+    "${ADB[@]}" -s "$DEVICE" uninstall "$PACKAGE" >/dev/null 2>&1 || true
+    install_once
+    if [[ "$install_output" == *Success* ]]; then
+      if wait_for_package; then printf '%s\n' "$install_output"; else echo "retry reported success but package path was not available" >&2; exit 1; fi
+    elif [[ "$install_status" -eq 0 ]] && [[ "$install_output" != *Failure* ]]; then
+      if wait_for_package; then echo "Success (package path verified after adb returned no text on retry)"; else echo "retry returned success but package path did not appear" >&2; exit 1; fi
     else
       printf '%s\n' "$install_output" >&2
       echo "APK install failed after retry" >&2
       exit 1
     fi
+  fi
     ;;
 
   launch) "${ADB[@]}" -s "$DEVICE" shell am force-stop dev.arcaned7.ayas.spike; "${ADB[@]}" -s "$DEVICE" shell am start -n dev.arcaned7.ayas.spike/android.app.NativeActivity ;;

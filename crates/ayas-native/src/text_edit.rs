@@ -52,6 +52,11 @@ impl TextEdit {
         self.cursor = self.len();
         self.anchor = None;
     }
+    /// Moves the caret to a Unicode scalar-value index, clamped to the text length, and clears selection.
+    pub fn set_caret(&mut self, cursor: usize) {
+        self.cursor = cursor.min(self.len());
+        self.anchor = None;
+    }
     /// Clears text, selection, and active composition.
     pub fn clear(&mut self) {
         self.value.clear();
@@ -296,6 +301,17 @@ mod tests {
         e.update_composition("discard");
         e.cancel_composition();
         assert_eq!(e.value(), "xé");
+    }
+
+    #[test]
+    fn set_caret_clamps_character_index_and_clears_selection() {
+        let mut edit = TextEdit::new("aé🙂");
+        edit.select_all();
+        edit.set_caret(2);
+        assert_eq!(edit.cursor(), 2);
+        assert_eq!(edit.selection_range(), None);
+        edit.set_caret(99);
+        assert_eq!(edit.cursor(), 3);
     }
 
     #[test]

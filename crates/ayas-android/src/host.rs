@@ -83,6 +83,9 @@ struct Host<A: NativeApp> {
     frames: u32,
     paused: bool,
     dirty: bool,
+    soft_input: bool,
+    pushed_text: Option<ayas_native::TextImeState>,
+    ime_state: Option<android_activity::input::TextInputState>,
 }
 impl<A: NativeApp> Host<A> {
     fn new(app: A, options: AndroidOptions, dpi: Option<u32>) -> Self {
@@ -104,6 +107,9 @@ impl<A: NativeApp> Host<A> {
             frames: 0,
             paused: false,
             dirty: true,
+            soft_input: false,
+            pushed_text: None,
+            ime_state: None,
         }
     }
     fn init(&mut self, app: &AndroidApp) {
@@ -171,7 +177,14 @@ impl<A: NativeApp> Host<A> {
             self.app.on_focus(n);
             log::info!("android_focus: node={n:?}")
         }
-        let list = build_display_list(&scene, &layout);
+        let mut list = build_display_list(&scene, &layout);
+        if let Some(rect) = self.focus.focused().and_then(|id| layout.get(id)) {
+            ayas_native::overlay::append_decorations(
+                &mut list,
+                ayas_native::overlay::focus_ring(rect),
+            );
+        }
+        ayas_native::overlay::append_decorations(&mut list, self.app.decorations());
         let (Some(s), Some(r)) = (&mut self.surface, &mut self.renderer) else {
             return;
         };
@@ -215,6 +228,139 @@ impl<A: NativeApp> Host<A> {
             log::info!("android_smoke: ready frames=2")
         }
         self.dirty = false
+    }
+    fn dispatch_key(&mut self, event: &ayas_core::Event) {
+        if event.kind() == "keydown" {
+            let map = ayas_native::shortcut::ShortcutMap::new(self.app.shortcuts());
+            if let Some(id) = map.match_event(event).map(str::to_owned)
+                && self.app.on_shortcut(&id)
+            {
+                self.dirty = true;
+                return;
+            }
+            let activatable = self
+                .focus
+                .focused()
+                .and_then(|id| self.a11y.as_ref().and_then(|tree| find_a11y(tree, id)))
+                .is_some_and(|node| matches!(node.role.as_str(), "button" | "link"));
+            let action = self.focus.handle_key(event, activatable);
+            if action != FocusAction::None {
+                if let FocusAction::Changed(id) = action {
+                    self.app.on_focus(id);
+                }
+                self.dirty = true;
+                return;
+            }
+        }
+        if let Some(id) = self.focus.focused() {
+            self.app.on_node_event(id, event);
+        } else {
+            self.app.on_event(event);
+        }
+        if event.kind() == "keydown" {
+            log::info!(
+                "android_key: key={} action=down",
+                match event.payload() {
+                    ayas_core::EventPayload::Key { key, .. } => key,
+                    _ => "",
+                }
+            );
+        }
+        self.dirty = true;
+    }
+    fn sync_ime(&mut self, android: &AndroidApp) {
+        let wants = self.app.wants_soft_input();
+        if wants != self.soft_input {
+            if wants {
+                android.set_ime_editor_info(
+                    android_activity::input::InputType::TYPE_CLASS_TEXT,
+                    android_activity::input::TextInputAction::Done,
+                    android_activity::input::ImeOptions::empty(),
+                );
+                android.show_soft_input(true);
+            } else {
+                android.hide_soft_input(false);
+            }
+            self.soft_input = wants;
+            log::info!("android_lifecycle: soft_input={wants}");
+        }
+        if wants
+            && let Some(state) = self.app.text_input_state()
+            && self.pushed_text.as_ref() != Some(&state)
+        {
+            let next = android_activity::input::TextInputState {
+                text: state.text.clone(),
+                selection: android_activity::input::TextSpan {
+                    start: state.selection.0,
+                    end: state.selection.1,
+                },
+                compose_region: state
+                    .composition
+                    .map(|(start, end)| android_activity::input::TextSpan { start, end }),
+            };
+            android.set_text_input_state(next);
+            self.ime_state = Some(android_activity::input::TextInputState {
+                text: state.text.clone(),
+                selection: android_activity::input::TextSpan {
+                    start: state.selection.0,
+                    end: state.selection.1,
+                },
+                compose_region: state
+                    .composition
+                    .map(|(start, end)| android_activity::input::TextSpan { start, end }),
+            });
+            self.pushed_text = Some(state);
+        }
+    }
+    fn ime_text(&mut self, state: android_activity::input::TextInputState) {
+        let old = self.ime_state.as_ref();
+        if old.is_none_or(|previous| previous.text != state.text)
+            && let Some(id) = self.focus.focused()
+        {
+            self.app.on_node_event(
+                id,
+                &ayas_core::Event::with_payload(
+                    "ime",
+                    ayas_core::EventPayload::Input {
+                        value: state.text.clone(),
+                    },
+                ),
+            );
+        }
+        if old.is_none_or(|previous| {
+            previous.compose_region.map(|span| (span.start, span.end))
+                != state.compose_region.map(|span| (span.start, span.end))
+        }) {
+            let data = state
+                .compose_region
+                .map(|span| {
+                    state
+                        .text
+                        .chars()
+                        .skip(span.start)
+                        .take(span.end.saturating_sub(span.start))
+                        .collect::<String>()
+                })
+                .unwrap_or_default();
+            if let Some(id) = self.focus.focused() {
+                self.app.on_node_event(
+                    id,
+                    &ayas_core::Event::with_payload(
+                        "composition",
+                        ayas_core::EventPayload::Composition { data },
+                    ),
+                );
+            }
+        }
+        log::info!(
+            "android_ime: text_len={} composing={} selection={}..{}",
+            state.text.chars().count(),
+            state.compose_region.is_some(),
+            state.selection.start,
+            state.selection.end
+        );
+        self.ime_state = Some(state);
+        self.dirty = true;
     }
     #[allow(clippy::collapsible_if)]
     fn touch(&mut self, a: TouchAction, x: f32, y: f32) {
@@ -263,6 +409,12 @@ impl<A: NativeApp> Host<A> {
         self.dirty = true
     }
 }
+fn find_a11y(tree: &SceneA11yNode, id: SceneNodeId) -> Option<&SceneA11yNode> {
+    if tree.id == id {
+        return Some(tree);
+    }
+    tree.children.iter().find_map(|child| find_a11y(child, id))
+}
 /// Runs an app using default Android options.
 pub fn run<A: NativeApp>(app: A) -> Result<(), AndroidError> {
     run_with_options(app, AndroidOptions::default())
@@ -275,6 +427,9 @@ pub fn run_with_options<A: NativeApp>(app: A, options: AndroidOptions) -> Result
         return Ok(());
     };
     let mut host = Host::new(app, options, android.config().density());
+    if let Some(path) = android.internal_data_path() {
+        host.app.on_data_dir(&path);
+    }
     let mut done = false;
     while !done {
         android.poll_events(None, |ev| match ev {
@@ -305,21 +460,46 @@ pub fn run_with_options<A: NativeApp>(app: A, options: AndroidOptions) -> Result
             PollEvent::Main(MainEvent::InputAvailable) => {
                 if let Ok(mut iter) = android.input_events_iter() {
                     while iter.next(|event| {
-                        if let InputEvent::MotionEvent(m) = event {
-                            if m.pointer_count() > 0 {
-                                let p = m
-                                    .pointer_at_index(m.pointer_index().min(m.pointer_count() - 1));
-                                let a = match m.action() {
-                                    MotionAction::Down => Some(TouchAction::Down),
-                                    MotionAction::Move => Some(TouchAction::Move),
-                                    MotionAction::Up => Some(TouchAction::Up),
-                                    MotionAction::Cancel => Some(TouchAction::Cancel),
-                                    _ => None,
-                                };
-                                if let Some(a) = a {
-                                    host.touch(a, p.x(), p.y())
+                        match event {
+                            InputEvent::MotionEvent(m) => {
+                                if m.pointer_count() > 0 {
+                                    let p = m.pointer_at_index(
+                                        m.pointer_index().min(m.pointer_count() - 1),
+                                    );
+                                    let a = match m.action() {
+                                        MotionAction::Down => Some(TouchAction::Down),
+                                        MotionAction::Move => Some(TouchAction::Move),
+                                        MotionAction::Up => Some(TouchAction::Up),
+                                        MotionAction::Cancel => Some(TouchAction::Cancel),
+                                        _ => None,
+                                    };
+                                    if let Some(a) = a {
+                                        host.touch(a, p.x(), p.y());
+                                    }
                                 }
                             }
+                            InputEvent::TextEvent(state) => host.ime_text(state.clone()),
+                            InputEvent::TextAction(action) => {
+                                if let Some(id) = host.focus.focused() {
+                                    host.app.on_node_event(
+                                        id,
+                                        &ayas_core::Event::with_payload(
+                                            "imeaction",
+                                            ayas_core::EventPayload::Input {
+                                                value: format!("{action:?}"),
+                                            },
+                                        ),
+                                    );
+                                }
+                                log::info!("android_ime: action={action:?}");
+                                host.dirty = true;
+                            }
+                            InputEvent::KeyEvent(key) => {
+                                if let Some(event) = crate::ime::key_event(key) {
+                                    host.dispatch_key(&event);
+                                }
+                            }
+                            _ => {}
                         }
                         android_activity::InputStatus::Handled
                     }) {}
@@ -341,6 +521,7 @@ pub fn run_with_options<A: NativeApp>(app: A, options: AndroidOptions) -> Result
             }
             _ => {}
         });
+        host.sync_ime(&android);
         host.redraw()
     }
     Ok(())

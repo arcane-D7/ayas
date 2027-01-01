@@ -23,6 +23,17 @@ pub mod text_edit;
 use ayas_core::{Event, Node};
 use shortcut::ShortcutBinding;
 
+/// Platform-neutral state exported by an active text editor.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TextImeState {
+    /// Committed text currently shown by the editor.
+    pub text: String,
+    /// Selection endpoints as Unicode scalar-value indices.
+    pub selection: (usize, usize),
+    /// Optional composing range as Unicode scalar-value indices.
+    pub composition: Option<(usize, usize)>,
+}
+
 /// Platform-neutral contract implemented by applications hosted natively.
 ///
 /// `render` runs at startup, after input events, and for each redraw. Keep
@@ -58,6 +69,16 @@ pub trait NativeApp: 'static {
     /// Applies a value requested by an accessibility client.
     fn on_node_value(&mut self, _node: ayas_scene::SceneNodeId, _value: &str) -> bool {
         false
+    }
+    /// Whether the focused control requests the platform soft keyboard.
+    fn wants_soft_input(&self) -> bool {
+        false
+    }
+    /// Receives the writable application data directory once during host startup.
+    fn on_data_dir(&mut self, _path: &std::path::Path) {}
+    /// Returns platform-neutral text and character-indexed selection/composition state for a focused editor.
+    fn text_input_state(&self) -> Option<TextImeState> {
+        None
     }
     /// Receives changes to keyboard focus.
     fn on_focus(&mut self, _focus: Option<ayas_scene::SceneNodeId>) {}

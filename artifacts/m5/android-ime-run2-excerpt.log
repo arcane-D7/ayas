@@ -1,0 +1,72 @@
+01-01 00:30:45.857 472577 13842 I ayas    : ayas_android::smoke: android_smoke: state name_len=0 taps=0
+01-01 00:30:45.868 472577 13842 I ayas    : ayas_android::host: android_lifecycle: resume
+01-01 00:30:46.087 472577 13842 I ayas    : ayas_android::host: android_adapter: name=SwiftShader Device (LLVM 16.0.0) backend=Vulkan device_type=Cpu
+01-01 00:30:46.141 472577 13842 I ayas    : ayas_android::host: android_lifecycle: init_window width=720 height=1280
+01-01 00:30:46.663 472577 13842 I ayas    : ayas_android::host: android_frame: frame=1 damage_rects=0 full_redraw=true rects=3 text_glyphs=30
+01-01 00:30:46.666 472577 13842 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+01-01 00:30:46.824 472577 13842 I ayas    : ayas_android::host: android_frame: frame=2 damage_rects=0 full_redraw=true rects=3 text_glyphs=30
+01-01 00:30:46.824 472577 13842 I ayas    : ayas_android::host: android_smoke: ready frames=2
+01-01 00:30:46.827 472577 13842 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+01-01 00:30:46.982 472577 13842 I ayas    : ayas_android::host: android_frame: frame=3 damage_rects=0 full_redraw=true rects=3 text_glyphs=30
+01-01 00:30:47.107 472577 13842 I ayas    : ayas_android::host: android_frame: frame=4 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+01-01 00:30:49.864 472577 13842 I ayas    : ayas_android::smoke: android_smoke: state name_len=0 taps=0
+01-01 00:30:49.864 472577 13842 I ayas    : ayas_android::host: android_focus: node=Some(SceneNodeId(4))
+01-01 00:30:49.868 472577 13842 I ayas    : ayas_android::host: android_lifecycle: soft_input=true
+01-01 00:30:50.207 472577 13842 I ayas    : ayas_android::host: android_frame: frame=5 damage_rects=1 full_redraw=false rects=8 text_glyphs=30
+01-01 00:30:50.391 472577 13842 I ayas    : ayas_android::host: android_frame: frame=6 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+01-01 00:30:50.393 472577 13842 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+01-01 00:30:50.590 472577 13842 I ayas    : ayas_android::host: android_frame: frame=7 damage_rects=0 full_redraw=true rects=8 text_glyphs=30
+01-01 00:30:51.407 472577 13842 I ayas    : ayas_android::smoke: android_smoke: text_len=1
+01-01 00:30:51.408 472577 13842 I ayas    : ayas_android::smoke: android_smoke: state name_len=1 taps=0
+01-01 00:30:51.408 472577 13842 I ayas    : ayas_android::host: android_key: key=a action=down
+01-01 00:30:51.649 472577 13842 I ayas    : ayas_android::host: android_frame: frame=8 damage_rects=0 full_redraw=true rects=8 text_glyphs=27
+01-01 00:30:51.838 472577 13842 I ayas    : ayas_android::host: android_frame: frame=9 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+01-01 00:30:51.839 472577 13842 I ayas    : ayas_android::smoke: android_smoke: text_len=2
+01-01 00:30:51.840 472577 13842 I ayas    : ayas_android::smoke: android_smoke: state name_len=2 taps=0
+01-01 00:30:51.840 472577 13842 I ayas    : ayas_android::host: android_key: key=y action=down
+01-01 00:30:52.044 472577 13842 I ayas    : ayas_android::host: android_frame: frame=10 damage_rects=0 full_redraw=true rects=8 text_glyphs=28
+01-01 00:30:52.232 472577 13842 I ayas    : ayas_android::host: android_frame: frame=11 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+01-01 00:30:52.232 472577 13842 I ayas    : ayas_android::smoke: android_smoke: text_len=3
+01-01 00:30:52.233 472577 13842 I ayas    : ayas_android::smoke: android_smoke: state name_len=3 taps=0
+01-01 00:30:52.233 472577 13842 I ayas    : ayas_android::host: android_key: key=a action=down
+01-01 00:30:52.434 472577 13842 I ayas    : ayas_android::host: android_frame: frame=12 damage_rects=0 full_redraw=true rects=8 text_glyphs=29
+01-01 00:30:52.612 472577 13842 I ayas    : ayas_android::host: android_frame: frame=13 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+01-01 00:30:52.613 472577 13842 I ayas    : ayas_android::smoke: android_smoke: text_len=4
+01-01 00:30:52.613 472577 13842 I ayas    : ayas_android::smoke: android_smoke: state name_len=4 taps=0
+01-01 00:30:52.613 472577 13842 I ayas    : ayas_android::host: android_key: key=s action=down
+01-01 00:30:52.812 472577 13842 I ayas    : ayas_android::host: android_frame: frame=14 damage_rects=0 full_redraw=true rects=8 text_glyphs=30
+01-01 00:30:52.993 472577 13842 I ayas    : ayas_android::host: android_frame: frame=15 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+01-01 00:30:54.094 472577 13842 I ayas    : ayas_android::smoke: android_smoke: text_len=4
+01-01 00:30:54.095 472577 13842 I ayas    : ayas_android::smoke: android_smoke: state name_len=4 taps=0
+01-01 00:30:54.095 472577 13842 I ayas    : ayas_android::host: android_key: key=arrowleft action=down
+01-01 00:30:54.276 472577 13842 I ayas    : ayas_android::host: android_frame: frame=16 damage_rects=2 full_redraw=false rects=8 text_glyphs=30
+01-01 00:30:54.474 472577 13842 I ayas    : ayas_android::host: android_frame: frame=17 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+01-01 00:30:55.459 472577 13842 I ayas    : ayas_android::smoke: android_smoke: text_len=3
+01-01 00:30:55.460 472577 13842 I ayas    : ayas_android::smoke: android_smoke: state name_len=3 taps=0
+01-01 00:30:55.460 472577 13842 I ayas    : ayas_android::host: android_key: key=backspace action=down
+01-01 00:30:55.669 472577 13842 I ayas    : ayas_android::host: android_frame: frame=18 damage_rects=0 full_redraw=true rects=8 text_glyphs=29
+01-01 00:30:55.850 472577 13842 I ayas    : ayas_android::host: android_frame: frame=19 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+01-01 00:30:57.034 472577 13842 I ayas    : ayas_android::smoke: android_smoke: text_len=4
+01-01 00:30:57.034 472577 13842 I ayas    : ayas_android::smoke: android_smoke: state name_len=4 taps=0
+01-01 00:30:57.034 472577 13842 I ayas    : ayas_android::host: android_key: key=Z action=down
+01-01 00:30:57.242 472577 13842 I ayas    : ayas_android::host: android_frame: frame=20 damage_rects=0 full_redraw=true rects=8 text_glyphs=30
+01-01 00:30:57.424 472577 13842 I ayas    : ayas_android::host: android_frame: frame=21 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+01-01 00:30:59.556 472577 13842 I ayas    : ayas_android::host: android_key: key=enter action=down
+01-01 00:30:59.741 472577 13842 I ayas    : ayas_android::host: android_frame: frame=22 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+01-01 00:30:59.935 472577 13842 I ayas    : ayas_android::host: android_frame: frame=23 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+01-01 00:31:01.098 472577 13842 I ayas    : ayas_android::smoke: android_smoke: text_len=4
+01-01 00:31:01.099 472577 13842 I ayas    : ayas_android::smoke: android_smoke: state name_len=4 taps=0
+01-01 00:31:01.099 472577 13842 I ayas    : ayas_android::host: android_key: key=a action=down
+01-01 00:31:01.357 472577 13842 I ayas    : ayas_android::host: android_frame: frame=24 damage_rects=1 full_redraw=false rects=9 text_glyphs=30
+01-01 00:31:01.598 472577 13842 I ayas    : ayas_android::host: android_frame: frame=25 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+01-01 00:31:03.182 472577 13842 I ayas    : ayas_android::smoke: android_smoke: state name_len=4 taps=0
+01-01 00:31:03.182 472577 13842 I ayas    : ayas_android::host: android_focus: node=Some(SceneNodeId(7))
+01-01 00:31:03.185 472577 13842 I ayas    : ayas_android::host: android_lifecycle: soft_input=false
+01-01 00:31:03.337 472577 13842 I ayas    : ayas_android::host: android_frame: frame=26 damage_rects=2 full_redraw=false rects=7 text_glyphs=30
+01-01 00:31:03.337 472577 13842 I ayas    : ayas_android::smoke: android_smoke: click count=1
+01-01 00:31:03.337 472577 13842 I ayas    : ayas_android::smoke: android_smoke: state name_len=4 taps=1
+01-01 00:31:03.479 472577 13842 I ayas    : ayas_android::host: android_frame: frame=27 damage_rects=1 full_redraw=false rects=7 text_glyphs=30
+01-01 00:31:03.482 472577 13842 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+01-01 00:31:03.632 472577 13842 I ayas    : ayas_android::host: android_frame: frame=28 damage_rects=0 full_redraw=true rects=7 text_glyphs=30
+01-01 00:31:06.030 472577 13842 I ayas    : ayas_android::host: android_frame: frame=29 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+01-01 00:31:06.160 472577 13842 I ayas    : ayas_android::host: android_frame: frame=30 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
