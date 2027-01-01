@@ -1,0 +1,27 @@
+[package]
+name = "android-demo"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+ayas = { path = "../../crates/ayas" }
+ayas-core = { path = "../../crates/ayas-core" }
+ayas-native = { path = "../../crates/ayas-native" }
+ayas-android = { path = "../../crates/ayas-android" }
+ayas-scene = { path = "../../crates/ayas-scene" }
+ayas-style = { path = "../../crates/ayas-style" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+log = "0.4"
+
+[target.'cfg(target_os = "android")'.dependencies]
+android-activity = { version = "0.6.2", default-features = false, features = ["native-activity"] }
+android_logger = "0.15"

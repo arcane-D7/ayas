@@ -172,6 +172,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "android-demo"
+version = "0.1.0-dev"
+dependencies = [
+ "android-activity",
+ "android_logger",
+ "ayas",
+ "ayas-android",
+ "ayas-core",
+ "ayas-native",
+ "ayas-scene",
+ "ayas-style",
+ "log",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "android_log-sys"
 version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"

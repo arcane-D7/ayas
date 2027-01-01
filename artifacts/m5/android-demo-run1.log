@@ -1,0 +1,52 @@
+01-01 01:56:25.789 474794 16059 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+01-01 01:56:26.319 474794 16059 I ayas    : ayas_android::host: android_lifecycle: pause
+01-01 01:56:26.422 474794 16059 I ayas    : ayas_android::host: android_lifecycle: terminate_window
+01-01 01:56:26.655 476500 17770 I ayas    : android_demo::app: android_demo: loaded items=0 adds=0
+01-01 01:56:26.671 476500 17770 I ayas    : ayas_android::host: android_lifecycle: resume
+01-01 01:56:27.004 476500 17770 I ayas    : ayas_android::host: android_lifecycle: init_window width=720 height=1280
+01-01 01:56:27.091 476500 17770 I ayas    : ayas_android::a11y: android_a11y: nodes=10
+01-01 01:56:27.611 476500 17770 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+01-01 01:56:27.856 476500 17770 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+01-01 01:56:28.801 476500 17770 I ayas    : ayas_android::host: android_lifecycle: soft_input=true
+01-01 01:56:29.385 476500 17770 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+01-01 01:56:29.618 476500 17770 I ayas    : android_demo::app: android_demo: state items=0 adds=0
+01-01 01:56:30.099 476500 17770 I ayas    : android_demo::app: android_demo: state items=0 adds=0
+01-01 01:56:30.525 476500 17770 I ayas    : android_demo::app: android_demo: state items=0 adds=0
+01-01 01:56:31.052 476500 17770 I ayas    : android_demo::app: android_demo: state items=0 adds=0
+01-01 01:56:31.783 476500 17770 I ayas    : ayas_android::host: android_lifecycle: soft_input=false
+01-01 01:56:31.969 476500 17770 I ayas    : android_demo::app: android_demo: added item="Milk" count=1
+01-01 01:56:31.969 476500 17770 I ayas    : android_demo::app: android_demo: state items=1 adds=1
+01-01 01:56:32.142 476500 17770 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+01-01 01:56:34.336 476500 17770 I ayas    : ayas_android::host: android_lifecycle: soft_input=true
+01-01 01:56:34.820 476500 17770 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+01-01 01:56:35.053 476500 17770 I ayas    : android_demo::app: android_demo: state items=1 adds=1
+01-01 01:56:35.493 476500 17770 I ayas    : android_demo::app: android_demo: state items=1 adds=1
+01-01 01:56:35.923 476500 17770 I ayas    : android_demo::app: android_demo: state items=1 adds=1
+01-01 01:56:36.393 476500 17770 I ayas    : android_demo::app: android_demo: state items=1 adds=1
+01-01 01:56:36.957 476500 17770 I ayas    : android_demo::app: android_demo: state items=1 adds=1
+01-01 01:56:37.460 476500 17770 I ayas    : ayas_android::host: android_lifecycle: soft_input=false
+01-01 01:56:37.645 476500 17770 I ayas    : android_demo::app: android_demo: added item="Bread" count=2
+01-01 01:56:37.645 476500 17770 I ayas    : android_demo::app: android_demo: state items=2 adds=2
+01-01 01:56:37.824 476500 17770 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+01-01 01:56:40.071 476500 17770 I ayas    : android_demo::app: android_demo: toggled item=0 done=true
+01-01 01:56:40.072 476500 17770 I ayas    : android_demo::app: android_demo: state items=2 adds=2
+01-01 01:56:42.771 476500 17770 I ayas    : ayas_android::host: android_lifecycle: soft_input=true
+01-01 01:56:43.281 476500 17770 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+01-01 01:56:43.559 476500 17770 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+01-01 01:56:43.560 476500 17770 I ayas    : ayas_android::host_actions: android_back: handled
+01-01 01:56:43.560 476500 17770 I ayas    : ayas_android::host: android_lifecycle: soft_input=false
+01-01 01:56:45.059 476500 17770 I ayas    : ayas_android::host: android_back: system
+01-01 01:56:45.074 476500 17770 I ayas    : ayas_android::host: android_lifecycle: pause
+01-01 01:56:45.093 474794 16059 I ayas    : ayas_android::host: android_lifecycle: resume
+01-01 01:56:45.318 476500 17770 I ayas    : ayas_android::host: android_lifecycle: terminate_window
+01-01 01:56:45.320 476500 17770 I ayas    : ayas_android::host: android_lifecycle: destroy
+01-01 01:56:45.540 474794 16059 I ayas    : ayas_android::host: android_lifecycle: init_window width=720 height=1280
+01-01 01:56:46.094 474794 16059 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+01-01 01:56:46.478 474794 16059 I ayas    : ayas_android::host: android_lifecycle: pause
+01-01 01:56:46.630 474794 16059 I ayas    : ayas_android::host: android_lifecycle: terminate_window
+01-01 01:56:46.768 476500 18002 I ayas    : android_demo::app: android_demo: loaded items=2 adds=2
+01-01 01:56:46.776 476500 18002 I ayas    : ayas_android::host: android_lifecycle: resume
+01-01 01:56:47.036 476500 18002 I ayas    : ayas_android::host: android_lifecycle: init_window width=720 height=1280
+01-01 01:56:47.104 476500 18002 I ayas    : ayas_android::a11y: android_a11y: nodes=14
+01-01 01:56:47.527 476500 18002 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+01-01 01:56:47.738 476500 18002 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280

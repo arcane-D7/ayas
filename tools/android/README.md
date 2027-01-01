@@ -1,37 +1,46 @@
 # Android host build and redroid smoke
 
-The VM uses NDK r27c and a NativeActivity APK. Build the smoke feature with:
+Build the NativeActivity demo for Android arm64 with NDK r27c:
 
 ```sh
 export ANDROID_NDK_HOME=/opt/data/android/android-ndk-r27c
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$PWD/tools/android/ndk-linker.sh"
-cargo build -p ayas-android --features smoke --target aarch64-linux-android
+cargo build -p android-demo --target aarch64-linux-android
+ANDROID_MANIFEST=examples/android-demo/android/AndroidManifest.xml \
+ANDROID_LIB=target/aarch64-linux-android/debug/libandroid_demo.so \
+ANDROID_LIB_NAME=android_demo \
+tools/android/build-apk.sh /opt/data/cache/scratch/android-demo.apk
 ```
 
-`build-apk.sh [OUT]` uses local Android SDK tools when available (the x86_64 CI
-path). Otherwise it bridges aapt2, zip, and zipalign through `android-build`.
-The bridge signs and verifies on the host when Java is available at
-`$ANDROID_JRE_HOME/bin/java` or `/opt/data/android/jre/bin/java`, with signer
-`$APKSIGNER_JAR` or `/opt/data/android/sdk-tools/apksigner.jar`. The default
-keystore is `/opt/data/android/sdk-tools/debug.keystore`; override it with
-`ANDROID_DEBUG_KEYSTORE`. If host signing tools are absent, it falls back to
-container apksigner. Keys stay outside the repository.
+`build-apk.sh [OUT]` defaults to the `ayas-android` smoke library and manifest.
+Override `ANDROID_MANIFEST`, `ANDROID_LIB`, and `ANDROID_LIB_NAME` to package a
+specific NativeActivity. SDK tools can be local or bridged through the
+`android-build` container (aapt2, zip, zipalign). Container packaging is signed
+and verified on the host with `$ANDROID_JRE_HOME/bin/java` or
+`/opt/data/android/jre/bin/java`, and `$APKSIGNER_JAR` or
+`/opt/data/android/sdk-tools/apksigner.jar`. The default keystore is
+`/opt/data/android/sdk-tools/debug.keystore`, overridable via
+`ANDROID_DEBUG_KEYSTORE`. `ANDROID_HOME`/`ANDROID_SDK_ROOT` selects the local SDK;
+the bridge uses `/work/sdk`. `ANDROID_NDK_HOME` and
+`CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER` select the cross-build tools.
+
+The app package defaults to `dev.arcaned7.ayas.spike` in `adb.sh`; override it
+with `ANDROID_PACKAGE`. `ANDROID_ACTIVITY` defaults to
+`android.app.NativeActivity`. `ANDROID_SERIAL` defaults to redroid15 at
+`172.17.0.4:5555`.
 
 ```sh
-tools/android/build-apk.sh /opt/data/cache/scratch/ayas-android-debug.apk
 tools/android/adb.sh clear
-tools/android/adb.sh install /opt/data/cache/scratch/ayas-android-debug.apk
-tools/android/adb.sh launch
-tools/android/adb.sh screencap /opt/data/cache/scratch/android-host-before.png
-tools/android/adb.sh logcat -d
+ANDROID_PACKAGE=dev.arcaned7.ayas.demo tools/android/adb.sh install /opt/data/cache/scratch/android-demo.apk
+ANDROID_PACKAGE=dev.arcaned7.ayas.demo tools/android/adb.sh launch
+tools/android/adb.sh screencap /opt/data/cache/scratch/android-demo.png
+ANDROID_PACKAGE=dev.arcaned7.ayas.demo tools/android/adb.sh run-as cat files/state.json
+tools/android/redroid-smoke.sh /opt/data/cache/scratch/android-demo.apk --out /opt/data/cache/scratch
 ```
 
-The `install` command checks for adb's `Success` result; if an update fails (for
-example, an APK signature mismatch), it uninstalls `dev.arcaned7.ayas.spike` and
-retries once. Override the package with `ANDROID_PACKAGE`. `adb.sh` connects to
-redroid15 at 172.17.0.4:5555 by default; override with `ANDROID_SERIAL`. The
-runtime is Android 15 arm64-v8a with software Vulkan and does not require KVM.
-
-Android-only dependencies remain behind target-specific dependencies; host tests
-and checks work without an Android runtime.
-
+The smoke script drives the demo twice, tests saved Milk/Bread items and a done
+toggle, checks keyboard Back handling and reload, and writes screenshots and
+filtered logs to the output directory. It clears app data between runs so both
+runs exercise the same deterministic state. Redroid15 is Android 15 arm64-v8a
+with software Vulkan and does not require KVM. Android-only dependencies remain
+target-specific, so host tests do not require an Android runtime.

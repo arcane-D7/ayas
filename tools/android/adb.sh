@@ -66,7 +66,9 @@ case "${1:-}" in
   fi
     ;;
 
-  launch) "${ADB[@]}" -s "$DEVICE" shell am force-stop dev.arcaned7.ayas.spike; "${ADB[@]}" -s "$DEVICE" shell am start -n dev.arcaned7.ayas.spike/android.app.NativeActivity ;;
+  launch) PACKAGE="${ANDROID_PACKAGE:-dev.arcaned7.ayas.spike}"; ACTIVITY="${ANDROID_ACTIVITY:-android.app.NativeActivity}"; "${ADB[@]}" -s "$DEVICE" shell am force-stop "$PACKAGE"; "${ADB[@]}" -s "$DEVICE" shell am start -n "$PACKAGE/$ACTIVITY" ;;
+  run-as) shift; PACKAGE="${ANDROID_PACKAGE:-dev.arcaned7.ayas.spike}"; "${ADB[@]}" -s "$DEVICE" shell run-as "$PACKAGE" "$@" ;;
+  input) shift; "${ADB[@]}" -s "$DEVICE" shell input "$@" ;;
   clear) "${ADB[@]}" -s "$DEVICE" logcat -c ;;
   logcat) shift; "${ADB[@]}" -s "$DEVICE" logcat "$@" ;;
   screencap) shift; if [[ "$BRIDGED" == 1 ]]; then "${ADB[@]}" -s "$DEVICE" shell screencap -p /sdcard/ayas-android-window.png; "${ADB[@]}" -s "$DEVICE" pull /sdcard/ayas-android-window.png /work/out/ayas-apk/ayas-android-window.png >/dev/null; docker cp android-build:/work/out/ayas-apk/ayas-android-window.png "$1"; else "${ADB[@]}" -s "$DEVICE" exec-out screencap -p > "${1:?output path required}"; fi ;;
