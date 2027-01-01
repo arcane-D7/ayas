@@ -249,6 +249,25 @@ fn system_font_candidates() -> &'static [(&'static str, &'static str, u16)] {
     ]
 }
 
+#[cfg(target_os = "ios")]
+fn system_font_candidates() -> &'static [(&'static str, &'static str, u16)] {
+    &[
+        ("/System/Library/Fonts/Core/SFNS.ttf", "SF Pro", 400),
+        (
+            "/System/Library/Fonts/Core/SFNSRounded.ttf",
+            "SF Pro Rounded",
+            400,
+        ),
+        ("/System/Library/Fonts/Core/NewYork.ttf", "New York", 400),
+        ("/System/Library/Fonts/Supplemental/Arial.ttf", "Arial", 400),
+        (
+            "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+            "Arial",
+            700,
+        ),
+    ]
+}
+
 #[cfg(target_os = "android")]
 fn system_font_candidates() -> &'static [(&'static str, &'static str, u16)] {
     &[
@@ -263,7 +282,8 @@ fn system_font_candidates() -> &'static [(&'static str, &'static str, u16)] {
     target_os = "linux",
     target_os = "windows",
     target_os = "macos",
-    target_os = "android"
+    target_os = "android",
+    target_os = "ios"
 )))]
 fn system_font_candidates() -> &'static [(&'static str, &'static str, u16)] {
     &[]

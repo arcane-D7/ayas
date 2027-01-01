@@ -82,6 +82,7 @@ pub(crate) struct Host {
     frames: u32,
     paused: bool,
     dirty: bool,
+    settle_pending: bool,
     initialized: bool,
 }
 impl Host {
@@ -109,6 +110,7 @@ impl Host {
             frames: 0,
             paused: false,
             dirty: true,
+            settle_pending: true,
             initialized: false,
         }
     }
@@ -198,7 +200,10 @@ impl Host {
             "ios_frame: frame={} damage_rects={} full_redraw={} rects={} text_glyphs={}",
             self.frames, stats.damage_rects, stats.full_redraw, stats.rects, stats.text_glyphs
         ));
-        self.dirty = false;
+        // Present one settle frame after the first draw so layout/scale changes
+        // done during the first tick (drawable size, safe area) reach the screen.
+        self.dirty = self.settle_pending;
+        self.settle_pending = false;
     }
     fn resolve_scene(&mut self) -> (Scene, Layout, SceneA11yNode) {
         let scene = ayas_scene::build_scene(
