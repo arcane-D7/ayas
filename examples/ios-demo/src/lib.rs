@@ -18,7 +18,7 @@ pub struct DemoApp {
 
 impl NativeApp for DemoApp {
     fn render(&mut self) -> Node {
-        rsx! { <main class="flex flex-col h-full bg-primary text-white p-5 gap-3"><h1 class="text-3xl">"Ayas iOS"</h1><p>"Native UI on UIKit + Metal"</p><p class="text-2xl">{format!("Taps: {}", self.taps)}</p><div class="flex flex-col gap-2"><div class="bg-white text-black rounded p-4">"[x] Milk"</div><div class="bg-white text-black rounded p-4">"Bread"</div></div><button id="tap-me" class="bg-white text-black rounded p-4">"Tap me"</button></main> }
+        rsx! { <main class="flex flex-col h-full bg-primary text-white px-5 pt-16 pb-8 gap-3"><h1 class="text-3xl">"Ayas iOS"</h1><p>"Native UI on UIKit + Metal"</p><p class="text-2xl">{format!("Taps: {}", self.taps)}</p><div class="flex flex-col gap-2"><div class="bg-white text-black rounded p-4">"[x] Milk"</div><div class="bg-white text-black rounded p-4">"Bread"</div></div><button id="tap-me" class="bg-white text-black rounded p-4">"Tap me"</button></main> }
     }
 
     fn on_scene(&mut self, scene: &Scene) {
