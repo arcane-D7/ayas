@@ -1,21 +1,21 @@
 {
-  "commit": "a99a2f7ff3e79f82a3aa896d466b467c0d4e77f2",
+  "commit": "92e1779c5377820e954ee498a7514b09d89e3473",
   "gates": [
     {
       "lines": [],
-      "ms": 754,
+      "ms": 763,
       "name": "FMT",
       "ok": true
     },
     {
       "lines": [],
-      "ms": 386,
+      "ms": 419,
       "name": "CLIPPY",
       "ok": true
     },
     {
       "lines": [],
-      "ms": 19497,
+      "ms": 19077,
       "name": "TEST",
       "ok": true
     },
@@ -33,25 +33,25 @@
     },
     {
       "lines": [],
-      "ms": 2084,
+      "ms": 2170,
       "name": "DENY",
       "ok": true
     },
     {
       "lines": [],
-      "ms": 2325,
+      "ms": 2144,
       "name": "DOC",
       "ok": true
     },
     {
       "lines": [],
-      "ms": 145,
+      "ms": 138,
       "name": "WASM",
       "ok": true
     },
     {
       "lines": [],
-      "ms": 12695,
+      "ms": 12721,
       "name": "SNAP",
       "ok": true
     },
@@ -74,5 +74,5 @@
       "ok": true
     }
   ],
-  "generated_at": "2027-01-01T02:32:43Z"
+  "generated_at": "2027-01-01T03:21:20Z"
 }

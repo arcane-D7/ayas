@@ -17,9 +17,10 @@ ayas-platform = { path = "../ayas-platform" }
 
 [target.'cfg(target_os = "ios")'.dependencies]
 objc2 = "0.5.3"
-objc2-foundation = "0.2.2"
-objc2-ui-kit = "0.2.2"
-objc2-quartz-core = "0.2.2"
+objc2-foundation = { version = "0.2.2", features = ["all"] }
+objc2-ui-kit = { version = "0.2.2", features = ["all"] }
+objc2-quartz-core = { version = "0.2.2", features = ["all"] }
+log = "0.4"
 raw-window-handle = { version = "0.6", default-features = false }
 accesskit = "0.25"
 accesskit_ios = "0.3.0"

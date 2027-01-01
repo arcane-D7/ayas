@@ -43,30 +43,30 @@ pub trait IosPlatformApp: ayas_native::NativeApp {
     fn on_platform(&mut self, _platform: IosPlatform) {}
 }
 
-/// Starts the iOS application with default options.
+/// Starts the iOS app with process arguments.
 #[cfg(target_os = "ios")]
-pub fn run<A: IosPlatformApp>(_app: A) -> Result<(), IosError> {
-    ios::run_with_options(_app, IosOptions::default())
+pub fn run_main<A: IosPlatformApp>(
+    argc: i32,
+    argv: *mut *mut std::ffi::c_char,
+    app: A,
+) -> Result<(), IosError> {
+    ios::run_main(argc, argv, app)
 }
 
-/// Starts the iOS application with explicit options.
+/// Starts the iOS app with process arguments and explicit options.
 #[cfg(target_os = "ios")]
-pub fn run_with_options<A: IosPlatformApp>(_app: A, _options: IosOptions) -> Result<(), IosError> {
-    ios::run_with_options(_app, _options)
+pub fn run_main_with_options<A: IosPlatformApp>(
+    argc: i32,
+    argv: *mut *mut std::ffi::c_char,
+    app: A,
+    options: IosOptions,
+) -> Result<(), IosError> {
+    ios::run_main_with_options(argc, argv, app, options)
 }
 
-/// Placeholder for the UIKit host implemented in the next sprint step.
+/// UIKit host implementation, available only on iOS targets.
 #[cfg(target_os = "ios")]
-mod ios {
-    use crate::{IosError, IosOptions, IosPlatformApp};
-
-    pub(super) fn run_with_options<A: IosPlatformApp>(
-        _app: A,
-        _options: IosOptions,
-    ) -> Result<(), IosError> {
-        Err(IosError::Unsupported("host not implemented yet"))
-    }
-}
+mod ios;
 
 #[cfg(test)]
 mod tests {

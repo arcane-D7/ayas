@@ -15,21 +15,49 @@ pub struct PointInsets {
     pub left: f32,
 }
 
-/// Converts nonnegative point insets to logical Ayas pixels.
+/// Converts UIEdgeInsets, already measured in UIKit points, to logical pixels.
+pub fn safe_area_points(insets: PointInsets) -> SafeArea {
+    let clamp = |value: f32| value.max(0.0);
+    SafeArea {
+        top: clamp(insets.top),
+        right: clamp(insets.right),
+        bottom: clamp(insets.bottom),
+        left: clamp(insets.left),
+    }
+}
+
+/// Converts nonnegative physical insets to logical Ayas pixels.
 pub fn safe_area(insets: PointInsets, scale: f32) -> SafeArea {
     let scale = crate::input::logical_scale(scale);
-    let convert = |value: f32| f64::from(value.max(0.0) / scale) as f32;
-    SafeArea {
-        top: convert(insets.top),
-        right: convert(insets.right),
-        bottom: convert(insets.bottom),
-        left: convert(insets.left),
-    }
+    safe_area_points(PointInsets {
+        top: insets.top / scale,
+        right: insets.right / scale,
+        bottom: insets.bottom / scale,
+        left: insets.left / scale,
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keeps_ui_edge_insets_in_logical_points_and_clamps_negatives() {
+        assert_eq!(
+            safe_area_points(PointInsets {
+                top: 20.0,
+                right: 3.0,
+                bottom: 1.0,
+                left: -1.0
+            }),
+            SafeArea {
+                top: 20.0,
+                right: 3.0,
+                bottom: 1.0,
+                left: 0.0
+            }
+        );
+    }
 
     #[test]
     fn scales_and_clamps_safe_area_insets() {

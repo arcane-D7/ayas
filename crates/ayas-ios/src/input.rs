@@ -110,6 +110,20 @@ mod tests {
     }
 
     #[test]
+    fn preserves_navigation_key_names_and_keyup_kind() {
+        let event = map_key(KeyInput {
+            kind: "keyup",
+            characters: "arrowleft".into(),
+            code: "KeyboardLeftArrow".into(),
+            repeat: false,
+            modifiers: Modifiers::default(),
+        });
+        assert_eq!(event.kind(), "keyup");
+        assert_eq!(event.key(), Some("arrowleft"));
+        assert_eq!(event.key_code(), Some("KeyboardLeftArrow"));
+    }
+
+    #[test]
     fn maps_key_characters_and_modifiers() {
         let event = map_key(KeyInput {
             kind: "keydown",
