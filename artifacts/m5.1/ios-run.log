@@ -1,0 +1,13 @@
+ios_platform: safe_area top=62 right=0 bottom=34 left=0
+surface capabilities formats: [Bgra8UnormSrgb, Bgra8Unorm, Rgba16Float]
+surface chosen format: Bgra8UnormSrgb
+ios_demo: platform
+ios_demo: capabilities touch=true virtual_keyboard=false ime=false a11y=true back_gesture=true notifications=true haptics=true permissions=true theme_change_events=true
+ios_demo: services clipboard=ok vibrate=ok notify_perm=NotDetermined
+ios_lifecycle: launch
+ios_platform: safe_area top=62 right=0 bottom=34 left=0
+ios_a11y: nodes=14
+ios_frame: frame=1 damage_rects=0 full_redraw=true rects=4 text_glyphs=51
+ios_demo: ready frames=2
+ios_frame: frame=2 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+dev.arcaned7.ayas.demo: 11546

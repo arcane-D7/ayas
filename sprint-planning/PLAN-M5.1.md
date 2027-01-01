@@ -36,7 +36,7 @@ tutorial, component library, stable publishing, release); M6 starts after sprint
 | --- | --- | --- | --- | --- |
 | 83 | API parity audit and contract | docs | `docs/api-parity.md` (capability x platform matrix with file:line evidence), D-27 contract v2 proposal, sprint table reconciled | ✅ Complete |
 | 84 | Platform contract v2 | core | `ayas-platform` capabilities/services (haptics, permissions, notifications state, back, IME, lifecycle), `MockPlatform`, adapter compile fixes, contract tests | ✅ Complete |
-| 85 | iOS service parity | iOS | notifications (UNUserNotificationCenter + permission), clipboard_get, haptics, permission helpers, edge-swipe back gesture, theme change observation; simulator log evidence | 🔄 Planned |
+| 85 | iOS service parity | iOS | notifications (UNUserNotificationCenter + permission), clipboard_get, haptics, permission helpers, edge-swipe back gesture, theme change observation; simulator log evidence | ✅ Complete |
 | 86 | iOS text input and IME | iOS | UITextInput bridge (soft keyboard, composition/marked text, caret/selection, keyboard insets), capability flags true, demo text field, simulator screenshot/log evidence | 🔄 Planned |
 | 87 | Android service parity | Android | NotificationManager channels + POST_NOTIFICATIONS, predictive back (OnBackInvokedCallback), uiMode theme + config change, capability flags; redroid evidence | 🔄 Planned |
 | 88 | Web platform facade | web | `WebPlatform` implementing the shared `Platform` contract in wasm (clipboard, open_url, theme, safe area, notifications, vibration, permissions, visibility), exposed via `ayas::dom::platform`; browser tests | 🔄 Planned |
