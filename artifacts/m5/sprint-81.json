@@ -1,42 +1,21 @@
 {
-  "commit": "2d8f42548868f7355b67f5bdb2ee63082338624c",
+  "commit": "fd80ded22ed62444a2f06d705d203b0a4c5c39ff",
   "gates": [
     {
       "lines": [],
-      "ms": 768,
+      "ms": 760,
       "name": "FMT",
       "ok": true
     },
     {
-      "lines": [
-        "    Checking ayas-gpu v0.1.0-dev (/opt/data/workspace/ayas/crates/ayas-gpu)",
-        "   = help: to override `-D warnings` add `#[allow(unused_mut)]`",
-        "error: variable does not need to be mutable",
-        "  --> crates/ayas-gpu/src/surface.rs:64:13",
-        "   |",
-        "64 |         let mut instance_descriptor = wgpu::InstanceDescriptor::new_without_display_handle();",
-        "   |             ----^^^^^^^^^^^^^^^^^^^",
-        "   |             |",
-        "   |             help: remove this `mut`",
-        "error: this function has too many lines (63/60)",
-        "  --> crates/ayas-gpu/src/surface.rs:60:5",
-        "   |",
-        "60 | /     async fn new_async<W>(window: Arc<W>) -> Result<Self, GpuError>",
-        "61 | |     where",
-        "62 | |         W: wgpu::rwh::HasWindowHandle + wgpu::rwh::HasDisplayHandle + Send + Sync + 'static,",
-        "   | |____________________________________________________________________________________________^",
-        "   |",
-        "   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#too_many_lines",
-        "   = note: requested on the command line with `-D clippy::too-many-lines`",
-        "error: could not compile `ayas-gpu` (lib) due to 3 previous errors"
-      ],
-      "ms": 756,
+      "lines": [],
+      "ms": 4364,
       "name": "CLIPPY",
-      "ok": false
+      "ok": true
     },
     {
       "lines": [],
-      "ms": 53334,
+      "ms": 52398,
       "name": "TEST",
       "ok": true
     },
@@ -54,25 +33,25 @@
     },
     {
       "lines": [],
-      "ms": 2276,
+      "ms": 2180,
       "name": "DENY",
       "ok": true
     },
     {
       "lines": [],
-      "ms": 14202,
+      "ms": 15205,
       "name": "DOC",
       "ok": true
     },
     {
       "lines": [],
-      "ms": 143,
+      "ms": 135,
       "name": "WASM",
       "ok": true
     },
     {
       "lines": [],
-      "ms": 12738,
+      "ms": 12869,
       "name": "SNAP",
       "ok": true
     },
@@ -95,5 +74,5 @@
       "ok": true
     }
   ],
-  "generated_at": "2027-01-01T04:22:16Z"
+  "generated_at": "2027-01-01T04:27:24Z"
 }
