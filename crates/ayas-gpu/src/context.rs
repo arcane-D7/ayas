@@ -41,23 +41,6 @@ pub struct GpuContext {
     pub adapter_info: wgpu::AdapterInfo,
 }
 
-/// Builds the wgpu instance descriptor used by the GPU context and surfaces.
-///
-/// The iOS Simulator Metal device has no indirect command buffers and the
-/// wgpu-hal feature probe aborts on it; strict compliance disables that path.
-pub(crate) fn instance_descriptor() -> wgpu::InstanceDescriptor {
-    #[cfg(all(target_os = "ios", target_abi = "sim"))]
-    {
-        let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
-        descriptor.flags |= wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE;
-        return descriptor;
-    }
-    #[cfg(not(all(target_os = "ios", target_abi = "sim")))]
-    {
-        wgpu::InstanceDescriptor::new_without_display_handle()
-    }
-}
-
 impl GpuContext {
     /// Selects a headless adapter and requests a default-feature device using wgpu 31.
     pub fn headless() -> Result<Self, GpuError> {
@@ -65,7 +48,7 @@ impl GpuContext {
     }
 
     async fn headless_async() -> Result<Self, GpuError> {
-        let instance = wgpu::Instance::new(instance_descriptor());
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let options = headless_adapter_options();
         let adapter = instance
             .request_adapter(&options)

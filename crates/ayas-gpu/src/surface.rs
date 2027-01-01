@@ -61,7 +61,7 @@ impl SurfaceContext {
     where
         W: wgpu::rwh::HasWindowHandle + wgpu::rwh::HasDisplayHandle + Send + Sync + 'static,
     {
-        let instance = wgpu::Instance::new(crate::context::instance_descriptor());
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let surface = instance
             .create_surface(window)
             .map_err(|error| GpuError::Surface(error.to_string()))?;
