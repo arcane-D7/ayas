@@ -4,8 +4,9 @@ A Rust full-stack framework that renders one view tree on the web, on desktop an
 
 Status: M0 to M4.1 complete (web, DX, reactive fibers and native desktop). `cargo xtask ci` is green (12 gates) on Linux, Windows and macOS (arm64 and x64) GitHub runners, and CI also runs the GPU pixel tests plus the `window_smoke` and `notes_smoke` desktop smokes on all four; the todo template runs with
 PPR, HMR, error overlay, disk doctor, CAS cache and the read-only agent surface. M5
-(mobile) is under way: Android host, text and IME, platform services and
-accessibility plus the `examples/android-demo` APK are in place, with iOS next; see
+(mobile) is complete: Android host, text and IME, platform services and
+accessibility with the `examples/android-demo` APK, plus the iOS UIKit/Metal host and
+`examples/ios-demo` verified in the iOS Simulator on hosted macOS CI; see
 `sprint-planning/PLAN-M5.md`, `sprint-planning/PLAN-M4.md`,
 `sprint-planning/PLAN-M3.7.md`, `sprint-planning/PLAN-M3.6.md`,
 `sprint-planning/PLAN-M3.5.md`, `sprint-planning/PLAN-M3.md`, `sprint-planning/PLAN.md`
@@ -158,6 +159,29 @@ verified on redroid15 software Vulkan, not on hardware GPUs; `open_url`
 needs an activity handler (WebView shell on redroid); the smoke `services` counter
 resets on relaunch; the VM has no KVM, so emulator runtime is not in hosted CI.
 
+M5 iOS (sprints 80-82, `sprint-planning/PLAN-M5.md`, ADR D-26, `artifacts/m5/`):
+`ayas-ios` (L3) is a UIKit host over `ayas-native` built with `objc2 0.5.3`
+(`AppDelegate` and `IosView` with `CAMetalLayer`, `UIApplicationMain` through
+`run_main(argc, argv, app)`), a wgpu Metal surface (`UiKitWindowHandle`), a
+`CADisplayLink` loop rendering dirty frames plus a settle frame through the shared
+`render_surface`, touches with hit testing/focus/click synthesis, hardware key
+events into `TextEdit`, `IosPlatform` (safe area from `safeAreaInsets`, theme,
+clipboard, validated `open_url`) and an `accesskit_ios 0.3` `SubclassingAdapter`
+tree. `examples/ios-demo` is an `rsx!` app packaged as a staticlib linked with a thin
+ObjC `main.m` by `tools/ios/build-sim-app.sh`; `tools/ios/run-sim-app.sh` boots an
+iPhone simulator, installs, launches with `--console-pty`, waits for
+`ios_demo: ready frames=2` and screenshots. The hosted `ios` CI job on
+`macos-latest` runs the target clippy/checks, builds and launches the app and uploads
+`ios-demo-evidence`; `artifacts/m5/ios-window.png` and `ios-run.log` hold the
+runtime proof (`ios_frame: frame=1 full_redraw=true rects=4 text_glyphs=51`, safe
+area `top=62 right=0 bottom=34 left=0`). GPU notes: the simulator needs
+`adapter.limits()` and a vendored `wgpu-hal` patch (`vendor/wgpu-hal`) that skips the
+indirect command buffer probe on `MTLSimDevice`. iOS limits: runtime proof is the
+simulator on hosted macOS runners, not a hardware iPhone; software keyboard /
+`UITextInput` IME, notifications and a back gesture are not implemented (hardware
+keys only); no scene manifest (legacy AppDelegate window lifecycle); only the first
+touch pointer.
+
 Limits carried out of M3 (see `sprint-planning/PLAN-M3.md`): handlers stay synchronous and
 PPR holes are evaluated eagerly before the streamed chunks are sent; async hole data is
 deferred to M4. View edits reload the page after an islands rebuild instead of keeping
@@ -209,6 +233,7 @@ or the prebuilt release).
 - [sprint-planning/PLAN-M4.md](sprint-planning/PLAN-M4.md): M4 native plan (scene, gpu, desktop, notes exemplar).
 - [sprint-planning/PLAN-M5.md](sprint-planning/PLAN-M5.md): M5 mobile plan (Android host, text/IME, services/a11y, demo, then iOS).
 - [tools/android/README.md](tools/android/README.md): Android SDK/NDK build, APK packaging and redroid helpers.
+- [tools/ios/README.md](tools/ios/README.md): iOS Simulator build, packaging, run helper and CI evidence.
 - [CONTRIBUTING.md](CONTRIBUTING.md): dev setup, gate command, commit rules.
 - [SECURITY.md](SECURITY.md): private vulnerability reporting.
 - [CHANGELOG.md](CHANGELOG.md): notable changes, Keep a Changelog format.

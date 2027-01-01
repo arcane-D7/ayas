@@ -199,3 +199,14 @@ this project uses [Semantic Versioning](https://semver.org/).
   bridge and host JRE signing, `adb.sh`, `redroid-smoke.sh`); `examples/android-demo`
   rsx! list app with JSON state; hosted `android` CI job building and uploading the
   demo APK; ADR D-24 and D-25.
+- M5 iOS half (2027-01-01, sprints 80-82): `ayas-ios` L3 host over `ayas-native`
+  (objc2 0.5.3 AppDelegate/IosView with CAMetalLayer, `run_main(argc, argv, app)`,
+  CADisplayLink dirty rendering with settle frame, touch/focus/click dispatch,
+  hardware key events into TextEdit, IosPlatform safe area/theme/clipboard/open_url,
+  accesskit_ios 0.3 SubclassingAdapter); `ayas-scene` iOS system font candidates;
+  GPU device requests adapter limits and vendored `wgpu-hal` patch skips the
+  simulator ICB probe; `examples/ios-demo` rsx app staticlib with `ayas_ios_demo_main`;
+  `tools/ios` main.m, simulator build/packaging and `simctl` run helpers; hosted
+  `ios` CI job on `macos-latest` boots an iPhone simulator, launches the app and
+  uploads `ios-demo-evidence`; artifacts `ios-window.png` and `ios-run.log`; ADR
+  D-26.

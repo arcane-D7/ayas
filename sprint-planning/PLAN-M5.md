@@ -1,7 +1,7 @@
 # PLAN-M5: Ayas mobile (Android, then iOS)
 
-Status: Android and iOS complete (sprints 73-81, 2026-12-31 to 2027-01-01);
-closing sprint 82. Source: PRD section 12 M5 row (`ayas-android`
+Status: Complete (sprints 73-82, 2026-12-31 to 2027-01-01); Android runtime proof on
+redroid15, iOS Simulator proof on hosted macOS CI. Source: PRD section 12 M5 row (`ayas-android`
 (redroid15), then `ayas-ios`, exit criterion demo apk with native UI) and section
 7.9 / FR-P3 (native activity, safe-area, back gesture, IME, a11y via accesskit,
 permissions). Carries the limits deferred by PLAN-M4 and PLAN-M4.1: soft keyboard on
@@ -44,7 +44,7 @@ Android, mobile platform services, and iOS support on a Mac.
 | 79 | Android CI and M5 Android close | docs/devops | CI job `android` on ubuntu-latest builds the demo APK with the preinstalled SDK/NDK and uploads it; ADR D-25 (Android host, toolchain, redroid runtime limits); CHANGELOG; plan rows closed; gate matrix and CI green | ✅ Complete |
 | 80 | iOS crate and host | feat | `ayas-ios` L3 crate over `ayas-native`: objc2-ui-kit host (UIWindow/UIView, CADisplayLink loop, touch events, lifecycle, safe area), wgpu Metal surface, `accesskit_ios` adapter, `TextEdit` routing; host pure tests; cross-check `cargo check -p ayas-ios --target aarch64-apple-ios` on macOS CI | ✅ Complete |
 | 81 | iOS demo and CI | feat | `examples/ios-demo` (Rust staticlib plus thin ObjC main) built on `macos-latest`, installed and launched in the iOS Simulator, screenshot `artifacts/m5/ios-window.png` and logs uploaded by a CI `ios` job; local cross-check bounds documented | ✅ Complete |
-| 82 | M5 close | docs | ADR D-26 (mobile milestone), README limits (Android verified on redroid, iOS on hosted simulator), PLAN-M5 header and rows reconciled against git, `artifacts/m5/evidence.md`, final gate and all CI jobs green | 🔄 Planned |
+| 82 | M5 close | docs | ADR D-26 (mobile milestone), README limits (Android verified on redroid, iOS on hosted simulator), PLAN-M5 header and rows reconciled against git, `artifacts/m5/evidence.md`, final gate and all CI jobs green | ✅ Complete |
 
 ## Out of scope
 

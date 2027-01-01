@@ -689,7 +689,7 @@ Gate: benchmarks in CI (merge criterion); `ayas doctor` shows the numbers.
 | **M2: fullstack** | API routes/controllers + extractors; middleware; SSE/WS; Cache Components (PPR/ISR); revalidate; OpenAPI; `ayas-primitives` v0 (Dialog, Menu, Tabs, Tooltip, Disclosure) | Todo API with CRUD, cache and SSE; unstyled primitives pass the a11y-tree tests |
 | **M3: slim build & DX** | `ayas doctor`, budget, GC, CAS cache; slim dev profile; error overlay; CSS/view/server HMR; `ayas agent init` and `ayas mcp` (read-only) | target ≤ 1.5 GB template; HMR < 1 s; doctor; an agent reads errors and routes over MCP |
 | **M4: native** | `ayas-scene` + `ayas-gpu` (vello/wgpu) + `ayas-desktop` + exemplar app; a11y from the MVP | native notes app on Linux; same `rsx!` |
-| **M5: mobile** | `ayas-android` (redroid15 on CI), then `ayas-ios` | demo apk with native UI |
+| **M5: mobile** | `ayas-android` (redroid15 runtime proof, hosted APK CI), then `ayas-ios` (hosted macOS simulator CI) | demo APK with native UI; iOS Simulator demo screenshot and log |
 | **M6: 1.0** | stable API freeze; docs; migration; benchmarks; release | Semver 1.0 |
 
 ---

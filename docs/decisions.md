@@ -482,3 +482,60 @@ stopping the dev server before cache build smoke.
   smoke `services` counter resets on relaunch (`android-demo` restores
   `state.json`); predictive-back gesture is not opted in (legacy BACK key path);
   only the first touch pointer is used.
+
+## D-26: iOS host, demo, simulator CI and mobile limits (2027-01-01)
+
+- Host: `ayas-ios` (L3) depends on `ayas-native` and `ayas-gpu`, with iOS-only
+  modules under `src/ios/` built on `objc2 0.5.3` (`declare_class!`, feature `all`
+  on objc2-foundation/ui-kit/quartz-core). Entry is
+  `run_main(argc, argv, app)` / `run_main_with_options`, storing the app in a
+  thread-local and calling `UIApplicationMain(argc, argv, None, Some("AyasAppDelegate"))`.
+  The delegate (`UIApplicationDelegate`, no custom `init`; window/view/display link
+  live in the thread-local because a protocol-block `init` fails class
+  registration) creates a `UIWindow` with a root `UIViewController` whose view is
+  `IosView` (`UIView`, class method `layerClass` returning `CAMetalLayer`) and
+  forwards background/foreground/memory-warning/terminate. `CADisplayLink` ticks
+  call `render_if_dirty`: the scene pipeline is shared with Android (`render_surface`,
+  logical points with `PixelSize = bounds * contentScaleFactor`), dirty-only redraw
+  plus one settle frame after the first draw; logs go to flushed stdout
+  (`ios_lifecycle:`, `ios_frame:`, `ios_focus:`, `ios_platform: safe_area`,
+  `ios_a11y:`). Touches map to pointer events with hit testing, focus and click
+  synthesis; `pressesBegan`/`pressesEnded` map hardware key events into `TextEdit`.
+  `IosPlatform` provides safe area from `safeAreaInsets` (points), theme from
+  `traitCollection`, clipboard via `UIPasteboard`, validated `open_url`, and
+  returns Unsupported for notifications. Accessibility uses `accesskit_ios 0.3`
+  `SubclassingAdapter::for_window` with an action queue.
+- GPU: device creation requests `adapter.limits()` because the iOS Simulator
+  reports `max_inter_stage_shader_variables = 15` while the default descriptor asks
+  for 16. The simulator's `MTLSimDevice` aborts in
+  `newIndirectCommandBufferWithDescriptor` during wgpu-hal 31.0.1's indirect
+  command buffer probe (its `is_virtual` heuristic only checks the device name for
+  "virtual"). Setting `STRICT_WEBGPU_COMPLIANCE` disables the probe but also filters
+  out the non-compliant simulator adapter, so `wgpu-hal 31.0.1` is vendored under
+  `vendor/wgpu-hal` via `[patch.crates-io]` with `is_virtual` also true for
+  `target_abi = "sim"`; remove the patch when wgpu fixes simulator detection
+  upstream. `ayas-scene` font candidates gain an iOS arm (SF Pro SFNS.ttf,
+  SFNSRounded, New York, Arial; redroid/Android arm unchanged).
+- Demo and CI: `examples/ios-demo` is a staticlib+rlib crate with a `rsx!` screen
+  (blue `bg-primary` canvas, `pt-16` root padding below the status bar/Dynamic
+  Island, heading "Ayas iOS", subtitle, `Taps` counter, `[x] Milk` and `Bread` cards,
+  "Tap me" button) and `ayas_ios_demo_main` C ABI. `tools/ios/` has `main.m`,
+  `build-sim-app.sh` (cargo build for `aarch64-apple-ios-sim`, native-static-libs
+  flags, clang iphonesimulator link, Info.plist without scene manifest, ad-hoc
+  codesign) and `run-sim-app.sh` (first available iPhone from `simctl list -j`,
+  boot, bootstatus, install, `launch --console-pty`, poll for
+  `ios_demo: ready frames=2` up to 90 s, `simctl io screenshot`, terminate,
+  shutdown). The hosted `ios` job on `macos-latest` (macOS 26 arm64, Xcode 26.6,
+  iOS 26 simulators) keeps the device/sim target clippy and checks, builds the
+  bundle, runs the simulator recipe and uploads `ios-demo-evidence`
+  (`ios-window.png`, `ios-run.log`) with `if: always()`. Runtime proof: CI run
+  53092942914 on `6390adf` (`ios` job success),
+  `ios_frame: frame=1 full_redraw=true rects=4 text_glyphs=51`, safe area
+  `top=62 right=0 bottom=34 left=0`, `ios_a11y: nodes=14`; screenshot inspected
+  visually and copied to `artifacts/m5/ios-window.png` with `ios-run.log`.
+- Limits: runtime proof is the iOS Simulator on hosted macOS runners, not a
+  hardware iPhone (device build/signing needs Xcode and an Apple team); the
+  software keyboard and UITextInput IME are not implemented (hardware key events
+  only); notifications return Unsupported; no back gesture; only the first touch
+  pointer; no scene manifest (legacy AppDelegate window lifecycle); the vendored
+  wgpu-hal patch is a local workaround; iOS builds need a macOS toolchain.
