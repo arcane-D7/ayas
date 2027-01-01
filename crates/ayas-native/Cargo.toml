@@ -14,4 +14,5 @@ workspace = true
 ayas-core = { path = "../ayas-core" }
 ayas-scene = { path = "../ayas-scene" }
 ayas-gpu = { path = "../ayas-gpu" }
+ayas-platform = { path = "../ayas-platform" }
 accesskit = "0.25"

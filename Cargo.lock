@@ -679,6 +679,7 @@ dependencies = [
  "accesskit",
  "ayas-core",
  "ayas-gpu",
+ "ayas-platform",
  "ayas-scene",
 ]
 

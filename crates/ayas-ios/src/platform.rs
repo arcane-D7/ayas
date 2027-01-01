@@ -1,7 +1,9 @@
 #![cfg_attr(target_os = "ios", allow(unsafe_code))]
 //! iOS platform services with a host-testable fallback.
 
-use ayas_platform::{Capabilities, Platform, PlatformError, SafeArea, ThemeMode};
+use ayas_platform::{
+    Capabilities, NotifyOutcome, PermissionState, Platform, PlatformError, SafeArea, ThemeMode,
+};
 #[cfg(target_os = "ios")]
 use objc2_foundation::MainThreadMarker;
 use std::any::Any;
@@ -137,8 +139,25 @@ impl Platform for IosPlatform {
         let _ = text;
         Err(PlatformError::Unsupported("clipboard_set".into()))
     }
-    fn notify(&self, _title: &str, _body: &str) -> Result<(), PlatformError> {
+    fn notify(&self, _title: &str, _body: &str) -> Result<NotifyOutcome, PlatformError> {
         Err(PlatformError::Unsupported("notify".into()))
+    }
+    fn vibrate(&self, _ms: u32) -> Result<(), PlatformError> {
+        Err(PlatformError::Unsupported("vibrate".into()))
+    }
+    fn has_permission(&self, _name: &str) -> PermissionState {
+        PermissionState::NotDetermined
+    }
+    fn request_permission(&self, _name: &str) -> Result<PermissionState, PlatformError> {
+        Err(PlatformError::Unsupported("request_permission".into()))
+    }
+    fn notification_permission(&self) -> PermissionState {
+        PermissionState::NotDetermined
+    }
+    fn request_notification_permission(&self) -> Result<PermissionState, PlatformError> {
+        Err(PlatformError::Unsupported(
+            "request_notification_permission".into(),
+        ))
     }
     #[allow(deprecated)]
     fn open_url(&self, url: &str) -> Result<(), PlatformError> {
@@ -179,14 +198,47 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reports_wired_input_capabilities_and_unsupported_services() {
-        let platform = IosPlatform::default();
-        let capabilities = platform.capabilities();
+    fn reports_wired_input_capabilities() {
+        let capabilities = IosPlatform::default().capabilities();
         assert!(capabilities.touch);
         assert!(capabilities.a11y);
         assert!(!capabilities.ime);
         assert!(!capabilities.notifications);
         assert!(!capabilities.back_gesture);
+        assert!(!capabilities.haptics);
+        assert!(!capabilities.permissions);
+        assert!(!capabilities.theme_change_events);
+        assert!(!capabilities.lifecycle);
+    }
+
+    #[test]
+    fn permission_queries_are_not_determined_and_requests_are_unsupported() {
+        let platform = IosPlatform::default();
+        assert_eq!(
+            platform.has_permission("camera"),
+            PermissionState::NotDetermined
+        );
+        assert_eq!(
+            platform.notification_permission(),
+            PermissionState::NotDetermined
+        );
+        assert!(matches!(
+            platform.request_permission("camera"),
+            Err(PlatformError::Unsupported(_))
+        ));
+        assert!(matches!(
+            platform.request_notification_permission(),
+            Err(PlatformError::Unsupported(_))
+        ));
+    }
+
+    #[test]
+    fn unsupported_platform_operations_report_unsupported() {
+        let platform = IosPlatform::default();
+        assert!(matches!(
+            platform.vibrate(10),
+            Err(PlatformError::Unsupported(_))
+        ));
         assert!(matches!(
             platform.notify("title", "body"),
             Err(PlatformError::Unsupported(_))

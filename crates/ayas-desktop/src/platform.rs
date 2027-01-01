@@ -1,6 +1,8 @@
 //! Desktop implementation of the platform capability contract.
 
-use ayas_platform::{Capabilities, Platform, PlatformError, SafeArea, ThemeMode};
+use ayas_platform::{
+    Capabilities, NotifyOutcome, PermissionState, Platform, PlatformError, SafeArea, ThemeMode,
+};
 use std::{
     any::Any,
     process::{Command, Stdio},
@@ -103,6 +105,7 @@ impl Platform for DesktopPlatform {
             hover: true,
             ime: true,
             notifications: true,
+            wheel: true,
             ..Capabilities::default()
         }
     }
@@ -121,8 +124,24 @@ impl Platform for DesktopPlatform {
     fn clipboard_set(&self, text: &str) -> Result<(), PlatformError> {
         DesktopPlatform::clipboard_set(self, text)
     }
-    fn notify(&self, title: &str, body: &str) -> Result<(), PlatformError> {
-        spawn_detached("notify-send", &[title, body])
+    fn notify(&self, title: &str, body: &str) -> Result<NotifyOutcome, PlatformError> {
+        spawn_detached("notify-send", &[title, body])?;
+        Ok(NotifyOutcome::System)
+    }
+    fn vibrate(&self, _ms: u32) -> Result<(), PlatformError> {
+        Err(PlatformError::Unsupported("vibrate".into()))
+    }
+    fn has_permission(&self, _name: &str) -> PermissionState {
+        PermissionState::NotDetermined
+    }
+    fn request_permission(&self, _name: &str) -> Result<PermissionState, PlatformError> {
+        Err(PlatformError::Unsupported("request_permission".into()))
+    }
+    fn notification_permission(&self) -> PermissionState {
+        PermissionState::Granted
+    }
+    fn request_notification_permission(&self) -> Result<PermissionState, PlatformError> {
+        Ok(PermissionState::Granted)
     }
     fn open_url(&self, url: &str) -> Result<(), PlatformError> {
         validate_open_url(url)?;

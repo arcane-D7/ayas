@@ -73,11 +73,11 @@ impl SmokeApp {
             Err(error) => log::error!("android_smoke: service vibrate error={error}"),
         }
         match platform.notify("Ayas", "Hello from Android") {
-            Ok(()) => log::info!("android_smoke: service notify=ok"),
+            Ok(outcome) => log::info!("android_smoke: service notify={outcome:?}"),
             Err(error) => log::error!("android_smoke: service notify error={error}"),
         }
-        let vibrate = platform.has_permission("android.permission.VIBRATE");
-        let camera = platform.has_permission("android.permission.CAMERA");
+        let vibrate = Platform::has_permission(platform, "android.permission.VIBRATE");
+        let camera = Platform::has_permission(platform, "android.permission.CAMERA");
         log::info!("android_smoke: service permissions vibrate={vibrate} camera={camera}");
         self.services = self.services.saturating_add(1);
         self.persist();

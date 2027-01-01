@@ -1,7 +1,9 @@
 #![allow(unsafe_code)]
 //! Android platform services exposed through the Activity JNI handle.
 
-use ayas_platform::{Capabilities, Platform, PlatformError, SafeArea, ThemeMode};
+use ayas_platform::{
+    Capabilities, NotifyOutcome, PermissionState, Platform, PlatformError, SafeArea, ThemeMode,
+};
 use std::{
     any::Any,
     sync::{Arc, RwLock},
@@ -295,6 +297,8 @@ impl Platform for AndroidPlatform {
             a11y: true,
             back_gesture: true,
             notifications: true,
+            haptics: true,
+            permissions: true,
             ..Capabilities::default()
         }
     }
@@ -358,7 +362,7 @@ impl Platform for AndroidPlatform {
         log::info!("android_platform: clipboard_get len={}", value.len());
         Ok(value)
     }
-    fn notify(&self, title: &str, body: &str) -> Result<(), PlatformError> {
+    fn notify(&self, title: &str, body: &str) -> Result<NotifyOutcome, PlatformError> {
         let text = format!("{title}: {body}");
         let vm_ptr = self.inner.vm_ptr;
         let activity = self.inner.handles.activity.clone();
@@ -381,7 +385,29 @@ impl Platform for AndroidPlatform {
             if let Err(error) = result { log::error!("android_platform: notify error={error}"); }
         }));
         log::info!("android_platform: notify");
-        Ok(())
+        Ok(NotifyOutcome::System)
+    }
+    fn vibrate(&self, ms: u32) -> Result<(), PlatformError> {
+        AndroidPlatform::vibrate(self, ms)
+    }
+    fn has_permission(&self, name: &str) -> PermissionState {
+        if AndroidPlatform::has_permission(self, name) {
+            PermissionState::Granted
+        } else {
+            PermissionState::Denied
+        }
+    }
+    fn request_permission(&self, name: &str) -> Result<PermissionState, PlatformError> {
+        AndroidPlatform::request_permission(self, name, 0)?;
+        Ok(PermissionState::NotDetermined)
+    }
+    fn notification_permission(&self) -> PermissionState {
+        PermissionState::Granted
+    }
+    fn request_notification_permission(&self) -> Result<PermissionState, PlatformError> {
+        Err(PlatformError::Unsupported(
+            "request_notification_permission".into(),
+        ))
     }
     fn open_url(&self, url: &str) -> Result<(), PlatformError> {
         validate_open_url(url)?;

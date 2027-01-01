@@ -21,7 +21,11 @@ pub mod shortcut;
 pub mod text_edit;
 
 use ayas_core::{Event, Node};
+use ayas_platform::PlatformChange;
 use shortcut::ShortcutBinding;
+
+#[cfg(test)]
+mod contract_tests;
 
 /// Platform-neutral state exported by an active text editor.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -40,6 +44,28 @@ pub struct TextImeState {
 /// application state in this value or in reactive/fiber signals. Event, focus,
 /// shortcut, and accessibility value hooks are shared by all native hosts.
 pub trait NativeApp: 'static {
+    /// Receives platform changes such as theme, safe-area and keyboard-height updates.
+    fn on_platform_change(&mut self, _change: PlatformChange) {}
+    /// Called when the host pauses or backgrounds the application. Hosts should call
+    /// this for Android pause/stop, iOS background transitions, desktop close/reopen,
+    /// and equivalent web page lifecycle transitions when lifecycle wiring is available.
+    fn on_pause(&mut self) {}
+    /// Called when the host resumes the application.
+    fn on_resume(&mut self) {}
+    /// Called when the application becomes visible or hidden.
+    fn on_visibility(&mut self, _visible: bool) {}
+    /// Version of the opaque format returned by [`Self::on_save_state`].
+    fn state_format_version(&self) -> u32 {
+        1
+    }
+    /// Saves opaque application state during host lifecycle transitions.
+    fn on_save_state(&mut self) -> Option<Vec<u8>> {
+        None
+    }
+    /// Restores opaque application state and reports whether the format was accepted.
+    fn on_restore_state(&mut self, _state: &[u8]) -> bool {
+        false
+    }
     /// Produces the current root node for layout and rendering.
     fn render(&mut self) -> Node;
     /// Receives statistics for the work that produced each presented frame.
