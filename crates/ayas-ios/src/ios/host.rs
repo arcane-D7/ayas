@@ -149,7 +149,7 @@ impl Host {
                     self.renderer = Some(Renderer::with_format(&surface.gpu, surface.format()));
                     self.surface = Some(surface);
                 }
-                Err(error) => log::error!("ios_surface: create_error={error}"),
+                Err(error) => super::log_line(&format!("ios_surface: create_error={error}")),
             }
         }
         if let Some(surface) = self.surface.as_mut() {
@@ -159,22 +159,19 @@ impl Host {
     pub(super) fn update_safe_area(&mut self, area: SafeArea) {
         self.platform.update_safe_area(area);
         self.dirty = true;
-        log::info!(
+        super::log_line(&format!(
             "ios_platform: safe_area top={} right={} bottom={} left={}",
-            area.top,
-            area.right,
-            area.bottom,
-            area.left
-        );
+            area.top, area.right, area.bottom, area.left
+        ));
     }
     pub(super) fn pause(&mut self) {
         self.paused = true;
-        log::info!("ios_lifecycle: pause");
+        super::log_line("ios_lifecycle: pause");
     }
     pub(super) fn resume(&mut self) {
         self.paused = false;
         self.dirty = true;
-        log::info!("ios_lifecycle: resume");
+        super::log_line("ios_lifecycle: resume");
     }
     pub(super) fn render_if_dirty(&mut self) {
         self.apply_a11y_actions();
@@ -197,14 +194,10 @@ impl Host {
         self.a11y = Some(a11y);
         self.app.on_frame_stats(&stats);
         self.frames += 1;
-        log::info!(
+        super::log_line(&format!(
             "ios_frame: frame={} damage_rects={} full_redraw={} rects={} text_glyphs={}",
-            self.frames,
-            stats.damage_rects,
-            stats.full_redraw,
-            stats.rects,
-            stats.text_glyphs
-        );
+            self.frames, stats.damage_rects, stats.full_redraw, stats.rects, stats.text_glyphs
+        ));
         self.dirty = false;
     }
     fn resolve_scene(&mut self) -> (Scene, Layout, SceneA11yNode) {
@@ -219,7 +212,7 @@ impl Host {
         let layout = layout_scene(&scene);
         let a11y = ayas_scene::a11y::build_a11y_tree(&scene, &layout);
         if !self.a11y_logged {
-            log::info!("ios_a11y: nodes={}", count_nodes(&a11y));
+            super::log_line(&format!("ios_a11y: nodes={}", count_nodes(&a11y)));
             self.a11y_logged = true;
         }
         self.app.on_scene(&scene);
@@ -272,7 +265,7 @@ impl Host {
         ) {
             Ok(stats) => Some(stats),
             Err(error) => {
-                log::error!("ios_frame: render_error={error}");
+                super::log_line(&format!("ios_frame: render_error={error}"));
                 None
             }
         }
@@ -280,7 +273,7 @@ impl Host {
     fn apply_a11y_actions(&mut self) {
         for request in self.a11y_bridge.drain() {
             let id = SceneNodeId(request.target_node.0);
-            log::info!("ios_a11y: action={:?}", request.action);
+            super::log_line(&format!("ios_a11y: action={:?}", request.action));
             match (request.action, request.data) {
                 (Action::Focus, _) => {
                     if let FocusAction::Changed(next) = self.focus.focus_if_focusable(id) {
@@ -347,7 +340,7 @@ impl Host {
                 && let FocusAction::Changed(focus) = self.focus.focus_if_focusable(node)
             {
                 self.app.on_focus(focus);
-                log::info!("ios_focus: node={node:?}");
+                super::log_line(&format!("ios_focus: node={node:?}"));
             }
         }
         if let Some(node) = target {

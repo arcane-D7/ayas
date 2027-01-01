@@ -17,9 +17,9 @@ use objc2_ui_kit::{
     UIView,
 };
 use std::ffi::c_void;
-pub(super) struct IosViewIvars;
+pub(crate) struct IosViewIvars;
 declare_class!(
-    #[derive(Debug)] pub(super) struct IosView;
+    #[derive(Debug)] pub(crate) struct IosView;
     unsafe impl ClassType for IosView { #[inherits(UIResponder, NSObject)] type Super = UIView; type Mutability = MainThreadOnly; const NAME: &'static str = "AyasIosView"; }
     impl DeclaredClass for IosView { type Ivars = IosViewIvars; }
     unsafe impl NSObjectProtocol for IosView {}
