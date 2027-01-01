@@ -1,6 +1,11 @@
 //! NativeActivity lifecycle, input, focus, and damage-aware rendering.
 #![allow(unsafe_code)]
-use crate::touch::{TouchAction, click_target, density_scale, map_touch};
+use crate::{
+    AndroidPlatform, AndroidPlatformApp,
+    a11y::A11yBridge,
+    host_window::Window,
+    touch::{TouchAction, click_target, density_scale, map_touch},
+};
 use android_activity::{
     AndroidApp, MainEvent, PollEvent,
     input::{InputEvent, MotionAction},
@@ -19,7 +24,6 @@ use ayas_scene::{
     layout_scene,
 };
 use ayas_style::{StyleEngine, Theme};
-use raw_window_handle::{AndroidDisplayHandle, DisplayHandle, HasDisplayHandle};
 use std::{cell::RefCell, error::Error, fmt, sync::Arc};
 thread_local! {static HANDLE:RefCell<Option<AndroidApp>>=const{RefCell::new(None)};}
 /// Stores the activity handle for subsequent `run` calls.
@@ -37,11 +41,14 @@ pub struct AndroidOptions {
 pub enum AndroidError {
     /// GPU operation failed.
     Gpu(GpuError),
+    /// JNI platform setup failed.
+    Platform(String),
 }
 impl fmt::Display for AndroidError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Gpu(e) => write!(f, "{e}"),
+            Self::Platform(message) => write!(f, "android platform error: {message}"),
         }
     }
 }
@@ -49,20 +56,6 @@ impl Error for AndroidError {}
 impl From<GpuError> for AndroidError {
     fn from(e: GpuError) -> Self {
         Self::Gpu(e)
-    }
-}
-struct Window(Arc<ndk::native_window::NativeWindow>);
-impl raw_window_handle::HasWindowHandle for Window {
-    fn window_handle(
-        &self,
-    ) -> Result<raw_window_handle::WindowHandle<'_>, raw_window_handle::HandleError> {
-        self.0.window_handle()
-    }
-}
-impl HasDisplayHandle for Window {
-    fn display_handle(&self) -> Result<DisplayHandle<'_>, raw_window_handle::HandleError> {
-        let h = AndroidDisplayHandle::new(); // SAFETY: AndroidDisplayHandle is valid and owns no borrowed data.
-        Ok(unsafe { DisplayHandle::borrow_raw(h.into()) })
     }
 }
 struct Host<A: NativeApp> {
@@ -86,9 +79,20 @@ struct Host<A: NativeApp> {
     soft_input: bool,
     pushed_text: Option<ayas_native::TextImeState>,
     ime_state: Option<android_activity::input::TextInputState>,
+    platform: AndroidPlatform,
+    android: AndroidApp,
+    a11y_bridge: A11yBridge,
+    safe_area_refreshed: bool,
+    ime_observed: bool,
 }
-impl<A: NativeApp> Host<A> {
-    fn new(app: A, options: AndroidOptions, dpi: Option<u32>) -> Self {
+impl<A: NativeApp + AndroidPlatformApp> Host<A> {
+    fn new(
+        app: A,
+        options: AndroidOptions,
+        dpi: Option<u32>,
+        platform: AndroidPlatform,
+        android: AndroidApp,
+    ) -> Self {
         Self {
             app,
             options,
@@ -110,6 +114,11 @@ impl<A: NativeApp> Host<A> {
             soft_input: false,
             pushed_text: None,
             ime_state: None,
+            platform,
+            android,
+            a11y_bridge: A11yBridge::new(),
+            safe_area_refreshed: false,
+            ime_observed: false,
         }
     }
     fn init(&mut self, app: &AndroidApp) {
@@ -139,6 +148,7 @@ impl<A: NativeApp> Host<A> {
             }
             Err(e) => log::error!("android_lifecycle: surface_error={e}"),
         }
+        self.platform.refresh_safe_area(app);
     }
     fn resize(&mut self, app: &AndroidApp) {
         if let Some(w) = app.native_window() {
@@ -177,6 +187,12 @@ impl<A: NativeApp> Host<A> {
             self.app.on_focus(n);
             log::info!("android_focus: node={n:?}")
         }
+        let update = ayas_native::accessibility::build_tree_update(
+            &a11y,
+            f64::from(self.scale),
+            self.focus.focused(),
+        );
+        self.a11y_bridge.install(&self.android, update);
         let mut list = build_display_list(&scene, &layout);
         if let Some(rect) = self.focus.focused().and_then(|id| layout.get(id)) {
             ayas_native::overlay::append_decorations(
@@ -215,6 +231,10 @@ impl<A: NativeApp> Host<A> {
         self.layout = Some(layout);
         self.a11y = Some(a11y);
         self.app.on_frame_stats(&stats);
+        if !self.safe_area_refreshed {
+            self.platform.refresh_safe_area(&self.android);
+            self.safe_area_refreshed = true;
+        }
         self.frames += 1;
         log::info!(
             "android_frame: frame={} damage_rects={} full_redraw={} rects={} text_glyphs={}",
@@ -229,19 +249,38 @@ impl<A: NativeApp> Host<A> {
         }
         self.dirty = false
     }
-    fn dispatch_key(&mut self, event: &ayas_core::Event) {
+    #[allow(clippy::cognitive_complexity)]
+    fn dispatch_key(&mut self, event: &ayas_core::Event) -> bool {
+        if event.kind() == "keydown"
+            && matches!(event.payload(), ayas_core::EventPayload::Key { key, .. } if key == "back")
+        {
+            if self.app.on_back() {
+                log::info!("android_back: handled");
+                self.focus.focus(None);
+                self.app.on_focus(None);
+                self.dirty = true;
+                return true;
+            }
+            log::info!("android_back: system");
+            self.platform.finish_activity();
+            return false;
+        }
         if event.kind() == "keydown" {
             let map = ayas_native::shortcut::ShortcutMap::new(self.app.shortcuts());
             if let Some(id) = map.match_event(event).map(str::to_owned)
                 && self.app.on_shortcut(&id)
             {
                 self.dirty = true;
-                return;
+                return true;
             }
             let activatable = self
                 .focus
                 .focused()
-                .and_then(|id| self.a11y.as_ref().and_then(|tree| find_a11y(tree, id)))
+                .and_then(|id| {
+                    self.a11y
+                        .as_ref()
+                        .and_then(|tree| crate::host_actions::find_a11y(tree, id))
+                })
                 .is_some_and(|node| matches!(node.role.as_str(), "button" | "link"));
             let action = self.focus.handle_key(event, activatable);
             if action != FocusAction::None {
@@ -249,7 +288,7 @@ impl<A: NativeApp> Host<A> {
                     self.app.on_focus(id);
                 }
                 self.dirty = true;
-                return;
+                return true;
             }
         }
         if let Some(id) = self.focus.focused() {
@@ -267,6 +306,7 @@ impl<A: NativeApp> Host<A> {
             );
         }
         self.dirty = true;
+        true
     }
     fn sync_ime(&mut self, android: &AndroidApp) {
         let wants = self.app.wants_soft_input();
@@ -409,24 +449,33 @@ impl<A: NativeApp> Host<A> {
         self.dirty = true
     }
 }
-fn find_a11y(tree: &SceneA11yNode, id: SceneNodeId) -> Option<&SceneA11yNode> {
-    if tree.id == id {
-        return Some(tree);
-    }
-    tree.children.iter().find_map(|child| find_a11y(child, id))
-}
 /// Runs an app using default Android options.
-pub fn run<A: NativeApp>(app: A) -> Result<(), AndroidError> {
+pub fn run<A: NativeApp + AndroidPlatformApp>(app: A) -> Result<(), AndroidError> {
     run_with_options(app, AndroidOptions::default())
 }
 /// Runs an app until NativeActivity destruction.
 #[allow(clippy::too_many_lines, clippy::collapsible_if)]
-pub fn run_with_options<A: NativeApp>(app: A, options: AndroidOptions) -> Result<(), AndroidError> {
+pub fn run_with_options<A: NativeApp + AndroidPlatformApp>(
+    app: A,
+    options: AndroidOptions,
+) -> Result<(), AndroidError> {
     let Some(android) = HANDLE.with(|h| h.borrow().clone()) else {
         log::error!("android_lifecycle: missing_activity_handle");
         return Ok(());
     };
-    let mut host = Host::new(app, options, android.config().density());
+    let scale = density_scale(android.config().density());
+    let platform = AndroidPlatform::new(&android, scale)
+        .map_err(|error| AndroidError::Platform(error.to_string()))?;
+    platform.refresh_safe_area(&android);
+    let mut app = app;
+    app.on_platform(platform.clone());
+    let mut host = Host::new(
+        app,
+        options,
+        android.config().density(),
+        platform,
+        android.clone(),
+    );
     if let Some(path) = android.internal_data_path() {
         host.app.on_data_dir(&path);
     }
@@ -448,9 +497,13 @@ pub fn run_with_options<A: NativeApp>(app: A, options: AndroidOptions) -> Result
                 host.dirty = true;
                 host.redraw()
             }
+            PollEvent::Main(MainEvent::InsetsChanged { .. }) => {
+                host.platform.refresh_safe_area(&android);
+            }
             PollEvent::Main(MainEvent::ConfigChanged { .. }) => {
                 let dpi = android.config().density();
                 host.scale = density_scale(dpi);
+                host.platform.refresh_safe_area(&android);
                 host.dirty = true;
                 log::info!(
                     "android_lifecycle: config_changed dpi={dpi:?} scale={}",
@@ -496,7 +549,9 @@ pub fn run_with_options<A: NativeApp>(app: A, options: AndroidOptions) -> Result
                             }
                             InputEvent::KeyEvent(key) => {
                                 if let Some(event) = crate::ime::key_event(key) {
-                                    host.dispatch_key(&event);
+                                    if !host.dispatch_key(&event) {
+                                        return android_activity::InputStatus::Unhandled;
+                                    }
                                 }
                             }
                             _ => {}
@@ -521,6 +576,21 @@ pub fn run_with_options<A: NativeApp>(app: A, options: AndroidOptions) -> Result
             }
             _ => {}
         });
+        crate::host_actions::apply(
+            &host.a11y_bridge,
+            &mut host.focus,
+            &mut host.app,
+            &host.a11y,
+            &mut host.dirty,
+        );
+        crate::host_actions::observe_ime_back(
+            &host.platform,
+            host.soft_input,
+            &mut host.ime_observed,
+            &mut host.focus,
+            &mut host.app,
+            &mut host.dirty,
+        );
         host.sync_ime(&android);
         host.redraw()
     }

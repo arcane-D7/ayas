@@ -1,0 +1,76 @@
+01-01 01:27:44.719 474349 15616 I ayas    : ayas_android::platform: android_platform: safe_area top=0 right=0 bottom=0 left=0
+01-01 01:27:44.720 474349 15616 I ayas    : ayas_android::smoke: android_smoke: state name_len=0 taps=0 services=0
+01-01 01:27:44.730 474349 15616 I ayas    : ayas_android::host: android_lifecycle: resume
+01-01 01:27:44.987 474349 15616 I ayas    : ayas_android::host: android_adapter: name=SwiftShader Device (LLVM 16.0.0) backend=Vulkan device_type=Cpu
+01-01 01:27:45.046 474349 15616 I ayas    : ayas_android::host: android_lifecycle: init_window width=720 height=1280
+01-01 01:27:45.047 474349 15616 I ayas    : ayas_android::platform: android_platform: safe_area top=24 right=0 bottom=48 left=0
+01-01 01:27:45.113 474349 15616 I ayas    : ayas_android::a11y: android_a11y: nodes=15
+01-01 01:27:45.536 474349 15616 I ayas    : ayas_android::host: android_frame: frame=1 damage_rects=0 full_redraw=true rects=5 text_glyphs=42
+01-01 01:27:45.539 474349 15616 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+01-01 01:27:45.695 474349 15616 I ayas    : ayas_android::host: android_frame: frame=2 damage_rects=0 full_redraw=true rects=5 text_glyphs=42
+01-01 01:27:45.695 474349 15616 I ayas    : ayas_android::host: android_smoke: ready frames=2
+01-01 01:27:45.698 474349 15616 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+01-01 01:27:45.847 474349 15616 I ayas    : ayas_android::host: android_frame: frame=3 damage_rects=0 full_redraw=true rects=5 text_glyphs=42
+01-01 01:27:45.979 474349 15616 I ayas    : ayas_android::host: android_frame: frame=4 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+01-01 01:27:50.058 474349 15616 I ayas    : ayas_android::smoke: android_smoke: state name_len=0 taps=0 services=0
+01-01 01:27:50.058 474349 15616 I ayas    : ayas_android::host: android_focus: node=Some(SceneNodeId(10))
+01-01 01:27:50.294 474349 15616 I ayas    : ayas_android::host: android_frame: frame=5 damage_rects=1 full_redraw=false rects=9 text_glyphs=42
+01-01 01:27:50.299 474349 15616 I ayas    : ayas_android::platform: android_platform: clipboard_set len=14
+01-01 01:27:50.300 474349 15616 I ayas    : ayas_android::platform: android_platform: clipboard_get len=14
+01-01 01:27:50.300 474349 15616 I ayas    : ayas_android::smoke: android_smoke: service clipboard=ok
+01-01 01:27:50.304 474349 15616 I ayas    : ayas_android::platform: android_platform: vibrate ms=30
+01-01 01:27:50.304 474349 15616 I ayas    : ayas_android::smoke: android_smoke: service vibrate=ok
+01-01 01:27:50.304 474349 15616 I ayas    : ayas_android::platform: android_platform: notify
+01-01 01:27:50.304 474349 15616 I ayas    : ayas_android::smoke: android_smoke: service notify=ok
+01-01 01:27:50.305 474349 15616 I ayas    : ayas_android::platform: android_platform: permission name=android.permission.VIBRATE granted=true
+01-01 01:27:50.305 474349 15616 I ayas    : ayas_android::platform: android_platform: permission name=android.permission.CAMERA granted=false
+01-01 01:27:50.305 474349 15616 I ayas    : ayas_android::smoke: android_smoke: service permissions vibrate=true camera=false
+01-01 01:27:50.306 474349 15616 I ayas    : ayas_android::smoke: android_smoke: state name_len=0 taps=0 services=1
+01-01 01:27:50.461 474349 15616 I ayas    : ayas_android::host: android_frame: frame=6 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+01-01 01:27:52.697 474349 15616 I ayas    : ayas_android::smoke: android_smoke: state name_len=0 taps=0 services=1
+01-01 01:27:52.697 474349 15616 I ayas    : ayas_android::host: android_focus: node=Some(SceneNodeId(12))
+01-01 01:27:52.836 474349 15616 I ayas    : ayas_android::host: android_frame: frame=7 damage_rects=2 full_redraw=false rects=9 text_glyphs=42
+01-01 01:27:52.836 474349 15616 I ayas    : ayas_android::smoke: android_smoke: service open_url=ok
+01-01 01:27:52.843 474349 15597 I ayas    : ayas_android::platform: android_platform: open_url url=https://example.com
+01-01 01:27:52.970 474349 15616 I ayas    : ayas_android::host: android_frame: frame=8 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+01-01 01:27:52.971 474349 15616 I ayas    : ayas_android::host: android_lifecycle: pause
+01-01 01:27:53.241 474349 15616 I ayas    : ayas_android::host: android_lifecycle: terminate_window
+01-01 01:27:56.422 474349 15616 I ayas    : ayas_android::host: android_lifecycle: resume
+01-01 01:27:56.766 474349 15616 I ayas    : ayas_android::host: android_adapter: name=SwiftShader Device (LLVM 16.0.0) backend=Vulkan device_type=Cpu
+01-01 01:27:56.827 474349 15616 I ayas    : ayas_android::host: android_lifecycle: init_window width=720 height=1280
+01-01 01:27:57.348 474349 15616 I ayas    : ayas_android::host: android_frame: frame=9 damage_rects=0 full_redraw=true rects=9 text_glyphs=42
+01-01 01:27:57.351 474349 15616 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+01-01 01:27:57.511 474349 15616 I ayas    : ayas_android::host: android_frame: frame=10 damage_rects=0 full_redraw=true rects=9 text_glyphs=42
+01-01 01:27:57.644 474349 15616 I ayas    : ayas_android::host: android_frame: frame=11 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+01-01 01:27:58.592 474349 15616 I ayas    : ayas_android::smoke: android_smoke: state name_len=0 taps=0 services=1
+01-01 01:27:58.592 474349 15616 I ayas    : ayas_android::host: android_focus: node=Some(SceneNodeId(4))
+01-01 01:27:58.595 474349 15616 I ayas    : ayas_android::host: android_lifecycle: soft_input=true
+01-01 01:27:58.942 474349 15616 I ayas    : ayas_android::host: android_frame: frame=12 damage_rects=2 full_redraw=false rects=10 text_glyphs=42
+01-01 01:27:59.131 474349 15616 I ayas    : ayas_android::host: android_frame: frame=13 damage_rects=0 full_redraw=false rects=0 text_glyphs=0
+01-01 01:27:59.134 474349 15616 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+01-01 01:27:59.334 474349 15616 I ayas    : ayas_android::host: android_frame: frame=14 damage_rects=0 full_redraw=true rects=10 text_glyphs=42
+01-01 01:28:01.366 474349 15616 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+01-01 01:28:01.367 474349 15616 I ayas    : ayas_android::smoke: android_smoke: state name_len=0 taps=0 services=1
+01-01 01:28:01.367 474349 15616 I ayas    : ayas_android::smoke: android_smoke: back handled_target=field
+01-01 01:28:01.367 474349 15616 I ayas    : ayas_android::host_actions: android_back: handled
+01-01 01:28:01.369 474349 15616 I ayas    : ayas_android::smoke: android_smoke: state name_len=0 taps=0 services=1
+01-01 01:28:01.371 474349 15616 I ayas    : ayas_android::host: android_lifecycle: soft_input=false
+01-01 01:28:01.537 474349 15616 I ayas    : ayas_android::host: android_frame: frame=15 damage_rects=0 full_redraw=true rects=5 text_glyphs=42
+01-01 01:28:05.141 474349 15616 I ayas    : ayas_android::host: android_back: system
+01-01 01:28:05.146 474349 15616 I ayas    : ayas_android::host: android_lifecycle: pause
+01-01 01:28:05.360 474349 15616 I ayas    : ayas_android::host: android_lifecycle: terminate_window
+01-01 01:28:05.361 474349 15616 I ayas    : ayas_android::host: android_lifecycle: destroy
+01-01 01:28:08.990 474517 15782 I ayas    : ayas_android::platform: android_platform: safe_area top=0 right=0 bottom=0 left=0
+01-01 01:28:08.990 474517 15782 I ayas    : ayas_android::smoke: android_smoke: state name_len=0 taps=0 services=0
+01-01 01:28:09.000 474517 15782 I ayas    : ayas_android::host: android_lifecycle: resume
+01-01 01:28:09.231 474517 15782 I ayas    : ayas_android::host: android_adapter: name=SwiftShader Device (LLVM 16.0.0) backend=Vulkan device_type=Cpu
+01-01 01:28:09.293 474517 15782 I ayas    : ayas_android::host: android_lifecycle: init_window width=720 height=1280
+01-01 01:28:09.293 474517 15782 I ayas    : ayas_android::platform: android_platform: safe_area top=24 right=0 bottom=48 left=0
+01-01 01:28:09.360 474517 15782 I ayas    : ayas_android::a11y: android_a11y: nodes=15
+01-01 01:28:09.781 474517 15782 I ayas    : ayas_android::host: android_frame: frame=1 damage_rects=0 full_redraw=true rects=5 text_glyphs=42
+01-01 01:28:09.784 474517 15782 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+01-01 01:28:09.939 474517 15782 I ayas    : ayas_android::host: android_frame: frame=2 damage_rects=0 full_redraw=true rects=5 text_glyphs=42
+01-01 01:28:09.939 474517 15782 I ayas    : ayas_android::host: android_smoke: ready frames=2
+01-01 01:28:09.941 474517 15782 I ayas    : ayas_android::host: android_lifecycle: resize width=720 height=1280
+01-01 01:28:10.099 474517 15782 I ayas    : ayas_android::host: android_frame: frame=3 damage_rects=0 full_redraw=true rects=5 text_glyphs=42
+01-01 01:28:10.229 474517 15782 I ayas    : ayas_android::host: android_frame: frame=4 damage_rects=0 full_redraw=false rects=0 text_glyphs=0

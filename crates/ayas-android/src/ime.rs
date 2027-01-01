@@ -23,6 +23,7 @@ pub(crate) fn key_event(key: &KeyEvent) -> Option<Event> {
         Keycode::ForwardDel => "delete".into(),
         Keycode::Enter | Keycode::NumpadEnter => "enter".into(),
         Keycode::Escape => "escape".into(),
+        Keycode::Back => "back".into(),
         Keycode::Space => "space".into(),
         Keycode::Tab => "tab".into(),
         Keycode::DpadLeft => "arrowleft".into(),

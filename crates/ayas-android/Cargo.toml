@@ -27,7 +27,10 @@ ayas-native = { path = "../ayas-native" }
 [target.'cfg(target_os = "android")'.dependencies]
 android-activity = { version = "0.6.2", default-features = false, features = ["native-activity"] }
 ndk = { version = "0.9.0", default-features = false, features = ["rwh_06"] }
+jni021 = { package = "jni", version = "0.21" }
 jni = { version = "0.22.5", default-features = false }
+accesskit = { version = "0.25", default-features = false }
+accesskit_android = { version = "0.10.0", features = ["embedded-dex"] }
 wgpu = { version = "31", default-features = false, features = ["vulkan", "wgsl"] }
 raw-window-handle = { version = "0.6", default-features = false }
 android_logger = "0.15.1"

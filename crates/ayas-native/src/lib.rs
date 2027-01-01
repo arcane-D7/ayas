@@ -80,6 +80,10 @@ pub trait NativeApp: 'static {
     fn text_input_state(&self) -> Option<TextImeState> {
         None
     }
+    /// Handles a system back action. Return true when the app consumes it.
+    fn on_back(&mut self) -> bool {
+        false
+    }
     /// Receives changes to keyboard focus.
     fn on_focus(&mut self, _focus: Option<ayas_scene::SceneNodeId>) {}
     /// Returns one pending node id that the host should focus after the next update.

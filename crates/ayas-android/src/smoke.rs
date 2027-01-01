@@ -4,6 +4,7 @@ use ayas_native::{
     NativeApp, TextImeState,
     text_edit::{TextEdit, field_decorations},
 };
+use ayas_platform::Platform;
 use ayas_scene::{Rect, Scene, SceneNode, SceneNodeId};
 use std::{fs, path::PathBuf};
 
@@ -12,12 +13,16 @@ pub struct SmokeApp {
     name: TextEdit,
     focused_field: bool,
     taps: u32,
+    services: u32,
     last_action: String,
     field_id: Option<SceneNodeId>,
     button_id: Option<SceneNodeId>,
+    services_id: Option<SceneNodeId>,
+    open_id: Option<SceneNodeId>,
     field_rect: Option<Rect>,
     scene: Option<Scene>,
     data_dir: Option<PathBuf>,
+    platform: Option<crate::AndroidPlatform>,
 }
 impl Default for SmokeApp {
     fn default() -> Self {
@@ -27,35 +32,87 @@ impl Default for SmokeApp {
             name,
             focused_field: false,
             taps: 0,
+            services: 0,
             last_action: String::new(),
             field_id: None,
             button_id: None,
+            services_id: None,
+            open_id: None,
             field_rect: None,
             scene: None,
             data_dir: None,
+            platform: None,
         }
     }
 }
 impl SmokeApp {
+    #[allow(clippy::cognitive_complexity)]
+    fn run_services(&mut self) {
+        let Some(platform) = &self.platform else {
+            log::error!("android_smoke: service platform=missing");
+            return;
+        };
+        let clipboard = platform
+            .clipboard_set("ayas clipboard")
+            .and_then(|_| platform.clipboard_get())
+            .and_then(|value| {
+                if value == "ayas clipboard" {
+                    Ok(())
+                } else {
+                    Err(ayas_platform::PlatformError::Other(
+                        "clipboard mismatch".into(),
+                    ))
+                }
+            });
+        match clipboard {
+            Ok(()) => log::info!("android_smoke: service clipboard=ok"),
+            Err(error) => log::error!("android_smoke: service clipboard error={error}"),
+        }
+        match platform.vibrate(30) {
+            Ok(()) => log::info!("android_smoke: service vibrate=ok"),
+            Err(error) => log::error!("android_smoke: service vibrate error={error}"),
+        }
+        match platform.notify("Ayas", "Hello from Android") {
+            Ok(()) => log::info!("android_smoke: service notify=ok"),
+            Err(error) => log::error!("android_smoke: service notify error={error}"),
+        }
+        let vibrate = platform.has_permission("android.permission.VIBRATE");
+        let camera = platform.has_permission("android.permission.CAMERA");
+        log::info!("android_smoke: service permissions vibrate={vibrate} camera={camera}");
+        self.services = self.services.saturating_add(1);
+        self.persist();
+    }
+    fn run_open(&self) {
+        if let Some(platform) = &self.platform {
+            match platform.open_url("https://example.com") {
+                Ok(()) => log::info!("android_smoke: service open_url=ok"),
+                Err(error) => log::error!("android_smoke: service open_url error={error}"),
+            }
+        } else {
+            log::error!("android_smoke: service open_url error=platform missing");
+        }
+    }
     fn persist(&self) {
         let Some(dir) = &self.data_dir else { return };
         let escaped = json_escape(self.name.value());
         let action = json_escape(&self.last_action);
         let body = format!(
-            "{{\"name\":\"{escaped}\",\"taps\":{},\"last_action\":\"{action}\"}}",
-            self.taps
+            "{{\"name\":\"{escaped}\",\"taps\":{},\"services\":{},\"last_action\":\"{action}\"}}",
+            self.taps, self.services
         );
         if let Err(error) = fs::write(dir.join("state.json"), body) {
             log::error!("android_smoke: persist_error={error}");
         }
         log::info!(
-            "android_smoke: state name_len={} taps={}",
+            "android_smoke: state name_len={} taps={} services={}",
             self.name.value().chars().count(),
-            self.taps
+            self.taps,
+            self.services
         );
     }
 }
 impl NativeApp for SmokeApp {
+    #[allow(clippy::too_many_lines)]
     fn render(&mut self) -> ayas_core::Node {
         ayas_core::Node::element("main")
             .attr_text("class", "bg-primary text-white p-6")
@@ -94,6 +151,25 @@ impl NativeApp for SmokeApp {
                     .build(),
             )
             .child(
+                ayas_core::Node::element("div")
+                    .attr_text("class", "flex flex-row gap-2 mt-3")
+                    .child(
+                        ayas_core::Node::element("button")
+                            .attr_text("id", "services")
+                            .attr_text("class", "p-4 bg-white text-black")
+                            .child("Services")
+                            .build(),
+                    )
+                    .child(
+                        ayas_core::Node::element("button")
+                            .attr_text("id", "open")
+                            .attr_text("class", "p-4 bg-white text-black")
+                            .child("Open")
+                            .build(),
+                    )
+                    .build(),
+            )
+            .child(
                 ayas_core::Node::element("small")
                     .child(format!("IME: {}", self.last_action))
                     .build(),
@@ -103,6 +179,8 @@ impl NativeApp for SmokeApp {
     fn on_scene(&mut self, scene: &Scene) {
         self.field_id = find_id(&scene.root, "name");
         self.button_id = find_id(&scene.root, "tap");
+        self.services_id = find_id(&scene.root, "services");
+        self.open_id = find_id(&scene.root, "open");
         self.scene = Some(scene.clone());
     }
     fn on_layout(&mut self, _scene: &Scene, layout: &ayas_scene::Layout) {
@@ -153,6 +231,17 @@ impl NativeApp for SmokeApp {
                 )
             }),
         })
+    }
+    fn on_back(&mut self) -> bool {
+        if self.focused_field || self.name.composition().is_some() {
+            self.name.commit_composition();
+            self.focused_field = false;
+            self.persist();
+            log::info!("android_smoke: back handled_target=field");
+            true
+        } else {
+            false
+        }
     }
     fn on_focus(&mut self, focus: Option<SceneNodeId>) {
         let focused = focus == self.field_id;
@@ -213,9 +302,19 @@ impl NativeApp for SmokeApp {
             self.taps = self.taps.saturating_add(1);
             log::info!("android_smoke: click count={}", self.taps);
             self.persist();
+        } else if Some(node) == self.services_id && event.kind() == "click" {
+            self.run_services();
+        } else if Some(node) == self.open_id && event.kind() == "click" {
+            self.run_open();
         }
     }
 }
+impl crate::AndroidPlatformApp for SmokeApp {
+    fn on_platform(&mut self, platform: crate::AndroidPlatform) {
+        self.platform = Some(platform);
+    }
+}
+
 fn scene_style(node: &SceneNode, id: SceneNodeId) -> Option<&ayas_style::Style> {
     if node.id == id {
         return Some(&node.style);
