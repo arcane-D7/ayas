@@ -4,9 +4,97 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Run every job (full health check)"
+        type: boolean
+        default: true
 
 jobs:
+  changes:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    outputs:
+      gate: ${{ steps.filter.outputs.gate }}
+      native: ${{ steps.filter.outputs.native }}
+      android: ${{ steps.filter.outputs.android }}
+      ios: ${{ steps.filter.outputs.ios }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: filter
+        name: Classify changed paths
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          FULL_INPUT: ${{ inputs.full }}
+          FULL_VAR: ${{ vars.AYAS_CI_FULL }}
+        run: |
+          set -euo pipefail
+          full=false
+          if [ "$FULL_INPUT" = "true" ] || [ "$FULL_VAR" = "1" ]; then full=true; fi
+          if git log -1 --pretty=%B | grep -qi '\[ci full\]'; then full=true; fi
+          base=""
+          files=""
+          if [ "$EVENT_NAME" = "push" ]; then
+            if [ -z "$BEFORE" ] || printf '%s' "$BEFORE" | grep -qE '^0+$'; then
+              full=true
+            else
+              base="$BEFORE"
+            fi
+          elif [ "$EVENT_NAME" = "pull_request" ]; then
+            base="$PR_BASE"
+          fi
+          if [ "$full" = false ]; then
+            if [ -z "$base" ]; then base="HEAD~1"; fi
+            if ! files=$(git diff --name-only "$base" "$HEAD_SHA" 2>/dev/null); then
+              full=true
+            fi
+          fi
+          gate=false
+          native=false
+          android=false
+          ios=false
+          if [ "$full" = true ]; then
+            gate=true
+            native=true
+            android=true
+            ios=true
+          else
+            while IFS= read -r f; do
+              [ -z "$f" ] && continue
+              case "$f" in
+                docs/*|sprint-planning/*|artifacts/*|README.md|CHANGELOG.md|CONTRIBUTING.md|SECURITY.md|LICENSE|LICENSE.*|.gitignore) continue ;;
+              esac
+              gate=true
+              case "$f" in
+                crates/ayas-desktop/*|examples/desktop-notes/*|tools/m4-vm/*) native=true ;;
+                crates/ayas-android/*|examples/android-demo/*|tools/android/*) android=true ;;
+                crates/ayas-ios/*|examples/ios-demo/*|tools/ios/*) ios=true ;;
+                crates/ayas-native/*|crates/ayas-scene/*|crates/ayas-gpu/*|crates/ayas-style/*|crates/ayas-platform/*|crates/ayas-core/*|crates/ayas-elements/*|crates/ayas-reactive/*|crates/ayas-fiber/*|crates/ayas-macros/*|crates/ayas/*|vendor/*|Cargo.toml|Cargo.lock|rust-toolchain.toml|xtask/*|.github/workflows/ci.yml)
+                  native=true
+                  android=true
+                  ios=true
+                  ;;
+              esac
+            done <<< "$files"
+          fi
+          echo "full=$full files=$(printf '%s' "$files" | wc -l)" >> "$GITHUB_STEP_SUMMARY"
+          echo "gate=$gate" >> "$GITHUB_OUTPUT"
+          echo "native=$native" >> "$GITHUB_OUTPUT"
+          echo "android=$android" >> "$GITHUB_OUTPUT"
+          echo "ios=$ios" >> "$GITHUB_OUTPUT"
+
   gate:
+    needs: changes
+    if: needs.changes.outputs.gate == 'true'
     permissions:
       contents: read
     strategy:
@@ -111,6 +199,8 @@ jobs:
           if-no-files-found: warn
 
   native:
+    needs: changes
+    if: needs.changes.outputs.native == 'true'
     permissions:
       contents: read
     strategy:
@@ -205,6 +295,8 @@ jobs:
           run_smoke notes_smoke "target/debug/notes_smoke$suffix"
 
   android:
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -242,6 +334,8 @@ jobs:
           if-no-files-found: error
 
   ios:
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
     permissions:
       contents: read
     runs-on: macos-latest

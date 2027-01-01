@@ -21,6 +21,31 @@ One command runs every gate (fmt, clippy, tests, dependency law, file size, deny
 `cargo xtask ci --quick` runs fmt, clippy and the size check only.
 `cargo xtask ci --report artifacts/m0/sprint-NN.json` writes the JSON checkpoint.
 
+## CI scope
+
+`.github/workflows/ci.yml` starts with a `changes` job that classifies the diff
+before any build job starts:
+
+- docs, plan, artifacts and root prose (`docs/`, `sprint-planning/`, `artifacts/`,
+  `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, licences): no
+  build job runs.
+- web and fullstack crates only: the four-OS `gate` matrix runs.
+- desktop paths: `gate` plus `native` (four OS); Android paths: `gate` plus
+  `android`; iOS paths: `gate` plus `ios`.
+- shared native crates (`ayas`, `ayas-native`, `ayas-scene`, `ayas-gpu`,
+  `ayas-style`, `ayas-platform`, `ayas-core`, `ayas-elements`, `ayas-reactive`,
+  `ayas-fiber`, `ayas-macros`), `Cargo.toml`/`Cargo.lock`,
+  `rust-toolchain.toml`, `vendor/`, `xtask/` or the workflow file: every job.
+
+Force a full health check (all ten jobs) in any of these ways:
+
+- run the workflow manually with the `full` input (default true),
+- set the repository variable `AYAS_CI_FULL=1` (keep it while a checkpoint or
+  release cycle needs every push to run everything, then remove it),
+- put `[ci full]` in the commit message,
+- push a new branch (no previous commit) or a diff that cannot be computed; the
+  job falls back to running everything.
+
 ## Commits and pull requests
 
 - Conventional Commits: `feat(core): ...`, `fix(style): ...`, `docs: ...`, `chore: ...`.
