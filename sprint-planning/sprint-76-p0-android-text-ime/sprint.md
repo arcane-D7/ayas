@@ -12,7 +12,7 @@
 | **Primary Owner** | Hermes orchestrator (writer subagent batch) |
 | **Source** | `sprint-planning/PLAN-M5.md` sprint 76; PRD section 7.9 FR-P3 |
 | **Depends On** | Sprint 75 |
-| **Status** | 🔄 Planned |
+| **Status** | ✅ Complete, commit e8ea411 |
 
 ## ⚠️ MANDATORY COMPLETION REQUIREMENT
 
@@ -151,18 +151,18 @@ proves the result on redroid15 by driving the LatinIME keyboard and hardware key
 
 #### Acceptance Criteria
 
-- [ ] `NativeApp` gains the documented defaulted hooks (soft input, data dir, text
+- [x] `NativeApp` gains the documented defaulted hooks (soft input, data dir, text
       input state) with no breakage in ayas-desktop or examples; workspace tests and
       clippy pass.
-- [ ] Host shows the soft keyboard with editor info when a text field is focused and
+- [x] Host shows the soft keyboard with editor info when a text field is focused and
       hides it on blur; logs `android_lifecycle: soft_input=...`.
-- [ ] Hardware key events and IME text states/actions reach the focused node as
+- [x] Hardware key events and IME text states/actions reach the focused node as
       `keydown`/`keyup`, `ime`, `composition`, `imeaction` events; shortcuts and Tab
       focus traversal still work; the app text is synced back to the IME.
-- [ ] Pure helpers have unit tests covering letters, digits, backspace, enter,
+- [x] Pure helpers have unit tests covering letters, digits, backspace, enter,
       arrows, tab, shift; IME diff cases (append, replace, compose start/update/clear);
       soft input state transitions.
-- [ ] Host and Android-target clippy clean; files <= 600 lines.
+- [x] Host and Android-target clippy clean; files <= 600 lines.
 
 ### S76-002: Smoke app text field with caret, selection and persisted state
 
@@ -187,33 +187,33 @@ form: heading "Ayas Android", a white single-line field (id `name`, placeholder 
 
 #### Acceptance Criteria
 
-- [ ] `SmokeApp` owns `name: TextEdit`, `focused_field: bool`, `taps: u32` and node
+- [x] `SmokeApp` owns `name: TextEdit`, `focused_field: bool`, `taps: u32` and node
       ids mapped from the scene; `wants_soft_input()` returns `focused_field`;
       `on_focus` sets it from whether the focused node is the field and calls
       `connect`/`clear` composition as needed; `text_input_state()` returns the
       field's text, caret span and composition span for the host to push to the IME.
-- [ ] Tap on the field focuses it (host focus + `android_focus` log), soft input
+- [x] Tap on the field focuses it (host focus + `android_focus` log), soft input
       shows; tap on the button or outside moves focus away, soft input hides,
       composition is committed or cancelled consistently.
-- [ ] Events routed to the field: `keydown` goes through `TextEdit::handle_event`
+- [x] Events routed to the field: `keydown` goes through `TextEdit::handle_event`
       (printable keys, backspace, delete, arrows, home/end, space, ctrl+a; Enter
       ignored because `single_line`); `ime` replaces the value with the IME text and
       sets the caret from `selection.end` (add a small `TextEdit::set_caret(cursor:
       usize)` method with docs and tests if needed); `composition` updates or clears
       the preedit; `imeaction` Done/Go/Search/Send clears focus and marks dirty.
       Every change requests a redraw (host marks dirty on events it dispatches).
-- [ ] `decorations()` returns focus ring when focused plus `field_decorations` for
+- [x] `decorations()` returns focus ring when focused plus `field_decorations` for
       the field; caret is visible after focus and moves with arrows/typing; selection
       shows after select-all (`keyevent` ctrl+a or `input keycombination` if adb
       supports it).
-- [ ] `on_data_dir` stores the app data dir; every state change writes
+- [x] `on_data_dir` stores the app data dir; every state change writes
       `state.json` (hand-rolled JSON escaping, no new dependency) containing
       `{"name":"...","taps":N,"last_action":"..."}`; manifest sets
       `android:debuggable="true"` so `run-as` can read it.
-- [ ] Logs: `android_smoke: text_len=N`, `android_smoke: state name_len=N taps=N`,
+- [x] Logs: `android_smoke: text_len=N`, `android_smoke: state name_len=N taps=N`,
       `android_smoke: ime_action=<Name>`; no panics on empty text, UTF-8 (try
       `input text` with ASCII and an accent via key events or adb clipboard if easy).
-- [ ] Host tests for new pure helpers and `TextEdit::set_caret`; workspace clippy and
+- [x] Host tests for new pure helpers and `TextEdit::set_caret`; workspace clippy and
       quick gate pass.
 
 ### S76-003: Redroid15 text-entry evidence
@@ -229,33 +229,58 @@ form: heading "Ayas Android", a white single-line field (id `name`, placeholder 
 
 #### Acceptance Criteria
 
-- [ ] Fresh install and launch; screenshot `android-ime-before.png` (empty field,
+- [x] Fresh install and launch; screenshot `android-ime-before.png` (empty field,
       counter 0). Tap the field (record physical coordinates); logcat shows
       `android_focus` on the field and `android_lifecycle: soft_input=true`;
       `dumpsys input_method` is checked and its `mInputShown` / served view lines
       recorded (if the soft keyboard stays hidden, apply
       `settings put secure show_ime_with_hard_keyboard 1`, relaunch, and report both
       results honestly).
-- [ ] `adb shell input text "ayas"` produces `android_smoke: text_len=4` and
+- [x] `adb shell input text "ayas"` produces `android_smoke: text_len=4` and
       `run-as dev.arcaned7.ayas.spike cat files/state.json` shows `"name":"ayas"`;
       screenshot `android-ime-after.png` shows the typed text and caret in the field.
-- [ ] `adb shell input keyevent KEYCODE_DPAD_LEFT` then `KEYCODE_DEL` deletes one
+- [x] `adb shell input keyevent KEYCODE_DPAD_LEFT` then `KEYCODE_DEL` deletes one
       character (state `"aya"` or the expected result of the sequence; report the
       exact sequence and result); a shifted/uppercase key (`KEYCODE_SHIFT_LEFT` with
       `KEYCODE_A` or `input text "Z"`) inserts the right character; `KEYCODE_ENTER`
       does nothing on the single-line field; `ctrl+a` via
       `input keycombination 113 29` (if supported) selects all and the screenshot
       shows the selection highlight.
-- [ ] Tapping the button increments taps while the field is no longer focused, the
+- [x] Tapping the button increments taps while the field is no longer focused, the
       keyboard hides (`soft_input=false`, dumpsys confirms) and `state.json` shows
       both `name` and `taps` updated; tapping outside does not change state.
-- [ ] A second full run reproduces the same logs and state. Save full
+- [x] A second full run reproduces the same logs and state. Save full
       `logcat -d` dumps to `/opt/data/cache/scratch/android-ime-run1.log` and
       `android-ime-run2.log` and screenshots to the same directory; orchestrator
       copies them to `artifacts/m5/` and inspects them.
-- [ ] `cargo xtask ci --quick`, `cargo clippy --workspace --all-targets -- -D warnings`,
+- [x] `cargo xtask ci --quick`, `cargo clippy --workspace --all-targets -- -D warnings`,
       Android-target clippy with `-D warnings` and `cargo deny check` pass (the
       orchestrator runs the full 12-gate before the commit).
+
+## Completion notes
+
+- Commit `e8ea411`, gate report `artifacts/m5/sprint-76.json` (12/12 PASS).
+- NativeApp hooks: `wants_soft_input`, `on_data_dir`, `text_input_state` (with
+  `TextImeState`); `TextEdit::set_caret`; `TextEdit` IME text, composition and
+  action routing in the smoke app with caret and selection decorations aligned to
+  the field padding (24 px text).
+- Host: soft input sync with editor info (`TYPE_CLASS_TEXT`, `Done`), key event
+  mapping (`android_key: key=...`), IME text/composition/action dispatch, shortcuts
+  and focus traversal, state push to `set_text_input_state`, debuggable manifest.
+- Shared fix: `hit_test` skipped every node with text, but `<input>`/`<textarea>`
+  store their `value` as the node text; it now skips only tag-less text nodes, so
+  fields are tappable (also fixes desktop-notes search). Regression test added.
+- Redroid15 runs (twice): field tap (360, 200) -> `android_focus` on node 4,
+  `soft_input=true`, dumpsys `mInputShown=true`; `input text "ayas"` ->
+  `text_len=4`, state `ays` after DPAD_LEFT + DEL, `Z` inserted (state `ayZs`),
+  ENTER ignored, ctrl+a highlight covers the glyphs; button tap (360, 420) ->
+  `soft_input=false`, `click count=1`, state `{"name":"ayZs","taps":1}`;
+  outside tap leaves state unchanged.
+- Screenshots: `artifacts/m5/android-ime-before.png`, `android-ime-after.png`
+  (text, caret at end, keyboard), `android-ime-select.png` (full selection);
+  excerpts in `artifacts/m5/android-ime-run{1,2}-excerpt.log`.
+- `tools/android/adb.sh install` now polls `pm path` and treats silent rc 0
+  installs as success; two consecutive installs returned rc 0.
 
 ## Sprint commit message
 
